@@ -1,4 +1,4 @@
-[gd_scene load_steps=4 format=3 uid="uid://grim_skel"]
+[gd_scene load_steps=10 format=3 uid="uid://grim_skel"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/crypt_skeleton.gd" id="1"]
 
@@ -6,13 +6,22 @@
 radius = 0.35
 height = 1.7
 
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.9, 0.88, 0.8, 1)
-
-[sub_resource type="CapsuleMesh" id="mesh"]
-radius = 0.35
-height = 1.7
-
+[sub_resource type="StandardMaterial3D" id="mat_bone"]
+albedo_color = Color(0.92, 0.9, 0.82, 1)
+metallic = 0.0
+roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="mat_rust"]
+albedo_color = Color(0.5, 0.3, 0.18, 1)
+metallic = 0.4
+roughness = 0.6
+[sub_resource type="BoxMesh" id="mesh_skull"]
+size = Vector3(0.36, 0.36, 0.36)
+[sub_resource type="BoxMesh" id="mesh_ribs"]
+size = Vector3(0.5, 0.52, 0.26)
+[sub_resource type="BoxMesh" id="mesh_limb"]
+size = Vector3(0.13, 0.6, 0.14)
+[sub_resource type="BoxMesh" id="mesh_sword_e"]
+size = Vector3(0.06, 0.8, 0.12)
 [node name="CryptSkeleton" type="CharacterBody3D"]
 script = ExtResource("1")
 
@@ -20,7 +29,37 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("cap")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-material_override = SubResource("mat")
-mesh = SubResource("mesh")
+[node name="Skull" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.62, 0)
+material_override = SubResource("mat_bone")
+mesh = SubResource("mesh_skull")
+
+[node name="Ribs" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.14, 0)
+material_override = SubResource("mat_bone")
+mesh = SubResource("mesh_ribs")
+
+[node name="ArmL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.36, 1.1, 0)
+material_override = SubResource("mat_bone")
+mesh = SubResource("mesh_limb")
+
+[node name="ArmR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 1.1, 0)
+material_override = SubResource("mat_bone")
+mesh = SubResource("mesh_limb")
+
+[node name="LegL" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.13, 0.32, 0)
+material_override = SubResource("mat_bone")
+mesh = SubResource("mesh_limb")
+
+[node name="LegR" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13, 0.32, 0)
+material_override = SubResource("mat_bone")
+mesh = SubResource("mesh_limb")
+
+[node name="RustySword" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.7648421872844885, -0.644217687237691, 0, 0.644217687237691, 0.7648421872844885, 0.42, 0.8, -0.2)
+material_override = SubResource("mat_rust")
+mesh = SubResource("mesh_sword_e")

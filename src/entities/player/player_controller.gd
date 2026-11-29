@@ -59,17 +59,32 @@ func _ready() -> void:
 	shield_durability = cfg.shield_max_durability
 	checkpoint_position = global_position
 	add_to_group("player")
+	armor_changed.connect(func(_tier: int, _hp: int) -> void: _refresh_visual())
+	shield_changed.connect(func(_d: float, _b: bool) -> void: _refresh_visual())
 	fsm = StateMachine.new()
 	fsm.add("locomotion", LocomotionStateScript.new())
 	fsm.add("aerial", AerialStateScript.new())
 	register_combat_states(fsm)
 	fsm.start("locomotion", self)
+	_refresh_visual()
 
 func register_combat_states(m: StateMachine) -> void:
 	m.add("melee", MeleeStateScript.new())
 	m.add("plunge", PlungeStateScript.new())
 	m.add("guard", GuardStateScript.new())
 	m.add("hurt", HurtStateScript.new())
+
+## Phase 3 art proof: armor sets are toggleable child meshes on the hero.
+func _refresh_visual() -> void:
+	if body_pivot == null:
+		return
+	var vis: Node3D = body_pivot.get_node_or_null("Visual")
+	if vis == null:
+		return
+	vis.get_node("GoldSet").visible = armor != null and armor.tier == ArmorState.Tier.GOLD
+	vis.get_node("SilverSet").visible = armor != null and armor.tier == ArmorState.Tier.SILVER
+	vis.get_node("BoxersSet").visible = armor != null and (armor.tier == ArmorState.Tier.BOXERS or armor.tier == ArmorState.Tier.DEAD)
+	vis.get_node("ShieldMesh").visible = not shield_broken
 
 func set_move(v: Vector2) -> void:
 	move_input = v
