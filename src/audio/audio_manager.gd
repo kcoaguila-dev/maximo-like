@@ -11,6 +11,7 @@ var streams: Dictionary = {}
 var pool: Array = []
 var last_cue: String = ""
 var _last_tier: int = -1
+var ambience_player: AudioStreamPlayer
 
 func _ready() -> void:
 	add_to_group("audio_manager")
@@ -21,6 +22,11 @@ func _ready() -> void:
 		pool.append(pl)
 	for cue in SfxSynth.cue_names():
 		streams[cue] = _load_or_synth(cue)
+	ambience_player = AudioStreamPlayer.new()
+	ambience_player.stream = _load_ambience()
+	ambience_player.volume_db = -16.0
+	add_child(ambience_player)
+	ambience_player.play()
 	var players: Array = get_tree().get_nodes_in_group("player")
 	if players.size() > 0:
 		_connect_player(players[0])
@@ -37,6 +43,13 @@ func _load_or_synth(cue: String) -> AudioStream:
 		if ResourceLoader.exists(path):
 			return load(path)
 	return SfxSynth.build(cue)
+
+func _load_ambience() -> AudioStream:
+	for ext in ["ogg", "wav"]:
+		var path: String = "res://assets/audio/ambience.%s" % ext
+		if ResourceLoader.exists(path):
+			return load(path)
+	return SfxSynth.build_ambience()
 
 func _connect_player(p) -> void:
 	_last_tier = p.armor.tier

@@ -10,7 +10,7 @@ const RATE: int = 22050
 static func cue_names() -> Array:
 	return ["swing", "hit_bone", "hit_heavy", "plunge_bounce", "shield_clang",
 		"shield_break", "armor_strip", "armor_upgrade", "shield_throw",
-		"grave_break", "warden_slam", "bell_chime"]
+		"grave_break", "warden_slam", "bell_chime", "pickup"]
 
 static func build(cue: String) -> AudioStreamWAV:
 	var buf: PackedFloat32Array = _render(cue)
@@ -25,12 +25,55 @@ static func build(cue: String) -> AudioStreamWAV:
 	stream.data = data
 	return stream
 
+static func build_ambience() -> AudioStreamWAV:
+	var dur: float = 5.0
+	var frames: int = int(dur * RATE)
+	var buf := PackedFloat32Array()
+	buf.resize(frames)
+	# Haunted wind: one-pole filtered noise under a slow loop-phased swell.
+	var lp: float = 0.0
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 1379
+	for i in frames:
+		var t: float = float(i) / RATE
+		var swell: float = 0.5 + 0.5 * sin(TAU * t / dur)
+		lp += 0.035 * (rng.randf_range(-1.0, 1.0) - lp)
+		buf[i] += lp * 1.5 * (0.3 + 0.7 * swell)
+	# Cathedral pad: D-minor drone. Frequencies complete whole cycles in
+	# 5 s (73.4*5=367, 110*5=550, 146.8*5=734, 174.6*5=873) so the loop
+	# join is click-free; a 0.3 s end->start crossfade smooths the wind.
+	var notes: Array = [73.4, 110.0, 146.8, 174.6]
+	for ni in notes.size():
+		var fq: float = notes[ni]
+		var ph: float = TAU * float(ni) * 0.37
+		for i in frames:
+			var t: float = float(i) / RATE
+			buf[i] += 0.05 * sin(TAU * fq * t + ph) * (0.85 + 0.15 * sin(TAU * t / dur + ph))
+	var fade: int = int(0.3 * RATE)
+	for j in fade:
+		var k: float = float(j) / float(fade)
+		buf[frames - fade + j] = lerpf(buf[frames - fade + j], buf[j], k)
+	var data := PackedByteArray()
+	data.resize(frames * 2)
+	for i in frames:
+		data.encode_s16(i * 2, int(clampf(buf[i], -1.0, 1.0) * 32767.0))
+	var stream := AudioStreamWAV.new()
+	stream.format = AudioStreamWAV.FORMAT_16_BITS
+	stream.mix_rate = RATE
+	stream.stereo = false
+	stream.data = data
+	stream.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	stream.loop_begin = 0
+	stream.loop_end = frames
+	return stream
+
 static func _render(cue: String) -> PackedFloat32Array:
 	var dur: float = 0.3
 	match cue:
 		"shield_break", "warden_slam": dur = 0.55
 		"armor_upgrade": dur = 0.45
 		"bell_chime": dur = 0.7
+		"pickup": dur = 0.22
 		"grave_break", "armor_strip": dur = 0.4
 	var buf := PackedFloat32Array()
 	buf.resize(int(dur * RATE))
@@ -69,6 +112,9 @@ static func _render(cue: String) -> PackedFloat32Array:
 			_add_tone(buf, 0.0, 1568.0, 1568.0, 0.6, 0.4, 6.0)
 			_add_tone(buf, 0.0, 2093.0, 2093.0, 0.45, 0.26, 7.0)
 			_add_tone(buf, 0.0, 2637.0, 2637.0, 0.3, 0.16, 8.0)
+		"pickup":
+			_add_tone(buf, 0.0, 880.0, 880.0, 0.1, 0.3, 10.0)
+			_add_tone(buf, 0.05, 1318.0, 1318.0, 0.16, 0.3, 9.0)
 		"grave_break":
 			_add_noise(buf, 0.0, 0.3, 0.8, 0.8)
 			_add_tone(buf, 0.0, 140.0, 65.0, 0.25, 0.6, 12.0)

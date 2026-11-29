@@ -5,6 +5,7 @@ extends EnemyBase
 
 const ShockwaveScene := preload("res://src/entities/enemies/shockwave.tscn")
 signal boss_died
+signal hp_changed(hp: int, hp_max: int)
 signal slam_impacted(world_pos: Vector3)
 
 func _init() -> void:
@@ -30,6 +31,7 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 		dmg = damage * 2
 	var was_dead: bool = dead
 	var result: bool = super.take_hit(dmg, attacker_pos, opts)
+	hp_changed.emit(maxi(hp, 0), hp_max)
 	if not was_dead and dead:
 		boss_died.emit()
 	return result

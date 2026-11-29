@@ -54,6 +54,12 @@ func _run() -> void:
 			pool_has_stream = true
 	check(pool_has_stream, "audio pool players received streams in headless mode")
 
+	# --- Ambience: seamless looping procedural track + pickup cue ---
+	var amb: AudioStreamWAV = Synth.build_ambience()
+	check(amb != null and amb.loop_mode == AudioStreamWAV.LOOP_FORWARD and amb.data.size() > 200000, "ambience builds as a 5 s forward-looping WAV")
+	check(am.ambience_player != null and am.ambience_player.stream != null, "audio manager autoplays ambience (override or synth)")
+	check(Synth.cue_names().has("pickup"), "pickup cue registered")
+
 	# --- Camera trauma shake: rises, decays, camera offset resets ---
 	var rig = gym.get_node("Player/CameraRig")
 	var cam: Camera3D = gym.get_node("Player/CameraRig/SpringArm3D/Shake/Camera3D")
@@ -75,6 +81,40 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	check(vfx.get_child_count() == base_children, "vfx nodes freed after lifetime (no leaks)")
+
+	# --- LootOrb: pops, magnet-tracks the player, frees cleanly ---
+	var orb = LootOrb.new()
+	vfx.add_child(orb)
+	orb.setup("gold", p.global_position + Vector3(4, 0, 0), p.global_position.y, p)
+	var orb_from: Vector3 = orb.global_position
+	for i in 30:
+		await physics_frame
+	check(is_instance_valid(orb) and orb.global_position != orb_from, "loot orb pops and moves")
+	var orb_freed: bool = false
+	for i in 400:
+		await physics_frame
+		if not is_instance_valid(orb):
+			orb_freed = true
+			break
+	check(orb_freed, "loot orb magnet-vacuums into the player and frees")
+
+	# --- Loot fountain on enemy death (gym skeleton), no leaked orbs ---
+	var skel = gym.get_node("Skeleton")
+	skel.take_hit(999, p.global_position)
+	await physics_frame
+	await physics_frame
+	var orbs_up: int = 0
+	for c in vfx.get_children():
+		if c is LootOrb:
+			orbs_up += 1
+	check(orbs_up >= 5, "enemy death spawns a loot fountain (gold + spirit orbs)")
+	for i in 400:
+		await physics_frame
+	var orbs_left: int = 0
+	for c in vfx.get_children():
+		if c is LootOrb:
+			orbs_left += 1
+	check(orbs_left == 0, "loot orbs all vacuumed up (no leaks)")
 
 	# --- Warden slam signal ---
 	var warden: Node = load("res://src/entities/enemies/bell_tower_warden.tscn").instantiate()

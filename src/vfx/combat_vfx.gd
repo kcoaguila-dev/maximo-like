@@ -9,11 +9,15 @@ var _player = null
 var _fx: Array = []
 var _last_tier: int = -1
 var _spark_mesh: BoxMesh
+var _bone_mesh: BoxMesh
+var _reticle: MeshInstance3D
 
 func _ready() -> void:
 	cfg = load("res://config/tuning.tres")
 	_spark_mesh = BoxMesh.new()
 	_spark_mesh.size = Vector3(0.07, 0.07, 0.07)
+	_bone_mesh = BoxMesh.new()
+	_bone_mesh.size = Vector3(0.16, 0.16, 0.16)
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() == 0:
 		return
@@ -23,6 +27,22 @@ func _ready() -> void:
 	_player.hit_landed.connect(func(pos: Vector3, _h: bool, _p: bool) -> void: _spawn_sparks(pos))
 	_player.plunge_bounced.connect(func(pos: Vector3) -> void: _spawn_sparks(pos))
 	_player.armor_changed.connect(_on_armor_changed)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		e.died.connect(_on_enemy_died)
+	for b in get_tree().get_nodes_in_group("breakable"):
+		if b.has_signal("shattered"):
+			b.shattered.connect(_on_grave_shattered.bind(b))
+		if b.has_signal("secret_found"):
+			b.secret_found.connect(_on_chest_opened.bind(b))
+	_reticle = MeshInstance3D.new()
+	var tor := TorusMesh.new()
+	tor.inner_radius = 0.42
+	tor.outer_radius = 0.52
+	tor.rings = 24
+	_reticle.mesh = tor
+	_reticle.material_override = _mat(Color(1.0, 0.35, 0.3, 0.9))
+	_reticle.visible = false
+	add_child(_reticle)
 
 func _mat(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -64,6 +84,40 @@ func _spawn_sparks(pos: Vector3) -> void:
 		var vel := Vector3(rng.randf_range(-2.2, 2.2), rng.randf_range(1.5, 4.2), rng.randf_range(-2.2, 2.2))
 		_fx.append({"node": mi, "vel": vel, "life": 0.25, "max": 0.25, "kind": "spark", "alpha": 1.0})
 
+func _on_enemy_died(e) -> void:
+	_spawn_bone_burst(e.global_position)
+	_spawn_loot(e.global_position, e.global_position.y, 3, 2)
+
+func _on_grave_shattered(b) -> void:
+	_spawn_loot(b.global_position, b.global_position.y, 2, 1)
+
+func _on_chest_opened(b) -> void:
+	_spawn_loot(b.global_position, b.global_position.y, 4, 2)
+
+func _spawn_loot(pos: Vector3, ground_y: float, n_gold: int, n_spirit: int) -> void:
+	if _player == null:
+		return
+	for i in n_gold:
+		var orb := LootOrb.new()
+		add_child(orb)
+		orb.setup("gold", pos, ground_y, _player)
+	for i in n_spirit:
+		var orb2 := LootOrb.new()
+		add_child(orb2)
+		orb2.setup("spirit", pos, ground_y, _player)
+
+func _spawn_bone_burst(pos: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	for i in 6:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _bone_mesh
+		mi.material_override = _mat(Color(0.93, 0.91, 0.84, 1.0))
+		add_child(mi)
+		mi.global_position = pos + Vector3(0, 0.8, 0)
+		var vel := Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(2.0, 4.6), rng.randf_range(-2.6, 2.6))
+		_fx.append({"node": mi, "vel": vel, "life": 0.5, "max": 0.5, "kind": "spark", "alpha": 1.0})
+
 func _on_armor_changed(tier: int, _hp: int) -> void:
 	if _player == null or _last_tier < 0:
 		_last_tier = tier
@@ -78,6 +132,16 @@ func _on_armor_changed(tier: int, _hp: int) -> void:
 	_last_tier = tier
 
 func _process(delta: float) -> void:
+	if _reticle:
+		var tgt = null
+		if _player and _player.rig:
+			tgt = _player.rig.lock_target
+		if tgt and is_instance_valid(tgt) and tgt.get("dead") != true:
+			_reticle.visible = true
+			_reticle.global_position = tgt.global_position + Vector3(0, 2.25, 0)
+			_reticle.rotate_y(2.4 * delta)
+		else:
+			_reticle.visible = false
 	for i in range(_fx.size() - 1, -1, -1):
 		var fx: Dictionary = _fx[i]
 		fx["life"] = float(fx["life"]) - delta

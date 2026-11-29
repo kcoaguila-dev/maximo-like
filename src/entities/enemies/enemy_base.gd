@@ -23,6 +23,9 @@ var windup: float = -1.0
 var stagger: float = 0.0
 var dead: bool = false
 
+var _flash_left: float = 0.0
+var _base_albedos: Dictionary = {}
+
 func _ready() -> void:
 	add_to_group("enemies")
 	# Telegraph setup: duplicate materials per instance so one enemy's
@@ -31,6 +34,9 @@ func _ready() -> void:
 		if mi.material_override != null:
 			mi.material_override = mi.material_override.duplicate()
 			_telegraph_meshes.append(mi)
+	for mi in _telegraph_meshes:
+		if mi.material_override:
+			_base_albedos[mi] = mi.material_override.albedo_color
 	hp = hp_max
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
@@ -38,6 +44,12 @@ func _ready() -> void:
 	add_child(BlobShadow.new())  # PS2 blob shadow grounds every enemy
 
 func _physics_process(delta: float) -> void:
+	if _flash_left > 0.0:
+		_flash_left -= delta
+		if _flash_left <= 0.0:
+			for mi in _telegraph_meshes:
+				if mi.material_override and _base_albedos.has(mi):
+					mi.material_override.albedo_color = _base_albedos[mi]
 	if dead:
 		return
 	velocity.y -= 22.0 * delta
@@ -78,6 +90,14 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 	move_and_slide()
 
+## Hit-flash: meshes go bright white for 0.08 s (albedo only, so the
+## windup telegraph's emission channel is untouched).
+func _flash() -> void:
+	_flash_left = 0.08
+	for mi in _telegraph_meshes:
+		if mi.material_override:
+			mi.material_override.albedo_color = Color(1, 1, 1)
+
 ## Strike hook: default is a direct hit; the Warden overrides with a slam.
 func on_strike(_dist: float) -> void:
 	player.take_damage(1, global_position)
@@ -111,6 +131,7 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	if dead or damage <= 0:
 		return false
 	hp -= damage
+	_flash()
 	# Never shorten an existing longer window (Warden slam recovery = 2.0s).
 	stagger = maxf(stagger, 0.25)
 	# A landed hit interrupts any windup in progress: the swing is cancelled

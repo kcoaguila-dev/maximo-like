@@ -17,6 +17,10 @@ var player: Node = null
 @onready var spirit_bar: ProgressBar = $Panel/VBox/SpiritRow/Bar
 @onready var spirit_cap: Label = $Panel/VBox/SpiritRow/Cap
 var _shield_fill: StyleBoxFlat
+var boss = null
+var _boss_dead: bool = false
+@onready var boss_panel: PanelContainer = $BossBar
+@onready var boss_bar: ProgressBar = $BossBar/VBox/Bar
 var _spirit_fill: StyleBoxFlat
 
 func _ready() -> void:
@@ -38,6 +42,37 @@ func _ready() -> void:
 		player.spirits_changed.connect(_refresh1)
 		player.gold_changed.connect(_refresh1)
 	_refresh()
+
+## The HUD readies before the Warden joins the "enemies" group, so the
+## boss hookup is retried from _process until it lands.
+func _find_boss() -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_signal("hp_changed"):
+			boss = e
+			_bar_style(boss_bar, Color(0.75, 0.15, 0.2))
+			e.hp_changed.connect(_on_boss_hp)
+			e.boss_died.connect(_on_boss_died)
+			return
+
+func _on_boss_hp(hp: int, hp_max: int) -> void:
+	if _boss_dead:
+		return
+	boss_panel.visible = true
+	boss_bar.max_value = hp_max
+	boss_bar.value = hp
+
+func _on_boss_died() -> void:
+	_boss_dead = true
+	boss_panel.visible = false
+
+func _process(_delta: float) -> void:
+	if boss == null:
+		_find_boss()
+	# Zone 5 proximity also raises the boss bar (before first blood).
+	if boss and not _boss_dead and not boss_panel.visible and player:
+		var pp: Vector3 = player.global_position
+		if pp.x > 43.0 and pp.z < -33.0 and pp.z > -55.0:
+			_on_boss_hp(boss.hp, boss.hp_max)
 
 func _bar_style(bar: ProgressBar, fill: Color) -> StyleBoxFlat:
 	var bg := StyleBoxFlat.new()

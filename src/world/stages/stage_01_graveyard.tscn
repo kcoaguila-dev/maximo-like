@@ -1,4 +1,4 @@
-[gd_scene load_steps=55 format=3 uid="uid://grim_stage01"]
+[gd_scene load_steps=59 format=3 uid="uid://grim_stage01"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 [ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
@@ -23,6 +23,8 @@
 [ext_resource type="PackedScene" path="res://src/world/prefabs/buried_chest.tscn" id="bc"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/moving_platform.tscn" id="mp"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/exit_portal.tscn" id="ep"]
+[ext_resource type="Script" path="res://src/ui/menu_overlay.gd" id="mo"]
+[ext_resource type="Script" path="res://src/vfx/ambient_motes.gd" id="am2"]
 
 [sub_resource type="StandardMaterial3D" id="mat_floor"]
 albedo_color = Color(0.22, 0.24, 0.2, 1)
@@ -67,6 +69,25 @@ radius = 9.0
 height = 18.0
 radial_segments = 32
 rings = 16
+
+[sub_resource type="StyleBoxFlat" id="menubg"]
+bg_color = Color(0.02, 0.02, 0.05, 0.78)
+
+[sub_resource type="StyleBoxFlat" id="menupanel"]
+bg_color = Color(0.05, 0.055, 0.1, 0.92)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.42, 0.38, 0.47, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 24.0
+content_margin_top = 18.0
+content_margin_right = 24.0
+content_margin_bottom = 18.0
 
 [sub_resource type="Environment" id="env"]
 background_mode = 2
@@ -657,3 +678,71 @@ horizontal_alignment = 1
 
 [node name="PlayAgain" type="Button" parent="ClearUI/Panel/VBox"]
 text = "Play Again"
+
+[node name="AmbientMotes" type="Node3D" parent="."]
+script = ExtResource("am2")
+
+[node name="MenuOverlay" type="CanvasLayer" parent="."]
+script = ExtResource("mo")
+
+[node name="Title" type="PanelContainer" parent="MenuOverlay"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_styles/panel = SubResource("menubg")
+
+[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Title"]
+alignment = 1
+theme_override_constants/separation = 14
+
+[node name="GameTitle" type="Label" parent="MenuOverlay/Title/VBox"]
+label_settings = SubResource("ls")
+text = "GRIMWARDEN"
+horizontal_alignment = 1
+
+[node name="Tagline" type="Label" parent="MenuOverlay/Title/VBox"]
+text = "Stage 1 — Boneyard Causeway"
+horizontal_alignment = 1
+
+[node name="Controls" type="Label" parent="MenuOverlay/Title/VBox"]
+text = "WASD Move · Space Jump · LMB/J Attack · C/Air-Atk Plunge · RMB/K Guard · E/L Shield Throw · Tab Lock-On · Esc Pause"
+horizontal_alignment = 1
+
+[node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]
+text = "Click to Play"
+
+[node name="Pause" type="PanelContainer" parent="MenuOverlay"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -190.0
+offset_right = 320.0
+offset_bottom = 190.0
+theme_override_styles/panel = SubResource("menupanel")
+
+[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Pause"]
+theme_override_constants/separation = 10
+
+[node name="PausedLabel" type="Label" parent="MenuOverlay/Pause/VBox"]
+text = "PAUSED"
+horizontal_alignment = 1
+
+[node name="Resume" type="Button" parent="MenuOverlay/Pause/VBox"]
+text = "Resume"
+
+[node name="Restart" type="Button" parent="MenuOverlay/Pause/VBox"]
+text = "Restart Stage"
+
+[node name="ControlsFull" type="Label" parent="MenuOverlay/Pause/VBox"]
+text = "WASD / Left Stick — Move
+Space / Cross — Jump (x2 in air)
+LMB / J / Square — Attack (3-hit combo)
+C / Circle, in air — Plunge (pogo off enemies)
+RMB / K / L1 — Guard
+E / L / R1 — Shield Throw (earns charges on kills)
+Tab / R3 — Lock-On
+Esc / Options — Pause"
+horizontal_alignment = 1

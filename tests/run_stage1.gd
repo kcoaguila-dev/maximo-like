@@ -36,6 +36,14 @@ func _run() -> void:
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
+
+	# Menu overlay must never block automated runs.
+	var overlay = stage.get_node("MenuOverlay")
+	check(not overlay.title_shown and not paused, "menu overlay skips automated runs (no title, no pause)")
+	overlay.toggle_pause()
+	check(paused and overlay.pause_shown, "pause menu toggles tree pause on")
+	overlay.toggle_pause()
+	check(not paused and not overlay.pause_shown, "pause menu resumes cleanly")
 	check(get_nodes_in_group("enemies").size() == 12, "expanded roster: 12 enemies (6 skeletons, 3 boneguards, 2 spitters, warden)")
 	var relics: int = 0
 	for b in get_nodes_in_group("breakable"):
@@ -169,7 +177,12 @@ func _run() -> void:
 		await physics_frame
 	check(warden.hp == whp - 60, "all 3 combo hits deal 2x during warden recovery")
 	check(stag_ok, "recovery stagger survives hits 1 and 2 (no 0.25 overwrite)")
+	var hud = stage.get_node("HUD")
+	check(hud.boss_panel.visible and int(hud.boss_bar.value) == warden.hp, "boss bar tracks warden hp")
 	warden.take_hit(999, warden.global_position + Vector3(1, 0, 0))
+	await physics_frame
+	await physics_frame
+	check(not hud.boss_panel.visible, "boss bar hides on boss death")
 	await physics_frame
 	check(stage.cleared, "warden death clears the stage")
 	var portal = stage.get_node("ExitPortal")
