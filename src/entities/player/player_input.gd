@@ -23,6 +23,8 @@ func poll(p, delta: float) -> void:
 	p.do_guard(Input.is_action_pressed("guard"))
 	if Input.is_action_just_pressed("shield_throw"):
 		p.try_throw_shield()
+	if Input.is_action_just_pressed("dodge"):
+		p.do_dodge_press()
 	if Input.is_action_just_pressed("lock_on"):
 		p.toggle_lock_on()
 	# Right-stick camera (axes are also covered for mouse in CameraRig).

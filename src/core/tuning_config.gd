@@ -63,6 +63,16 @@ extends Resource
 @export var hurt_stun_seconds: float = 0.28
 @export var post_hit_invuln_seconds: float = 0.75
 @export var parry_window_seconds: float = 0.20
+@export var combo_step_impulses: Array[float] = [2.5, 2.8, 5.2]
+@export var dodge_speed: float = 9.5
+@export var dodge_duration: float = 0.28
+@export var dodge_iframes: float = 0.18
+@export var dodge_cooldown: float = 0.45
+@export var spin_slash_damage: int = 14
+@export var spin_slash_radius: float = 2.6
+@export var air_slash_damage: int = 10
+@export var heavy_knockback_horizontal: float = 9.0
+@export var heavy_knockback_upward: float = 3.5
 @export var parry_stagger_seconds: float = 1.2
 
 @export var validator_safety_factor: float = 0.80

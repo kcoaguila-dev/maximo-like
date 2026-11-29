@@ -27,6 +27,7 @@ func _ready() -> void:
 	_player.swing_performed.connect(_on_swing)
 	_player.hit_landed.connect(func(pos: Vector3, _h: bool, _p: bool) -> void: _spawn_sparks(pos))
 	_player.parry_landed.connect(func(pos: Vector3) -> void: _spawn_parry_burst(pos))
+	_player.spin_slash_performed.connect(_on_spin_slash)
 	_player.plunge_bounced.connect(func(pos: Vector3) -> void: _spawn_sparks(pos))
 	_player.armor_changed.connect(_on_armor_changed)
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -125,6 +126,20 @@ func _spawn_parry_burst(pos: Vector3) -> void:
 		var vel := Vector3(rng.randf_range(-3.2, 3.2), rng.randf_range(1.5, 4.2), rng.randf_range(-3.2, 3.2))
 		_fx.append({"node": mi, "vel": vel, "life": 0.4, "max": 0.4, "kind": "spark", "alpha": 1.0})
 
+## Diegetic low-HP tell for the gatekeeper: periodic violet sparks
+## while it is below half health (no boss bar in Stage 1).
+func spawn_wound_sparks(pos: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	for i in 3:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _bone_mesh
+		mi.material_override = _mat(Color(0.62, 0.3, 0.95, 1.0))
+		add_child(mi)
+		mi.global_position = pos + Vector3(rng.randf_range(-0.6, 0.6), rng.randf_range(0.6, 1.8), rng.randf_range(-0.6, 0.6))
+		var vel := Vector3(rng.randf_range(-1.2, 1.2), rng.randf_range(0.8, 2.2), rng.randf_range(-1.2, 1.2))
+		_fx.append({"node": mi, "vel": vel, "life": 0.45, "max": 0.45, "kind": "spark", "alpha": 1.0})
+
 func _spawn_bone_burst(pos: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
@@ -136,6 +151,14 @@ func _spawn_bone_burst(pos: Vector3) -> void:
 		mi.global_position = pos + Vector3(0, 0.8, 0)
 		var vel := Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(2.0, 4.6), rng.randf_range(-2.6, 2.6))
 		_fx.append({"node": mi, "vel": vel, "life": 0.5, "max": 0.5, "kind": "spark", "alpha": 1.0})
+
+func _on_spin_slash(pos: Vector3) -> void:
+	var ring := GoldShockwaveRing.new()
+	ring.color = Color(0.78, 0.95, 1.0)
+	ring.radius_max = _player.cfg.spin_slash_radius if _player else 2.6
+	ring.duration = 0.25
+	add_child(ring)
+	ring.global_position = pos + Vector3(0, 0.4, 0)
 
 func _on_armor_changed(tier: int, _hp: int) -> void:
 	if _player == null or _last_tier < 0:

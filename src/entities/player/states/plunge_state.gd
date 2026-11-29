@@ -7,6 +7,7 @@ var landed_timer: float = -1.0
 
 func enter(p) -> void:
 	landed_timer = -1.0
+	p.attack_buffered = false
 	p.velocity.x *= 0.2
 	p.velocity.z *= 0.2
 

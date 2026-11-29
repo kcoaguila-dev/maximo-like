@@ -1,4 +1,5 @@
 class_name EnemyBase
+## (launch magnitudes live in TuningConfig: heavy_knockback_*)
 extends CharacterBody3D
 ## Greybox enemy brain: idle -> chase -> telegraphed strike. Subclasses set
 ## stats. take_hit() is the single damage entry point (fail-closed: dead
@@ -24,6 +25,8 @@ var _telegraph_on: bool = false
 var cooldown: float = 0.0
 var windup: float = -1.0
 var stagger: float = 0.0
+var launched_timer: float = 0.0
+var _domino_hit: Array = []
 var dead: bool = false
 
 var _flash_left: float = 0.0
@@ -49,6 +52,9 @@ func _ready() -> void:
 	add_child(BlobShadow.new())  # PS2 blob shadow grounds every enemy
 
 func _physics_process(delta: float) -> void:
+	if launched_timer > 0.0 and not dead:
+		launched_timer -= delta
+		_domino_scan()
 	if _flash_left > 0.0:
 		_flash_left -= delta
 		if _flash_left <= 0.0:
@@ -162,6 +168,24 @@ func _face(dir: Vector3) -> void:
 	if dir.length() > 0.01:
 		rotation.y = atan2(-dir.x, -dir.z)
 
+## Domino knockback: a launched body is itself a weapon for 0.45 s —
+## enemies it touches take 10 + stagger, breakables take a heavy 20,
+## each at most once per launch.
+func _domino_scan() -> void:
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == self or e.dead or e in _domino_hit:
+			continue
+		if global_position.distance_to(e.global_position) <= 1.2:
+			_domino_hit.append(e)
+			if e.take_hit(10, global_position, {}) and player:
+				PlayerCombat.reward_kill(player, e)
+	for b in get_tree().get_nodes_in_group("breakable"):
+		if b in _domino_hit:
+			continue
+		if global_position.distance_to(b.global_position) <= 1.2:
+			_domino_hit.append(b)
+			b.take_hit(20, global_position, {"heavy": true})
+
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if dead or damage <= 0:
 		return false
@@ -191,5 +215,13 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	var away: Vector3 = global_position - attacker_pos
 	away.y = 0.0
 	if away.length() > 0.01:
-		velocity += away.normalized() * 3.0
+		if bool(opts.get("heavy", false)) and not has_signal("boss_died"):
+			# Heavy launch: non-boss enemies leave the ground — knock
+			# them off ledges and into hazards.
+			var tcfg: TuningConfig = load("res://config/tuning.tres")
+			velocity = away.normalized() * tcfg.heavy_knockback_horizontal + Vector3(0, tcfg.heavy_knockback_upward, 0)
+			launched_timer = 0.45
+			_domino_hit.clear()
+		else:
+			velocity += away.normalized() * 3.0
 	return false

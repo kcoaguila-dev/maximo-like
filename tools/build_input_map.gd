@@ -41,6 +41,7 @@ func _initialize() -> void:
 		"plunge": [key(KEY_C), key(KEY_Q), joy_btn(JOY_BUTTON_Y)],
 		"guard": [mouse(MOUSE_BUTTON_RIGHT), key(KEY_K), joy_btn(JOY_BUTTON_LEFT_SHOULDER)],
 		"shield_throw": [key(KEY_L), key(KEY_E), joy_btn(JOY_BUTTON_RIGHT_SHOULDER)],
+		"dodge": [key(KEY_SHIFT), joy_btn(JOY_BUTTON_B)],
 		"lock_on": [key(KEY_TAB), mouse(MOUSE_BUTTON_MIDDLE), joy_btn(JOY_BUTTON_RIGHT_STICK)],
 	}
 	for action in table:

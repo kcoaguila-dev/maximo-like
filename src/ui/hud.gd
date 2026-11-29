@@ -54,8 +54,11 @@ func _find_boss() -> void:
 			e.boss_died.connect(_on_boss_died)
 			return
 
+func _bar_allowed() -> bool:
+	return boss == null or boss.get("show_boss_bar") != false
+
 func _on_boss_hp(hp: int, hp_max: int) -> void:
-	if _boss_dead:
+	if _boss_dead or not _bar_allowed():
 		return
 	boss_panel.visible = true
 	boss_bar.max_value = hp_max
@@ -69,7 +72,7 @@ func _process(_delta: float) -> void:
 	if boss == null:
 		_find_boss()
 	# Zone 5 proximity also raises the boss bar (before first blood).
-	if boss and not _boss_dead and not boss_panel.visible and player:
+	if boss and not _boss_dead and not boss_panel.visible and player and _bar_allowed():
 		var pp: Vector3 = player.global_position
 		if pp.x > 43.0 and pp.z < -33.0 and pp.z > -55.0:
 			_on_boss_hp(boss.hp, boss.hp_max)

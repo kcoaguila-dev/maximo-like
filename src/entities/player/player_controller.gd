@@ -18,12 +18,14 @@ signal hit_landed(world_pos: Vector3, heavy: bool, is_plunge: bool)
 signal plunge_bounced(world_pos: Vector3)
 signal shield_blocked(world_pos: Vector3, broken: bool)
 signal parry_landed(world_pos: Vector3)
+signal spin_slash_performed(world_pos: Vector3)
 
 const LocomotionStateScript := preload("res://src/entities/player/states/locomotion_state.gd")
 const AerialStateScript := preload("res://src/entities/player/states/aerial_state.gd")
 const MeleeStateScript := preload("res://src/entities/player/states/melee_combo_state.gd")
 const PlungeStateScript := preload("res://src/entities/player/states/plunge_state.gd")
 const GuardStateScript := preload("res://src/entities/player/states/shield_guard_state.gd")
+const DodgeStateScript := preload("res://src/entities/player/states/dodge_state.gd")
 const HurtStateScript := preload("res://src/entities/player/states/hurt_grim_state.gd")
 
 var cfg: TuningConfig
@@ -49,6 +51,9 @@ var banked_gold: int = 0
 var checkpoint_position: Vector3
 var hitstop_left: float = 0.0
 var guard_age: float = 0.0
+var dodge_buffered: bool = false
+var dodge_cooldown_left: float = 0.0
+var air_slash_used: bool = false
 var hurt_left: float = 0.0
 var invuln_left: float = 0.0
 var combo_step: int = 0
@@ -65,6 +70,7 @@ func _ready() -> void:
 	checkpoint_position = global_position
 	add_to_group("player")
 	armor_changed.connect(func(_t: int, _h: int) -> void: _refresh_visual())
+	plunge_bounced.connect(func(_pos: Vector3) -> void: air_slash_used = false)
 	shield_changed.connect(func(_d: float, _b: bool) -> void: _refresh_visual())
 	fsm = StateMachine.new()
 	fsm.add("locomotion", LocomotionStateScript.new())
@@ -72,6 +78,7 @@ func _ready() -> void:
 	fsm.add("melee", MeleeStateScript.new())
 	fsm.add("plunge", PlungeStateScript.new())
 	fsm.add("guard", GuardStateScript.new())
+	fsm.add("dodge", DodgeStateScript.new())
 	fsm.add("hurt", HurtStateScript.new())
 	fsm.start("locomotion", self)
 	_refresh_visual()
@@ -93,6 +100,7 @@ func do_jump_press() -> void: jump_buffer_age = 0.0
 func do_attack_press() -> void: attack_buffered = true
 func do_plunge_press() -> void: plunge_requested = true
 func do_guard(held: bool) -> void: guard_held = held
+func do_dodge_press() -> void: dodge_buffered = true
 
 func toggle_lock_on() -> void:
 	if rig.lock_target and is_instance_valid(rig.lock_target):
@@ -120,6 +128,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
+	# Fall-out-of-world safety net: below y=-20 there is no floor by
+	# design anywhere — that is a death + checkpoint respawn, never an
+	# endless fall (a seam hole soft-locked a hands-on play run).
+	if global_position.y < -20.0:
+		PlayerCombat.die(self)
+		return
 	if not input_locked_for_test:
 		input_handler.poll(self, delta)
 	# Hitstop freezes the world-step but PRESERVES velocity: the plunge
@@ -138,6 +152,8 @@ func _physics_process(delta: float) -> void:
 			jump_buffer_age = -1.0
 	if hurt_left > 0.0:
 		hurt_left -= delta
+	if dodge_cooldown_left > 0.0:
+		dodge_cooldown_left -= delta
 	_tick_invuln(delta)
 	if fsm.current_name != "melee" and combo_step > 0:
 		combo_idle_time += delta
@@ -189,6 +205,7 @@ func consume_jump_if_possible() -> bool:
 
 func land() -> void:
 	jumps_used = 0
+	air_slash_used = false
 	pogo_chain = 0  # Pogo chain only survives while airborne.
 
 func try_mantle() -> bool:
@@ -273,5 +290,8 @@ func repair_shield() -> void:
 
 # Combat delegators (implementation: player_combat.gd).
 func perform_swing_hit() -> void: PlayerCombat.perform_swing_hit(self)
+func begin_swing_step() -> void: PlayerCombat.begin_swing_step(self)
+func perform_spin_slash() -> void: PlayerCombat.perform_spin_slash(self)
+func perform_air_slash() -> void: PlayerCombat.perform_air_slash(self)
 func plunge_strike() -> bool: return PlayerCombat.plunge_strike(self)
 func take_damage(tiers: int, from_pos: Vector3) -> String: return PlayerCombat.take_damage(self, tiers, from_pos)

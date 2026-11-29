@@ -34,6 +34,7 @@ static func validator_checks() -> Array:
 		{"kind": "step", "size": 0.75, "name": "catacomb landing drop step"},
 		{"kind": "step", "size": 0.45, "name": "catacomb return rise"},
 		{"kind": "gap", "size": 1.0, "name": "catacomb return step gap"},
+		{"kind": "step", "size": 0.75, "name": "trap room return stair rise"},
 	]
 
 static func zone_enemy_counts() -> Array:
@@ -41,4 +42,4 @@ static func zone_enemy_counts() -> Array:
 	# Z2: 1 spitter; Z3: 2 boneguards + 2 skeletons; Z3B catacombs:
 	# 2 skeletons + boneguard + 1 ambush; Z4: boneguard + 2 skeletons
 	# + spitter; Z5: the Warden. (Ambush skeletons included.)
-	return [2, 6, 1, 4, 4, 4, 1]
+	return [2, 9, 2, 5, 8, 5, 3]

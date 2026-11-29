@@ -7,6 +7,14 @@ func physics_update(p, delta: float) -> String:
 	if p.plunge_requested:
 		p.plunge_requested = false
 		return "plunge"
+	# Mid-air slash: Attack while RISING slashes once per jump (Attack
+	# while falling sets plunge_requested in PlayerInput instead).
+	if p.attack_buffered and not p.air_slash_used and p.velocity.y > 0.0:
+		p.attack_buffered = false
+		p.air_slash_used = true
+		p.velocity.y = maxf(p.velocity.y, 1.5)
+		p.perform_air_slash()
+		return ""
 	if p.consume_jump_if_possible():
 		return ""
 	if p.try_mantle():

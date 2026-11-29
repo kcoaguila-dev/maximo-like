@@ -337,6 +337,335 @@ func _run() -> void:
 	check(res_b == "blocked" and p.shield_durability < dur_full, "late block is a normal block and costs durability")
 	p.do_guard(false)
 
+	# --- Kinetic pass: heavy launch, combo impulses, dodge/spin, air slash ---
+	# Heavy launch: a heavy hit sets the full launch velocity (non-boss).
+	skel_p.hp = skel_p.hp_max
+	skel_p.take_hit(14, skel_p.global_position + Vector3(-1, 0, 0), {"heavy": true})
+	check(skel_p.velocity.y >= 3.4 and Vector2(skel_p.velocity.x, skel_p.velocity.z).length() >= 8.9, "heavy hit launches a skeleton (9.0 horizontal + 3.5 up)")
+	skel_p.hp = skel_p.hp_max
+	skel_p.velocity = Vector3.ZERO
+
+	# Combo forward-step: Hit 1 steps in at 2.5 m/s, Hit 3 lunges at 5.2.
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	face(p, skel_p.global_position)
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.combo_step = 0
+	p.combo_idle_time = 0.0
+	for i in 20:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.velocity = Vector3.ZERO
+	p.do_attack_press()
+	var imp1: float = 0.0
+	for i in 10:
+		await physics_frame
+		if p.fsm.current_name == "melee":
+			imp1 = Vector2(p.velocity.x, p.velocity.z).length()
+			break
+	check(imp1 >= 2.2 and imp1 <= 2.9, "combo hit 1 applies the 2.5 m/s forward step")
+	var imp3: float = 0.0
+	for i in 160:
+		p.velocity.x = 0.0
+		p.velocity.z = 0.0
+		p.do_attack_press()
+		await physics_frame
+		if p.combo_step == 2 and p.fsm.current_name == "melee":
+			imp3 = Vector2(p.velocity.x, p.velocity.z).length()
+			break
+	check(imp3 >= 4.8, "combo hit 3 lunges at 5.2 m/s (stronger than hit 1)")
+	for i in 30:
+		await physics_frame
+		if p.fsm.current_name == "locomotion":
+			break
+
+	# Dodge-roll: i-frames during the roll, buffered Attack -> Spin-Slash.
+	var skel_s = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_s)
+	p.global_position = Vector3(0, 0.3, -2)
+	p.velocity = Vector3.ZERO
+	face(p, p.global_position + Vector3(5, 0, 0))
+	skel_s.global_position = Vector3(2.2, 0.3, -0.9)
+	skel_s.cooldown = 999.0
+	skel_s.windup = -1.0
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	for i in 10:
+		await physics_frame
+	p.do_dodge_press()
+	var dodging: bool = false
+	for i in 8:
+		await physics_frame
+		if p.fsm.current_name == "dodge":
+			dodging = true
+			break
+	check(dodging, "do_dodge_press transitions into the dodge state")
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "immune", "dodge i-frames make take_damage return 'immune'")
+	for i in 8:
+		await physics_frame
+	p.do_attack_press()
+	var spun: bool = false
+	for i in 30:
+		await physics_frame
+		if skel_s.hp < skel_s.hp_max:
+			spun = true
+			break
+	check(spun and skel_s.hp == skel_s.hp_max - 14, "buffered attack exits the roll into a 360 spin-slash (14 dmg, any direction)")
+
+	# Air slash: Attack while rising slashes once per jump.
+	var skel_a = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_a)
+	for i in 20:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	face(p, p.global_position + Vector3(5, 0, 0))
+	skel_a.global_position = p.global_position + Vector3(1.8, 0, 0)
+	skel_a.cooldown = 999.0
+	skel_a.windup = -1.0
+	await physics_frame
+	await physics_frame
+	p.do_jump_press()
+	for i in 8:
+		await physics_frame
+		if p.fsm.current_name == "aerial":
+			break
+	p.do_attack_press()
+	var slashed: bool = false
+	for i in 12:
+		await physics_frame
+		if skel_a.hp < skel_a.hp_max:
+			slashed = true
+			break
+	check(slashed and skel_a.hp == skel_a.hp_max - 10, "attack while rising triggers the air slash (10 dmg)")
+	check(p.air_slash_used, "air slash consumes the one-per-jump charge")
+	var hp_air: int = skel_a.hp
+	p.do_attack_press()
+	for i in 4:
+		await physics_frame
+	check(skel_a.hp == hp_air, "second rising attack does NOT air-slash again")
+
+	# --- Systemic sandbox: pendulum hazard, parry tennis, domino, brazier ---
+	var skel_pend = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_pend)
+	skel_pend.global_position = Vector3(6, 0.3, 6)
+	skel_pend.player = null
+	var pend = load("res://src/world/prefabs/pendulum_axe.tscn").instantiate()
+	gym.add_child(pend)
+	pend.global_position = Vector3(6, 3.6, 6)
+	var pend_kill: bool = false
+	for i in 300:
+		await physics_frame
+		if not is_instance_valid(skel_pend) or skel_pend.dead:
+			pend_kill = true
+			break
+	check(pend_kill, "pendulum blade kills a skeleton caught in its sweep (universal hazard)")
+	pend.queue_free()
+
+	# Parry tennis: guard the orb inside the window, it flies back gold.
+	var spit_t = load("res://src/entities/enemies/grave_spitter.tscn").instantiate()
+	gym.add_child(spit_t)
+	spit_t.global_position = Vector3(6, 0.3, 2)
+	spit_t.cooldown = 999.0
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	face(p, spit_t.global_position)
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.shield_broken = false
+	p.shield_durability = p.cfg.shield_max_durability
+	for i in 12:
+		await physics_frame
+	var orb = load("res://src/entities/enemies/spitter_projectile.tscn").instantiate()
+	gym.add_child(orb)
+	orb.launch(Vector3(6, 1.6, 2), Vector3(0, 1.1, 2), 0.55, 22.0)
+	p.do_guard(true)
+	var reflected_seen: bool = false
+	for i in 90:
+		await physics_frame
+		if p.fsm.current_name == "guard":
+			p.guard_age = 0.05
+		if is_instance_valid(orb) and orb.reflected:
+			reflected_seen = true
+			break
+		if not is_instance_valid(orb):
+			break
+	check(reflected_seen, "parrying a spitter orb inside the window reflects it (parry tennis)")
+	var tennis_kill: bool = false
+	for i in 90:
+		await physics_frame
+		if not is_instance_valid(spit_t) or spit_t.dead:
+			tennis_kill = true
+			break
+	check(tennis_kill, "the reflected orb one-shots its own spitter (30 heavy)")
+	p.do_guard(false)
+
+	# Domino: a launched skeleton bowls the one standing behind it.
+	var skel_d1 = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_d1)
+	skel_d1.global_position = Vector3(0, 0.3, 5)
+	skel_d1.player = null
+	var skel_d2 = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_d2)
+	skel_d2.global_position = Vector3(1.0, 0.3, 5)
+	skel_d2.player = null
+	await physics_frame
+	skel_d1.take_hit(14, skel_d1.global_position + Vector3(-1, 0, 0), {"heavy": true})
+	var domino: bool = false
+	for i in 25:
+		await physics_frame
+		if skel_d2.hp < skel_d2.hp_max:
+			domino = true
+			break
+	check(domino and skel_d2.hp == skel_d2.hp_max - 10, "launched skeleton deals 10 domino damage to the skeleton in its path")
+	check(skel_d2.stagger > 0.0 or skel_d2.windup == -1.0, "domino hit staggers its victim")
+	skel_d1.queue_free()
+	skel_d2.queue_free()
+
+	# Brazier: one hit detonates — kills beside it, chains, shatters graves.
+	p.global_position = Vector3(-8, 0.3, -6)
+	p.velocity = Vector3.ZERO
+	var brz_a = load("res://src/world/prefabs/oil_brazier.tscn").instantiate()
+	gym.add_child(brz_a)
+	brz_a.global_position = Vector3(14, 0, -6)
+	var brz_b = load("res://src/world/prefabs/oil_brazier.tscn").instantiate()
+	gym.add_child(brz_b)
+	brz_b.global_position = Vector3(17, 0, -6)
+	var skel_brz = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_brz)
+	skel_brz.global_position = Vector3(16, 0.3, -6)
+	skel_brz.player = null
+	var grave_brz = load("res://src/world/prefabs/gravestone.tscn").instantiate()
+	gym.add_child(grave_brz)
+	grave_brz.global_position = Vector3(11.5, 0, -6)
+	await physics_frame
+	await physics_frame
+	var tier_brz: int = p.armor.tier
+	brz_a.take_hit(10, p.global_position, {})
+	await physics_frame
+	await physics_frame
+	check(not is_instance_valid(skel_brz) or skel_brz.dead, "brazier explosion deals 40 heavy to the skeleton beside it")
+	check(not is_instance_valid(brz_b), "brazier chain-detonates the brazier 3 m away (it exploded)")
+	check(not is_instance_valid(grave_brz), "brazier explosion shatters the grave in radius")
+	check(p.armor.tier == tier_brz, "player outside the 2.2 m splash takes no brazier damage")
+
+	# --- Belfry Crow: hover, telegraph, swoop; air/boomerang/parry kills ---
+	var crow1 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
+	gym.add_child(crow1)
+	crow1.global_position = Vector3(12, 2.7, -6)
+	p.global_position = Vector3(-8, 0.3, 8)
+	p.velocity = Vector3.ZERO
+	for i in 15:
+		await physics_frame
+	var crow_y1: float = crow1.global_position.y
+	for i in 30:
+		await physics_frame
+	check(absf(crow1.global_position.y - crow_y1) < 0.5 and crow1.global_position.y > 2.2, "crow hovers at anchor height (zero gravity, no fall)")
+	p.global_position = Vector3(12, 0.3, -3)
+	p.invuln_left = 30.0
+	var crow_windup: bool = false
+	for i in 150:
+		await physics_frame
+		if crow1.state == "windup":
+			crow_windup = true
+			break
+	check(crow_windup, "crow enters telegraphed windup when the player is in aggro range")
+	var crow_swoop: bool = false
+	for i in 150:
+		await physics_frame
+		if crow1.state == "swoop":
+			crow_swoop = true
+			break
+	check(crow_swoop, "crow swoops after the 0.55 s telegraph")
+	p.invuln_left = 0.0
+
+	# Air slash one-shots a crow met mid-jump.
+	var crow2 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
+	gym.add_child(crow2)
+	crow2.global_position = Vector3(1.2, 1.5, 2)
+	crow2.cooldown = 999.0
+	for i in 25:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	face(p, p.global_position + Vector3(5, 0, 0))
+	crow2.global_position = Vector3(1.2, 1.5, 2)
+	await physics_frame
+	p.do_jump_press()
+	for i in 8:
+		await physics_frame
+		if p.fsm.current_name == "aerial":
+			break
+	p.do_attack_press()
+	var crow2_dead: bool = false
+	for i in 15:
+		await physics_frame
+		if not is_instance_valid(crow2) or crow2.dead:
+			crow2_dead = true
+			break
+	check(crow2_dead, "one air slash kills a crow (10 hp) and pays the kill")
+
+	# Boomerang one-shots a crow across the gap.
+	var crow3 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
+	gym.add_child(crow3)
+	crow3.global_position = Vector3(5, 1.3, 2)
+	crow3.cooldown = 999.0
+	for i in 30:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	face(p, crow3.global_position)
+	crow3.global_position = Vector3(5, 1.3, 2)
+	p.throw_charges = 1.0
+	await physics_frame
+	check(p.try_throw_shield(), "shield throw launches at the crow")
+	var crow3_dead: bool = false
+	for i in 90:
+		await physics_frame
+		if not is_instance_valid(crow3) or crow3.dead:
+			crow3_dead = true
+			break
+	check(crow3_dead, "one shield boomerang kills a crow")
+
+	# Parry swat: guard the swoop inside the window and the crow dies.
+	var crow4 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
+	gym.add_child(crow4)
+	crow4.global_position = Vector3(4, 1.6, 2)
+	crow4.cooldown = 0.0
+	for i in 25:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.shield_broken = false
+	p.shield_durability = p.cfg.shield_max_durability
+	var dur_before: float = p.shield_durability
+	var guarding: bool = false
+	var crow4_dead: bool = false
+	for i in 240:
+		await physics_frame
+		if not is_instance_valid(crow4) or crow4.dead:
+			crow4_dead = true
+			break
+		face(p, crow4.global_position)
+		if not guarding and crow4.state == "swoop" and crow4.global_position.distance_to(p.global_position + Vector3(0, 0.7, 0)) < 1.45:
+			p.do_guard(true)
+			guarding = true
+		if guarding and p.fsm.current_name == "guard":
+			p.guard_age = 0.05
+	check(crow4_dead, "parrying the swoop swats the crow out of the air")
+	check(p.shield_durability == dur_before, "parry swat costs 0 shield durability")
+	p.do_guard(false)
+
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

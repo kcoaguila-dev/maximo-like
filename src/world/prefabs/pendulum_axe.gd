@@ -16,3 +16,10 @@ func _physics_process(delta: float) -> void:
 func _on_blade(body: Node) -> void:
 	if body.is_in_group("player"):
 		body.take_damage(1, global_position)
+	elif body.is_in_group("enemies") and not body.has_signal("boss_died"):
+		# Universal hazard: the blade does not care whose bones it meets.
+		# Baiting an enemy into the sweep is a kill, credited to the player.
+		if body.take_hit(999, $Pivot/Blade.global_position, {"heavy": true}):
+			var ps: Array = get_tree().get_nodes_in_group("player")
+			if ps.size() > 0:
+				PlayerCombat.reward_kill(ps[0], body)

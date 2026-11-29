@@ -6,6 +6,15 @@ func _ready() -> void:
 	body_entered.connect(_on_body)
 
 func _on_body(body: Node) -> void:
+	if body.is_in_group("enemies"):
+		# Environmental kill: acid melts non-boss enemies instantly, and
+		# the player is credited — a heavy launch into acid is a tactic.
+		if not body.has_signal("boss_died") and not body.dead:
+			if body.take_hit(999, global_position, {"heavy": true}):
+				var ps: Array = get_tree().get_nodes_in_group("player")
+				if ps.size() > 0:
+					PlayerCombat.reward_kill(ps[0], body)
+		return
 	if not body.is_in_group("player"):
 		return
 	# No invulnerable mode exists anymore (pivot): acid always bites.

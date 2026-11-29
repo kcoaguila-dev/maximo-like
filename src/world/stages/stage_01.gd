@@ -42,6 +42,9 @@ func _ready() -> void:
 	for g in ambushes:
 		g.spawned.connect(_on_ambush_spawned)
 	var secrets: Array = get_tree().get_nodes_in_group("secret")
+	for lk in get_tree().get_nodes_in_group("ambush_lockdown"):
+		total_enemies += lk.wave_total
+		lk.spawned.connect(_on_ambush_spawned)
 	total_secrets = secrets.size()
 	for s in secrets:
 		s.secret_found.connect(_on_secret_found)

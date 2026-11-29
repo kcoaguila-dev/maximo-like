@@ -12,6 +12,7 @@ func enter(p) -> void:
 	t = 0.0
 	hit_done = false
 	p.attack_buffered = false
+	p.begin_swing_step()
 
 func physics_update(p, delta: float) -> String:
 	t += delta
@@ -19,6 +20,9 @@ func physics_update(p, delta: float) -> String:
 	if not hit_done and t >= ACTIVE_AT:
 		hit_done = true
 		p.perform_swing_hit()
+	if t >= 0.18 and p.dodge_buffered and p.dodge_cooldown_left <= 0.0:
+		p.dodge_buffered = false
+		return "dodge"
 	if t < 0.20:
 		return ""
 	if p.guard_held:
@@ -31,6 +35,7 @@ func physics_update(p, delta: float) -> String:
 			p.attack_buffered = false
 			t = 0.0
 			hit_done = false
+			p.begin_swing_step()
 			return ""
 		p.combo_step = 0
 		p.combo_idle_time = 0.0

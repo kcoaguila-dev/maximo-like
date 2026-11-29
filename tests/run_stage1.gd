@@ -32,7 +32,7 @@ func _run() -> void:
 			"Shrine1", "Shrine2", "Shrine3", "Grave4", "Grave6", "Pendulum", "Pendulum2",
 			"Acid1", "Acid2", "Ledge2", "Moon", "Bell1", "Bell2", "SealedGate", "Chest1", "Chest2", "Chest3", "Chest4", "MovingPlatform1", "MovingPlatform2", "ExitPortal"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
-	check(layout.zone_enemy_counts() == [2, 6, 1, 4, 4, 4, 1], "zone enemy counts 2/6/1/4/4/4/1 (7 zones, ambush included)")
+	check(layout.zone_enemy_counts() == [2, 9, 2, 5, 8, 5, 3], "zone enemy counts 2/9/2/5/8/5/3 (7 zones, ambush + lockdown + crows included)")
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
@@ -44,13 +44,13 @@ func _run() -> void:
 	check(paused and overlay.pause_shown, "pause menu toggles tree pause on")
 	overlay.toggle_pause()
 	check(not paused and not overlay.pause_shown, "pause menu resumes cleanly")
-	check(get_nodes_in_group("enemies").size() == 18, "expanded roster: 18 placed enemies (10 skeletons, 4 boneguards, 3 spitters, warden)")
-	check(stage.total_enemies == 22, "mastery total counts 18 placed + 4 ambush skeletons")
+	check(get_nodes_in_group("enemies").size() == 24, "expanded roster: 24 placed enemies (10 skeletons, 4 boneguards, 3 spitters, warden, 6 crows)")
+	check(stage.total_enemies == 34, "mastery total counts 24 placed + 6 ambush skeletons + 4 lockdown waves")
 	var relics: int = 0
 	for b in get_nodes_in_group("breakable"):
 		if b.get("grants_armor_upgrade"):
 			relics += 1
-	check(relics == 2, "exactly 2 relic graves (zone 2 island + zone 4 alcove)")
+	check(relics == 3, "exactly 3 relic graves (zone 2 island + zone 4 alcove + catacomb nook)")
 
 	# Shrine 1: checkpoint + shield repair + gold banking + armor restore.
 	p.shield_broken = true
@@ -70,6 +70,7 @@ func _run() -> void:
 
 	# Zone 2 spitter snipes across the acid from its pillar.
 	p.global_position = stage.get_node("Spitter1").global_position + Vector3(5, 0.5, 0)
+	p.invuln_left = 99.0  # a crow guards this spitter now; observe, don't die
 	var saw_ball: bool = false
 	for i in 220:
 		await physics_frame
@@ -77,6 +78,7 @@ func _run() -> void:
 			saw_ball = true
 			break
 	check(saw_ball, "zone 2 grave spitter lobs projectile at player")
+	p.invuln_left = 0.0
 
 	# Crumbling ledge (zone 2 causeway) drops after being stood on, then reforms.
 	var ledge = stage.get_node("Ledge2")
@@ -155,13 +157,13 @@ func _run() -> void:
 	check(chest1.take_hit(20, p.global_position, {"plunge": true}) and chest1.opened, "buried chest opens on plunge")
 	check(p.unbanked_gold == gold0 + 30, "buried chest awards +30 gold")
 	check(p.spirits == spirits0 + 12, "buried chest awards +12 spirits")
-	check(stage.secrets_found == 1 and stage.total_secrets == 7, "secret_found counted (1 of 7 chests)")
+	check(stage.secrets_found == 1 and stage.total_secrets == 8, "secret_found counted (1 of 8 chests)")
 
 	# Exploration depth: High Road catwalk + cache, sunken undercroft.
 	check(stage.get_node_or_null("CatwalkHR") != null, "zone 3 high road catwalk exists")
 	check(stage.get_node_or_null("GraveHighRoad") != null, "high road carries a bonus gold cache")
 	check(stage.get_node("Chest3").global_position.y < 0.0, "buried chest 3 relocated to the sunken undercroft")
-	check(stage.get_node_or_null("MeadowFloor") != null, "zone 1B rolling meadow exists")
+	check(stage.get_node_or_null("MeadowFloorWest") != null, "zone 1B rolling meadow exists")
 	var ceil_c = stage.get_node_or_null("CatacombCeiling")
 	check(ceil_c != null and ceil_c.use_collision, "zone 3B catacombs are roofed (collision ceiling blocks the sky)")
 	check(stage.get_node_or_null("Chest5") != null and stage.get_node_or_null("Chest6") != null and stage.get_node_or_null("Chest7") != null, "buried chests 5-7 placed (meadow alcove, catacomb pillar, side vault)")
@@ -170,6 +172,7 @@ func _run() -> void:
 	# Mastery kill counter.
 	var kills0: int = stage.kills
 	var amb = stage.get_node("AmbushGraveM1")
+	var foes0: int = get_nodes_in_group("enemies").size()
 	p.global_position = amb.global_position + Vector3(0, 0.4, 3.5)
 	p.velocity = Vector3.ZERO
 	var sprung: bool = false
@@ -179,7 +182,7 @@ func _run() -> void:
 			sprung = true
 			break
 	check(sprung and is_instance_valid(amb.enemy), "ambush grave springs a live crypt skeleton on proximity")
-	check(get_nodes_in_group("enemies").size() == 19, "ambush skeleton joins the enemies group (18 + 1)")
+	check(get_nodes_in_group("enemies").size() == foes0 + 1, "ambush skeleton joins the enemies group (+1)")
 	amb.enemy.take_hit(999, p.global_position)
 	await physics_frame
 	check(stage.kills == kills0 + 1, "ambush kill feeds the mastery kill counter")
@@ -208,11 +211,13 @@ func _run() -> void:
 	check(warden.hp == whp - 60, "all 3 combo hits deal 2x during warden recovery")
 	check(stag_ok, "recovery stagger survives hits 1 and 2 (no 0.25 overwrite)")
 	var hud = stage.get_node("HUD")
-	check(hud.boss_panel.visible and int(hud.boss_bar.value) == warden.hp, "boss bar tracks warden hp")
+	check(warden.show_boss_bar == false, "Stage 1 warden is an elite gatekeeper (show_boss_bar = false)")
+	check(not hud.boss_panel.visible, "boss bar stays hidden in Stage 1 — diegetic tells instead")
+	check(warden._wounded, "warden shows diegetic wound darkening below 50% hp")
 	warden.take_hit(999, warden.global_position + Vector3(1, 0, 0))
 	await physics_frame
 	await physics_frame
-	check(not hud.boss_panel.visible, "boss bar hides on boss death")
+	check(not hud.boss_panel.visible, "boss bar still hidden after the gatekeeper falls")
 	await physics_frame
 	check(stage.cleared, "warden death clears the stage")
 	var portal = stage.get_node("ExitPortal")
@@ -227,9 +232,107 @@ func _run() -> void:
 	check(stage.scorecard_shown and stage.scorecard.visible, "portal entry shows the mastery scorecard")
 	check(stage.title_label.text.contains("RANK"), "scorecard title carries the rank")
 	check(stage.enemies_label.text.begins_with("ENEMIES:"), "scorecard lists enemies")
-	check(stage.secrets_label.text == "SECRETS: 1/7", "scorecard lists secrets found")
+	check(stage.secrets_label.text == "SECRETS: 1/8", "scorecard lists secrets found")
 	check(stage.gold_label.text.begins_with("GOLD BANKED:"), "scorecard lists gold")
 	check(stage.time_label.text.begins_with("TIME:"), "scorecard lists time")
+
+	# Acid environmental kill: a skeleton in the pool melts instantly and
+	# the kill is credited to the player.
+	var kills_acid: int = stage.kills
+	var skel_acid = stage.get_node("Skeleton1")
+	var acid1 = stage.get_node("Acid1")
+	skel_acid.global_position = acid1.global_position + Vector3(0, 0.6, 0)
+	skel_acid.velocity = Vector3.ZERO
+	var melted: bool = false
+	for i in 30:
+		await physics_frame
+		if not is_instance_valid(skel_acid) or skel_acid.dead:
+			melted = true
+			break
+	check(melted, "a skeleton entering acid dies immediately (environmental kill)")
+	check(stage.kills == kills_acid + 1, "acid kill feeds the mastery kill counter")
+
+	# Secret wall: light hits thud off, heavy force shatters it open.
+	var wall = stage.get_node("SecretWall1")
+	p.global_position = Vector3(39, 3.75, -72)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	wall.take_hit(10, p.global_position, {})
+	check(not wall.broken, "secret wall ignores a light sword hit")
+	wall.take_hit(10, p.global_position, {"heavy": true})
+	check(wall.broken, "secret wall shatters under a heavy hit (relic nook opens)")
+
+	# Catacomb lockdown: bars drop on entry, two waves, bars rise on clear.
+	var lk = stage.get_node("AmbushLockdown")
+	var kills_lk: int = stage.kills
+	p.invuln_left = 99.0
+	p.global_position = Vector3(30, 3.75, -72)
+	p.velocity = Vector3.ZERO
+	var lk_on: bool = false
+	for i in 40:
+		await physics_frame
+		if lk.triggered and lk.bars_down:
+			lk_on = true
+			break
+	check(lk_on, "stepping into the catacomb heart drops the lockdown bars")
+	check(lk.wave_enemies.size() == 2, "lockdown wave 1: 2 skeletons")
+	for e in lk.wave_enemies.duplicate():
+		e.take_hit(999, e.global_position + Vector3(1, 0, 0))
+	var wave2: bool = false
+	for i in 60:
+		await physics_frame
+		if lk._wave == 2 and lk.wave_enemies.size() == 2:
+			wave2 = true
+			break
+	check(wave2, "lockdown wave 2: boneguard + spitter")
+	for e in lk.wave_enemies.duplicate():
+		e.take_hit(999, e.global_position + Vector3(1, 0, 0))
+	var lk_clear: bool = false
+	for i in 40:
+		await physics_frame
+		if lk.cleared and not lk.bars_down:
+			lk_clear = true
+			break
+	check(lk_clear, "clearing both waves raises the bars with a chime")
+	check(stage.kills == kills_lk + 4, "lockdown wave kills feed the mastery counter")
+	p.invuln_left = 0.0
+
+	# Trap floor: stand on the meadow slab and it drops you into the room.
+	var trap = stage.get_node("TrapFloor1")
+	p.global_position = Vector3(31, 0.2, -11.8)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 99.0
+	var trap_dropped: bool = false
+	for i in 200:
+		await physics_frame
+		if not is_instance_valid(trap) and p.global_position.y < -1.0:
+			trap_dropped = true
+			break
+	check(trap_dropped, "trap floor drops the player 3 m into the sunken ambush room")
+	p.global_position = Vector3(31, 0.2, -4)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 0.0
+
+	# World seam + fall safety net (hands-on play run findings).
+	p.global_position = Vector3(14, 2.0, -6)
+	p.velocity = Vector3.ZERO
+	var seam_landed: bool = false
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor():
+			seam_landed = true
+			break
+	check(seam_landed and absf(p.global_position.y) < 0.6, "courtyard NE seam is floored (no hole at x 12..16, z -7..8)")
+	var deaths_fall: int = stage.deaths
+	p.global_position = Vector3(0, -30, 0)
+	p.velocity = Vector3.ZERO
+	var rescued: bool = false
+	for i in 30:
+		await physics_frame
+		if p.global_position.y > -2.0:
+			rescued = true
+			break
+	check(rescued and stage.deaths == deaths_fall + 1, "falling out of the world is a death + checkpoint respawn, never an endless fall")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

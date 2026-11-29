@@ -27,6 +27,75 @@ static func reward_kill(p, e, spirit_mult: float = 1.0) -> void:
 	p.add_spirits(int(round(float(e.spirit_value) * p.armor.spirit_multiplier(p.cfg) * spirit_mult)))
 	p.add_gold(e.gold_value)
 
+## Swing start (combo enter + every chain): snap the facing to the
+## lock-on target (or the nearest enemy in front) and step INTO the
+## swing with the per-step forward impulse, so combos advance.
+static func begin_swing_step(p) -> void:
+	var target: Node3D = null
+	if p.rig and p.rig.lock_target and is_instance_valid(p.rig.lock_target):
+		target = p.rig.lock_target
+	else:
+		var best_d: float = 3.5
+		for e in p.get_tree().get_nodes_in_group("enemies"):
+			if e.dead:
+				continue
+			var d: float = p.global_position.distance_to(e.global_position)
+			if d < best_d and in_arc(p, e.global_position, 3.5, 0.0):
+				best_d = d
+				target = e
+	if target != null:
+		var to_t: Vector3 = target.global_position - p.global_position
+		to_t.y = 0.0
+		if to_t.length() > 0.01:
+			p.body_pivot.rotation.y = atan2(-to_t.x, -to_t.z)
+	var idx: int = mini(p.combo_step, p.cfg.combo_step_impulses.size() - 1)
+	var f: Vector3 = facing_dir(p)
+	p.velocity.x += f.x * p.cfg.combo_step_impulses[idx]
+	p.velocity.z += f.z * p.cfg.combo_step_impulses[idx]
+
+## 360-degree Spin-Slash out of a dodge-roll: heavy damage to every
+## enemy and breakable inside spin_slash_radius, facing irrelevant.
+static func perform_spin_slash(p) -> void:
+	p.swing_performed.emit(2)
+	var hit_any: bool = false
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		var d: Vector3 = e.global_position - p.global_position
+		d.y = 0.0
+		if d.length() <= p.cfg.spin_slash_radius:
+			hit_any = true
+			p.hit_landed.emit(e.global_position, true, false)
+			if e.take_hit(p.cfg.spin_slash_damage, p.global_position, {"heavy": true, "plunge": false}):
+				reward_kill(p, e)
+	for b in p.get_tree().get_nodes_in_group("breakable"):
+		var d2: Vector3 = b.global_position - p.global_position
+		d2.y = 0.0
+		if d2.length() <= p.cfg.spin_slash_radius:
+			hit_any = true
+			p.hit_landed.emit(b.global_position, true, false)
+			b.take_hit(p.cfg.spin_slash_damage, p.global_position, {"heavy": true, "plunge": false})
+	if hit_any:
+		p.hitstop_left = p.cfg.hitstop_seconds
+	p.spin_slash_performed.emit(p.global_position)
+
+## Mid-air horizontal slash (once per jump, while rising): a frontal
+## arc at air_slash_damage; hang-time is granted by the aerial state.
+static func perform_air_slash(p) -> void:
+	p.swing_performed.emit(0)
+	var hit_any: bool = false
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		if in_arc(p, e.global_position, 2.2, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
+			hit_any = true
+			p.hit_landed.emit(e.global_position, false, false)
+			if e.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false}):
+				reward_kill(p, e)
+	for b in p.get_tree().get_nodes_in_group("breakable"):
+		if in_arc(p, b.global_position, 2.2, 0.2):
+			hit_any = true
+			p.hit_landed.emit(b.global_position, false, false)
+			b.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false})
+	if hit_any:
+		p.hitstop_left = p.cfg.hitstop_seconds
+
 static func perform_swing_hit(p) -> void:
 	p.swing_performed.emit(p.combo_step)
 	var damage: int = CombatMath.combo_damage(p.combo_step, p.cfg)
@@ -38,7 +107,7 @@ static func perform_swing_hit(p) -> void:
 		range_m += p.cfg.gold_finisher_range_bonus
 	var hit_any: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
-		if in_arc(p, e.global_position, range_m, 0.2):
+		if in_arc(p, e.global_position, range_m, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, heavy, false)
 			if e.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false}):
