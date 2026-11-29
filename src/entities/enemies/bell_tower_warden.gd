@@ -5,6 +5,7 @@ extends EnemyBase
 
 const ShockwaveScene := preload("res://src/entities/enemies/shockwave.tscn")
 signal boss_died
+signal slam_impacted(world_pos: Vector3)
 
 func _init() -> void:
 	hp_max = 120
@@ -16,6 +17,7 @@ func _init() -> void:
 	telegraph_time = 0.8
 
 func on_strike(_dist: float) -> void:
+	slam_impacted.emit(global_position)
 	var ring = ShockwaveScene.instantiate()
 	get_parent().add_child(ring)
 	ring.global_position = global_position

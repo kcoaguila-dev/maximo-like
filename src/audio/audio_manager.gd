@@ -1,0 +1,67 @@
+class_name AudioManager
+extends Node
+## Signal-driven SFX player (Phase 5). Subscribes to gameplay feedback
+## signals on ready and plays cues through a small AudioStreamPlayer pool.
+## Signals up only: it never reads or mutates gameplay state beyond the
+## signal payloads. Cue sources: res://assets/audio/<cue>.wav|.ogg when a
+## real recording exists, otherwise the procedural SfxSynth placeholder.
+
+var cfg: TuningConfig
+var streams: Dictionary = {}
+var pool: Array = []
+var last_cue: String = ""
+var _last_tier: int = -1
+
+func _ready() -> void:
+	cfg = load("res://config/tuning.tres")
+	for i in 8:
+		var pl := AudioStreamPlayer.new()
+		add_child(pl)
+		pool.append(pl)
+	for cue in SfxSynth.cue_names():
+		streams[cue] = _load_or_synth(cue)
+	var players: Array = get_tree().get_nodes_in_group("player")
+	if players.size() > 0:
+		_connect_player(players[0])
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_signal("slam_impacted"):
+			e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
+	for b in get_tree().get_nodes_in_group("breakable"):
+		if b.has_signal("shattered"):
+			b.shattered.connect(func() -> void: play("grave_break"))
+
+func _load_or_synth(cue: String) -> AudioStream:
+	for ext in ["wav", "ogg"]:
+		var path: String = "res://assets/audio/%s.%s" % [cue, ext]
+		if ResourceLoader.exists(path):
+			return load(path)
+	return SfxSynth.build(cue)
+
+func _connect_player(p) -> void:
+	_last_tier = p.armor.tier
+	p.swing_performed.connect(func(_step: int, _grim: bool) -> void: play("swing"))
+	p.hit_landed.connect(func(_pos: Vector3, heavy: bool, plunge: bool) -> void:
+		play("hit_heavy" if (heavy or plunge) else "hit_bone"))
+	p.plunge_bounced.connect(func(_pos: Vector3) -> void: play("plunge_bounce"))
+	p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
+		play("shield_break" if broken else "shield_clang"))
+	p.armor_changed.connect(func(tier: int, _hp: int) -> void:
+		if _last_tier >= 0 and tier < _last_tier:
+			play("armor_strip")
+		elif _last_tier >= 0 and tier > _last_tier:
+			play("armor_upgrade")
+		_last_tier = tier)
+	p.grim_active_changed.connect(func(active: bool, _t: float, _d: float) -> void:
+		if active:
+			play("grim_trigger"))
+
+func play(cue: String) -> void:
+	if not streams.has(cue):
+		return
+	last_cue = cue
+	for pl in pool:
+		if not pl.playing:
+			pl.stream = streams[cue]
+			pl.pitch_scale = randf_range(1.0 - cfg.sfx_pitch_variance, 1.0 + cfg.sfx_pitch_variance)
+			pl.play()
+			return

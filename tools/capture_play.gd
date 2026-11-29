@@ -19,10 +19,10 @@ func _run() -> void:
 	root.add_child(stage)
 	var p = stage.get_node("Player")
 	p.input_locked_for_test = true
-	p.get_node("CameraRig/SpringArm3D/Camera3D").current = true
+	p.get_node("CameraRig/SpringArm3D/Shake/Camera3D").current = true
 	var rig = p.get_node("CameraRig")
 	rig.yaw = -PI / 2.0
-	rig.pitch = 0.32
+	rig.pitch = -0.32  # sign flipped with the 700fd82 camera fix
 	for i in 60:
 		await physics_frame
 	await shot("01_spawn")

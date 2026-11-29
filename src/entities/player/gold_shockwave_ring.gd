@@ -4,6 +4,7 @@ extends Node3D
 ## Purely visual: damage is resolved by PlayerCombat.gold_shockwave.
 
 var radius_max: float = 2.4
+var color: Color = Color(1.0, 0.8, 0.25)
 var duration: float = 0.35
 var _life: float = 0.0
 var _mat: StandardMaterial3D
@@ -11,9 +12,9 @@ var _mat: StandardMaterial3D
 func _ready() -> void:
 	_mat = StandardMaterial3D.new()
 	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_mat.albedo_color = Color(1.0, 0.8, 0.25, 0.85)
+	_mat.albedo_color = Color(color.r, color.g, color.b, 0.85)
 	_mat.emission_enabled = true
-	_mat.emission = Color(1.0, 0.75, 0.2)
+	_mat.emission = color
 	_mat.emission_energy_multiplier = 1.6
 	_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	var mi := MeshInstance3D.new()

@@ -1,4 +1,5 @@
 extends StaticBody3D
+signal shattered
 ## Breakable gravestone (GDD: plunge/sword shatters graves for secrets).
 ## Single take_hit entry point; rewards credit the attacking player.
 
@@ -40,6 +41,7 @@ func take_hit(damage: int, attacker_pos: Vector3) -> bool:
 		scale = Vector3.ONE * 0.92
 		return false
 	broken = true
+	shattered.emit()
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
 		ps[0].add_spirits(spirit_value)

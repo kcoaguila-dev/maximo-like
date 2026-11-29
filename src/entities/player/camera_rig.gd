@@ -7,12 +7,41 @@ var cfg: TuningConfig
 var yaw: float = 0.0
 var pitch: float = -0.30
 var lock_target: Node3D = null
+var trauma: float = 0.0
+var _last_armor_tier: int = -1
 
 @onready var spring: SpringArm3D = $SpringArm3D
+@onready var cam: Camera3D = $SpringArm3D/Shake/Camera3D
 
 func _ready() -> void:
 	cfg = load("res://config/tuning.tres")
 	spring.spring_length = cfg.camera_distance
+	_connect_shake_sources()
+
+## Trauma shake: add_shake(amount) accumulates (clamped 0..1); _process
+## decays it and jitters the camera inside its Shake wrapper, restoring
+## Vector3.ZERO exactly when trauma reaches 0.
+func add_shake(amount: float) -> void:
+	trauma = clampf(trauma + amount, 0.0, 1.0)
+
+func _connect_shake_sources() -> void:
+	var p = get_parent()
+	if p and p.has_signal("hit_landed"):
+		# Rig _ready runs before the player's (children first): armor may
+		# not exist yet, so the tier baseline starts unset (-1) if so.
+		_last_armor_tier = p.armor.tier if p.armor != null else -1
+		p.hit_landed.connect(func(_pos: Vector3, heavy: bool, plunge: bool) -> void:
+			add_shake(cfg.shake_medium if (heavy or plunge) else cfg.shake_light))
+		p.plunge_bounced.connect(func(_pos: Vector3) -> void: add_shake(cfg.shake_medium))
+		p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
+			add_shake(cfg.shake_heavy if broken else cfg.shake_medium))
+		p.armor_changed.connect(func(tier: int, _hp: int) -> void:
+			if _last_armor_tier >= 0 and tier < _last_armor_tier:
+				add_shake(cfg.shake_heavy)
+			_last_armor_tier = tier)
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_signal("slam_impacted"):
+			e.slam_impacted.connect(func(_pos: Vector3) -> void: add_shake(cfg.shake_heavy))
 
 func rotate_by(dx: float, dy: float) -> void:
 	yaw -= dx * cfg.camera_sensitivity * 200.0 * 0.01
@@ -32,6 +61,14 @@ func _process(delta: float) -> void:
 		var desired: float = CameraMath.yaw_toward_point(global_position, lock_target.global_position)
 		yaw = CameraMath.step_yaw(yaw, desired, cfg.lockon_turn_rate * delta)
 	rotation = Vector3(pitch, yaw, 0.0)
+	if trauma > 0.0:
+		trauma = maxf(trauma - cfg.shake_decay * delta, 0.0)
+	if cam:
+		if trauma > 0.0:
+			var m: float = trauma * trauma * cfg.shake_max_offset
+			cam.position = Vector3(randf_range(-m, m), randf_range(-m, m), randf_range(-m, m))
+		elif cam.position != Vector3.ZERO:
+			cam.position = Vector3.ZERO
 
 ## Movement basis from camera yaw: returns world-space wish direction.
 func wish_direction(move_input: Vector2) -> Vector3:

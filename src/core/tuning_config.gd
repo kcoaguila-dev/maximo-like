@@ -41,6 +41,13 @@ extends Resource
 @export var camera_sensitivity: float = 0.0035
 @export var lockon_turn_rate: float = 6.0
 
+@export var sfx_pitch_variance: float = 0.08
+@export var shake_decay: float = 4.5
+@export var shake_max_offset: float = 0.22
+@export var shake_light: float = 0.18
+@export var shake_medium: float = 0.38
+@export var shake_heavy: float = 0.65
+
 @export var spirits_per_armor_upgrade: int = 40
 @export var gold_plunge_shockwave_radius: float = 2.4
 @export var gold_plunge_shockwave_damage: int = 12

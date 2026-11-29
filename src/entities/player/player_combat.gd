@@ -27,6 +27,7 @@ static func reward_kill(p, e) -> void:
 	p.add_gold(e.gold_value)
 
 static func perform_swing_hit(p) -> void:
+	p.swing_performed.emit(p.combo_step, p.grim_active)
 	var damage: int = CombatMath.combo_damage(p.combo_step, p.cfg)
 	var heavy: bool = p.combo_step == 2
 	var range_m: float = 2.0
@@ -42,11 +43,13 @@ static func perform_swing_hit(p) -> void:
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		if in_arc(p, e.global_position, range_m, 0.2):
 			hit_any = true
+			p.hit_landed.emit(e.global_position, heavy, false)
 			if e.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false}):
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, range_m, 0.2):
 			hit_any = true
+			p.hit_landed.emit(b.global_position, heavy, false)
 			b.take_hit(damage, p.global_position)
 	if hit_any:
 		p.hitstop_left = p.cfg.hitstop_seconds
@@ -55,8 +58,10 @@ static func plunge_strike(p) -> bool:
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		var d: Vector3 = e.global_position - p.global_position
 		if Vector2(d.x, d.z).length() < 1.15 and d.y < 0.2 and d.y > -2.4:
+			p.hit_landed.emit(e.global_position, true, true)
 			if e.take_hit(p.cfg.plunge_damage, p.global_position, {"heavy": true, "plunge": true}):
 				reward_kill(p, e)
+			p.plunge_bounced.emit(e.global_position)
 			p.gain_grim("bounce")
 			p.velocity.y = p.cfg.plunge_bounce_velocity
 			p.hitstop_left = p.cfg.hitstop_seconds
@@ -85,6 +90,7 @@ static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
 			if bool(res["broken"]):
 				p.shield_broken = true
 			p.shield_changed.emit(p.shield_durability, p.shield_broken)
+			p.shield_blocked.emit(p.global_position, p.shield_broken)
 			return "blocked"
 	for i in tiers:
 		p.armor.take_damage()

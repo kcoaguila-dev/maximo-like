@@ -12,6 +12,11 @@ signal spirits_changed(total: int)
 signal gold_changed(unbanked: int)
 signal died
 signal checkpoint_set(pos: Vector3)
+# Combat feedback (Phase 5): audio/VFX/shake subscribe; gameplay never listens.
+signal swing_performed(combo_step: int, is_grim: bool)
+signal hit_landed(world_pos: Vector3, heavy: bool, is_plunge: bool)
+signal plunge_bounced(world_pos: Vector3)
+signal shield_blocked(world_pos: Vector3, broken: bool)
 
 const LocomotionStateScript := preload("res://src/entities/player/states/locomotion_state.gd")
 const AerialStateScript := preload("res://src/entities/player/states/aerial_state.gd")

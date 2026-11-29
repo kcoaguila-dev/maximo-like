@@ -1,4 +1,4 @@
-[gd_scene load_steps=10 format=3 uid="uid://grimwarden_gym"]
+[gd_scene load_steps=12 format=3 uid="uid://grimwarden_gym"]
 
 [ext_resource type="PackedScene" path="res://src/world/prefabs/gravestone.tscn" id="gs"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/dead_tree.tscn" id="dt"]
@@ -10,6 +10,8 @@
 [ext_resource type="PackedScene" path="res://src/ui/hud.tscn" id="h"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
+[ext_resource type="Script" path="res://src/audio/audio_manager.gd" id="am"]
+[ext_resource type="Script" path="res://src/vfx/combat_vfx.gd" id="cv"]
 
 [sub_resource type="StandardMaterial3D" id="mat"]
 albedo_color = Color(0.35, 0.35, 0.4, 1)
@@ -77,3 +79,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5.5)
 
 [node name="StonePillar" parent="." instance=ExtResource("pl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0, -5)
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("am")
+
+[node name="CombatVfx" type="Node3D" parent="."]
+script = ExtResource("cv")
