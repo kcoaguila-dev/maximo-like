@@ -35,6 +35,7 @@ func _ready() -> void:
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
 		player = ps[0]
+	add_child(BlobShadow.new())  # PS2 blob shadow grounds every enemy
 
 func _physics_process(delta: float) -> void:
 	if dead:

@@ -16,6 +16,12 @@ func _ready() -> void:
 	add_to_group("breakable")
 	if grants_armor_upgrade:
 		_apply_relic_tint()
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(1.0, 0.8, 0.35)
+		glow.light_energy = 1.2
+		glow.omni_range = 4.5
+		glow.position = Vector3(0, 1.2, 0)
+		add_child(glow)
 
 ## Subtle gold trim: the cap stone goes gold with a soft glow, the slab warms.
 func _apply_relic_tint() -> void:

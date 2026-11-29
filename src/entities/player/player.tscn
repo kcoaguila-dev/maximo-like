@@ -1,6 +1,7 @@
-[gd_scene load_steps=24 format=3 uid="uid://grimwarden_player"]
+[gd_scene load_steps=25 format=3 uid="uid://grimwarden_player"]
 
 [ext_resource type="Script" path="res://src/entities/player/player_controller.gd" id="1"]
+[ext_resource type="Script" path="res://src/vfx/blob_shadow.gd" id="bs"]
 [ext_resource type="Script" path="res://src/entities/player/camera_rig.gd" id="2"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
@@ -165,3 +166,6 @@ target_position = Vector3(0, 0, -0.8)
 [node name="MantleTop" type="RayCast3D" parent="BodyPivot"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, -0.8)
 target_position = Vector3(0, -1.6, 0)
+
+[node name="BlobShadow" type="Node3D" parent="."]
+script = ExtResource("bs")
