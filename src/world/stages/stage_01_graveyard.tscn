@@ -1,0 +1,253 @@
+[gd_scene load_steps=40 format=3 uid="uid://grim_stage01"]
+
+[ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/shielded_boneguard.tscn" id="g"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/grave_spitter.tscn" id="sp"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/bell_tower_warden.tscn" id="wd"]
+[ext_resource type="PackedScene" path="res://src/ui/hud.tscn" id="h"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/checkpoint_shrine.tscn" id="sh"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/gravestone.tscn" id="gs"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/acid_pool.tscn" id="ac"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/crumbling_ledge.tscn" id="cl"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/pendulum_axe.tscn" id="pa"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/dead_tree.tscn" id="dt"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/iron_fence.tscn" id="fn"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/stone_pillar.tscn" id="pl"]
+[ext_resource type="Script" path="res://src/world/stages/stage_01.gd" id="ss"]
+
+[sub_resource type="StandardMaterial3D" id="mat_floor"]
+albedo_color = Color(0.22, 0.24, 0.2, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="mat_wall"]
+albedo_color = Color(0.32, 0.33, 0.36, 1)
+roughness = 1.0
+
+[sub_resource type="LabelSettings" id="ls"]
+font_size = 42
+
+[node name="Stage01" type="Node3D"]
+script = ExtResource("ss")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 20, 10, 0)
+
+[node name="GroundStart" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, -0.5, 0)
+size = Vector3(10, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="GroundArena1" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.5, 0)
+size = Vector3(10, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="GroundArena2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -0.5, 0)
+size = Vector3(10, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="GroundArena3" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, -0.5, 0)
+size = Vector3(10, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="GroundBoss" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, -0.5, 0)
+size = Vector3(14, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="PlatG2A" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30.5, -0.5, 0)
+size = Vector3(2, 1, 4)
+material = SubResource("mat_floor")
+
+[node name="PlatG2B" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, -0.5, 0)
+size = Vector3(2, 1, 4)
+material = SubResource("mat_floor")
+
+[node name="PitFloor1" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -2.6, 0)
+size = Vector3(12, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="PitFloor2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, -2.6, 0)
+size = Vector3(10, 1, 12)
+material = SubResource("mat_floor")
+
+[node name="WallStartN" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.7, -6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallStartS" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 0.7, 6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallA1N" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.7, -6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallA1S" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0.7, 6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallA2N" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0.7, -6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallA2S" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 0.7, 6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallA3N" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0.7, -6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallA3S" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43, 0.7, 6.2)
+size = Vector3(10, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallBossN" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 0.7, -6.2)
+size = Vector3(14, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallBossS" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 0.7, 6.2)
+size = Vector3(14, 1.4, 0.4)
+material = SubResource("mat_wall")
+
+[node name="WallBack" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.2, 0.7, 0)
+size = Vector3(0.4, 1.4, 12)
+material = SubResource("mat_wall")
+
+[node name="WallEnd" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.2, 0.7, 0)
+size = Vector3(0.4, 1.4, 12)
+material = SubResource("mat_wall")
+
+[node name="Player" parent="." instance=ExtResource("p")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 0.2, 0)
+
+[node name="HUD" parent="." instance=ExtResource("h")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+
+[node name="Shrine1" parent="." instance=ExtResource("sh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, 3)
+
+[node name="Shrine2" parent="." instance=ExtResource("sh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 3)
+
+[node name="Acid1" parent="." instance=ExtResource("ac")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, -1.7, 0)
+
+[node name="Acid2" parent="." instance=ExtResource("ac")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, -1.7, 0)
+
+[node name="Ledge1" parent="." instance=ExtResource("cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, -0.2, 0)
+
+[node name="Ledge2" parent="." instance=ExtResource("cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, -0.2, 0)
+
+[node name="Ledge3" parent="." instance=ExtResource("cl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, -0.2, 0)
+
+[node name="Pendulum" parent="." instance=ExtResource("pa")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32.75, 3.4, 0)
+
+[node name="Skeleton1" parent="." instance=ExtResource("s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -2)
+
+[node name="Skeleton2" parent="." instance=ExtResource("s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.2, 2)
+
+[node name="Boneguard2" parent="." instance=ExtResource("g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.2, 0)
+
+[node name="Spitter2" parent="." instance=ExtResource("sp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 0.2, -4)
+
+[node name="Skeleton3" parent="." instance=ExtResource("s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0.2, 2)
+
+[node name="Boneguard3" parent="." instance=ExtResource("g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45, 0.2, -1)
+
+[node name="Spitter3" parent="." instance=ExtResource("sp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0.2, 4)
+
+[node name="Warden" parent="." instance=ExtResource("wd")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0.2, 0)
+
+[node name="Grave1" parent="." instance=ExtResource("gs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -3)
+
+[node name="Grave2" parent="." instance=ExtResource("gs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 4)
+
+[node name="Grave3" parent="." instance=ExtResource("gs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, -4)
+
+[node name="Grave4" parent="." instance=ExtResource("gs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 0, -4)
+
+[node name="Tree1" parent="." instance=ExtResource("dt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 0, -4)
+
+[node name="Tree2" parent="." instance=ExtResource("dt")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 5)
+
+[node name="Fence1" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5.5)
+
+[node name="Pillar1" parent="." instance=ExtResource("pl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 0, -5)
+
+[node name="Pillar2" parent="." instance=ExtResource("pl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, 5)
+
+[node name="ClearUI" type="CanvasLayer" parent="."]
+
+[node name="Label" type="Label" parent="ClearUI"]
+visible = false
+offset_left = 440.0
+offset_top = 300.0
+offset_right = 840.0
+offset_bottom = 360.0
+label_settings = SubResource("ls")
+text = "STAGE CLEAR"
+horizontal_alignment = 1

@@ -40,6 +40,7 @@ var grim_active: bool = false
 var grim_time_left: float = 0.0
 var spirits: int = 0
 var unbanked_gold: int = 0
+var banked_gold: int = 0
 var checkpoint_position: Vector3
 var hitstop_left: float = 0.0
 var hurt_left: float = 0.0
@@ -352,6 +353,13 @@ func _die() -> void:
 	global_position = checkpoint_position
 	velocity = Vector3.ZERO
 	fsm.transition("locomotion", self)
+
+## Shrine banking: unbanked gold becomes safe; dropped-on-death only
+## ever applies to what is still unbanked.
+func bank_gold() -> void:
+	banked_gold += unbanked_gold
+	unbanked_gold = 0
+	gold_changed.emit(unbanked_gold)
 
 func repair_shield() -> void:
 	shield_broken = false

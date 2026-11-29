@@ -1,0 +1,33 @@
+class_name BellTowerWarden
+extends EnemyBase
+## Mini-boss: slow bell-hammer slam -> expanding shockwave ring, then a
+## long exposed recovery (stagger) where hits deal double damage.
+
+const ShockwaveScene := preload("res://src/entities/enemies/shockwave.tscn")
+signal boss_died
+
+func _init() -> void:
+	hp_max = 120
+	move_speed = 1.4
+	attack_range = 2.6
+	aggro_range = 16.0
+	spirit_value = 25
+	gold_value = 100
+	telegraph_time = 0.8
+
+func on_strike(_dist: float) -> void:
+	var ring = ShockwaveScene.instantiate()
+	get_parent().add_child(ring)
+	ring.global_position = global_position
+	ring.source_pos = global_position
+	stagger = 2.0  # exposed recovery window after the slam
+
+func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
+	var dmg: int = damage
+	if stagger > 0.3:
+		dmg = damage * 2
+	var was_dead: bool = dead
+	var result: bool = super.take_hit(dmg, attacker_pos, opts)
+	if not was_dead and dead:
+		boss_died.emit()
+	return result

@@ -1,0 +1,37 @@
+[gd_scene load_steps=5 format=3 uid="uid://grim_pendulum"]
+
+[ext_resource type="Script" path="res://src/world/prefabs/pendulum_axe.gd" id="1"]
+
+[sub_resource type="StandardMaterial3D" id="mat"]
+albedo_color = Color(0.35, 0.35, 0.4, 1)
+metallic = 0.7
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="rod"]
+size = Vector3(0.12, 2.6, 0.12)
+
+[sub_resource type="BoxMesh" id="blade"]
+size = Vector3(0.9, 0.7, 0.1)
+
+[sub_resource type="SphereShape3D" id="bshape"]
+radius = 0.55
+
+[node name="PendulumAxe" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Pivot" type="Node3D" parent="."]
+
+[node name="Rod" type="MeshInstance3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1.3, 0)
+material_override = SubResource("mat")
+mesh = SubResource("rod")
+
+[node name="Blade" type="Area3D" parent="Pivot"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.7, 0)
+
+[node name="BladeMesh" type="MeshInstance3D" parent="Pivot/Blade"]
+material_override = SubResource("mat")
+mesh = SubResource("blade")
+
+[node name="BladeCollision" type="CollisionShape3D" parent="Pivot/Blade"]
+shape = SubResource("bshape")

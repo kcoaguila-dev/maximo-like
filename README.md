@@ -2,7 +2,13 @@
 
 A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: Ghosts to Glory* and *Maximo vs. Army of Zin* — tiered armor that strips down to heart boxers, a 3-hit sword combo, a downward sword plunge, and a Grim Reaper transformation, with the PS2 friction removed: free saves, full orbit camera, snappy movement.
 
-> **Status: Phase 3** — combat (Phase 2) plus the art-pipeline proof: a chunky low-poly hero whose Gold/Silver/Boxers armor sets are toggleable child meshes switched by the armor state, a bone-box Crypt Skeleton, the Boneguard's shield slab, and a modular graveyard kit (breakable gravestone, dead tree, iron fence, stone pillar) showcased in the gym. See `docs/ART_PIPELINE.md` for the style lock and what the external Meshy/Tripo/Mixamo pipeline would later swap in.
+> **Status: Phase 4 — vertical slice complete.** Stage 1 *Boneyard Causeway* (`src/world/stages/stage_01_graveyard.tscn`): crypt hub start with a free checkpoint shrine, 3 combat arenas (skeletons, Shielded Boneguard, Grave Spitter turrets), 2 platforming gauntlets (crumbling ledges and static platforms over acid, a pendulum axe), breakable graves, a second shrine before the boss, and the Bell-Tower Warden mini-boss (telegraphed slam, jumpable shockwave ring, double-damage recovery window). Killing the Warden clears the stage. Layout gaps/steps are asserted against the jump validator from `stage_01_layout.gd`.
+
+## Play Stage 1
+
+Open `project.godot` in Godot and switch the main scene to `src/world/stages/stage_01_graveyard.tscn` (the gym remains the default sandbox), or run:
+`godot --path . src/world/stages/stage_01_graveyard.tscn`
+Controls: WASD move, mouse orbit (click to capture), Space jump / double jump, Left-click or J attack (in air: hold S + attack to plunge), Right-click or K guard, L trigger Grim at full gauge.
 
 ## Run the headless core tests
 
@@ -16,6 +22,8 @@ godot --headless --path . --script res://tests/run_combat.gd
 # Expected: COMBAT PASSED (combo kill + rewards, shield block, armor strip, plunge vs boneguard, Grim invulnerability)
 godot --headless --path . --script res://tests/run_art.gd
 # Expected: ART PASSED (armor set toggling, shield mesh, kit prefabs, grave shattering)
+godot --headless --path . --script res://tests/run_stage1.gd
+# Expected: STAGE1 PASSED (validator, shrine, spitter, crumbling ledges, acid, Warden slam/recovery/clear)
 ```
 
 ## Open the greybox gym

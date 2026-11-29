@@ -51,7 +51,7 @@ func _physics_process(delta: float) -> void:
 			windup = -1.0
 			cooldown = 1.1
 			if dist <= attack_range + 0.5:
-				player.take_damage(1, global_position)
+				on_strike(dist)
 		move_and_slide()
 		return
 	if dist <= aggro_range and dist > attack_range:
@@ -66,6 +66,10 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	move_and_slide()
+
+## Strike hook: default is a direct hit; the Warden overrides with a slam.
+func on_strike(_dist: float) -> void:
+	player.take_damage(1, global_position)
 
 func _face(dir: Vector3) -> void:
 	if dir.length() > 0.01:
