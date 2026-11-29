@@ -6,6 +6,7 @@ extends RefCounted
 ## one-line delegators so existing callers/tests are untouched.
 
 const GoldGraveScene := preload("res://src/world/prefabs/gold_grave.tscn")
+const ShieldBoomerangScene := preload("res://src/entities/player/shield_boomerang.tscn")
 
 static func facing_dir(p) -> Vector3:
 	var fwd: Vector3 = -p.body_pivot.global_transform.basis.z
@@ -21,22 +22,18 @@ static func in_arc(p, target_pos: Vector3, range_m: float, min_dot: float) -> bo
 		return true
 	return facing_dir(p).dot(to_t.normalized()) >= min_dot
 
-static func reward_kill(p, e) -> void:
-	p.gain_grim("kill")
-	p.add_spirits(int(round(float(e.spirit_value) * p.armor.spirit_multiplier(p.cfg))))
+static func reward_kill(p, e, spirit_mult: float = 1.0) -> void:
+	p.gain_throw_charge("kill")
+	p.add_spirits(int(round(float(e.spirit_value) * p.armor.spirit_multiplier(p.cfg) * spirit_mult)))
 	p.add_gold(e.gold_value)
 
 static func perform_swing_hit(p) -> void:
-	p.swing_performed.emit(p.combo_step, p.grim_active)
+	p.swing_performed.emit(p.combo_step)
 	var damage: int = CombatMath.combo_damage(p.combo_step, p.cfg)
 	var heavy: bool = p.combo_step == 2
 	var range_m: float = 2.0
-	if p.grim_active:
-		damage = 18
-		heavy = true
-		range_m = 2.6
 	# Gold Armor Flame Finisher: combo hit 3 burns hotter and reaches farther.
-	if p.armor.tier == ArmorState.Tier.GOLD and p.combo_step == 2 and not p.grim_active:
+	if p.armor.tier == ArmorState.Tier.GOLD and p.combo_step == 2:
 		damage += p.cfg.gold_finisher_bonus_damage
 		range_m += p.cfg.gold_finisher_range_bonus
 	var hit_any: bool = false
@@ -58,11 +55,15 @@ static func plunge_strike(p) -> bool:
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		var d: Vector3 = e.global_position - p.global_position
 		if Vector2(d.x, d.z).length() < 1.15 and d.y < 0.2 and d.y > -2.4:
+			# Pogo chain: consecutive bounces escalate damage + spirit reward.
+			p.pogo_chain += 1
+			var mult: float = CombatMath.pogo_multiplier(p.pogo_chain, p.cfg)
+			var dmg: int = int(round(float(p.cfg.plunge_damage) * mult))
 			p.hit_landed.emit(e.global_position, true, true)
-			if e.take_hit(p.cfg.plunge_damage, p.global_position, {"heavy": true, "plunge": true}):
-				reward_kill(p, e)
+			if e.take_hit(dmg, p.global_position, {"heavy": true, "plunge": true}):
+				reward_kill(p, e, mult)
 			p.plunge_bounced.emit(e.global_position)
-			p.gain_grim("bounce")
+			p.gain_throw_charge("bounce")
 			p.velocity.y = p.cfg.plunge_bounce_velocity
 			p.hitstop_left = p.cfg.hitstop_seconds
 			PlayerGold.gold_shockwave(p, e)
@@ -78,7 +79,7 @@ static func plunge_strike(p) -> bool:
 
 ## Returns "blocked" / "hurt" / "dead" / "immune".
 static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
-	if p.grim_active or p.armor.is_dead() or p.invuln_left > 0.0 or tiers <= 0:
+	if p.armor.is_dead() or p.invuln_left > 0.0 or tiers <= 0:
 		return "immune"
 	if p.fsm.current_name == "guard" and not p.shield_broken:
 		var to_atk: Vector3 = from_pos - p.global_position
@@ -107,6 +108,26 @@ static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
 	p.invuln_left = p.cfg.post_hit_invuln_seconds
 	p.fsm.transition("hurt", p)
 	return "hurt"
+
+## Shield Boomerang launch: spends one full charge, aims at the lock-on
+## target when one is active, else straight along the player's facing.
+static func try_throw_shield(p) -> bool:
+	if not CombatMath.can_throw_shield(p.throw_charges, p.shield_broken):
+		return false
+	p.throw_charges -= 1.0
+	p.throw_charges_changed.emit(p.throw_charges, p.cfg.throw_max_charges)
+	var dir: Vector3 = facing_dir(p)
+	if p.rig and p.rig.lock_target and is_instance_valid(p.rig.lock_target):
+		var to_t: Vector3 = p.rig.lock_target.global_position - p.global_position
+		to_t.y = 0.0
+		if to_t.length() > 0.01:
+			dir = to_t.normalized()
+	var b = ShieldBoomerangScene.instantiate()
+	p.get_parent().add_child(b)
+	b.global_position = p.global_position + Vector3(0, 1.2, 0) + dir * 0.6
+	b.launch(p, dir)
+	p.shield_thrown.emit()
+	return true
 
 static func die(p) -> void:
 	p.died.emit()

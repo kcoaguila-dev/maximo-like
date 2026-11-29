@@ -31,7 +31,7 @@ func _initialize() -> void:
 		return
 	check(approx(cfg.coyote_time, 0.10) and approx(cfg.jump_buffer, 0.12), "tuning feel values")
 	check(approx(cfg.hurt_stun_seconds, 0.28) and approx(cfg.post_hit_invuln_seconds, 1.2), "tuning hurt stun + post-hit invuln values")
-	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "grim", "lock_on"]:
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "shield_throw", "lock_on"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size() >= 2, "InputMap action bound: " + action)
 
 	# --- ArmorState ---
@@ -52,9 +52,16 @@ func _initialize() -> void:
 	check(approx(brk["durability"], 0.0) and brk["broken"], "shield breaks")
 	check(approx(CombatMathScript.shield_after_regen(10.0, 1.0, 1.0, cfg), 10.0), "no regen before delay")
 	check(approx(CombatMathScript.shield_after_regen(10.0, 3.0, 1.0, cfg), 15.0), "regen after delay")
-	check(approx(CombatMathScript.grim_after_event(90.0, "kill", cfg), 100.0), "grim kill clamps at max")
-	check(CombatMathScript.can_trigger_grim(100.0, cfg), "grim trigger at max")
-	check(approx(CombatMathScript.grim_after_event(50.0, "taunt", cfg), 50.0), "grim unknown event grants 0 (fail-closed)")
+	check(approx(CombatMathScript.throw_charge_after_event(0.0, "kill", cfg), 0.5), "throw charge: kill +0.5")
+	check(approx(CombatMathScript.throw_charge_after_event(2.9, "bounce", cfg), 3.0), "throw charge clamps at max charges")
+	check(approx(CombatMathScript.throw_charge_after_event(1.0, "taunt", cfg), 1.0), "throw charge unknown event grants 0 (fail-closed)")
+	check(CombatMathScript.can_throw_shield(1.0, false), "can throw shield at 1 charge")
+	check(not CombatMathScript.can_throw_shield(0.5, false), "cannot throw below 1 charge")
+	check(not CombatMathScript.can_throw_shield(2.0, true), "cannot throw with a broken shield")
+	check(approx(CombatMathScript.pogo_multiplier(1, cfg), 1.0), "pogo chain 1 = 1.0x")
+	check(approx(CombatMathScript.pogo_multiplier(2, cfg), 1.5), "pogo chain 2 = 1.5x")
+	check(approx(CombatMathScript.pogo_multiplier(3, cfg), 2.0), "pogo chain 3 = 2.0x")
+	check(approx(CombatMathScript.pogo_multiplier(9, cfg), 2.0), "pogo multiplier capped at max")
 	check(CombatMathScript.combo_damage(0, cfg) == 10 and CombatMathScript.combo_damage(2, cfg) == 14, "combo damage steps")
 	check(CombatMathScript.combo_damage(3, cfg) == 0, "combo out-of-range deals 0 (fail-closed)")
 	check(CombatMathScript.gold_kept_on_death(101, cfg) == 50, "death keeps half gold (floor)")

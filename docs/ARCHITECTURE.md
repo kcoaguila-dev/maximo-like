@@ -9,7 +9,7 @@
 
 ## Core contracts (Phase 0)
 - `ArmorState.new(start_tier)`; `take_damage() -> Tier`, `upgrade() -> Tier`, `hp()`, `speed_multiplier(cfg)`, `spirit_multiplier(cfg)`, `is_dead()`. Emits no signals itself (pure); the player node wraps it and emits `armor_changed`.
-- `CombatMath` (static): `shield_after_block(durability, incoming, cfg) -> Dictionary`, `grim_after_event(gauge, event, cfg) -> float`, `can_trigger_grim(gauge, cfg) -> bool`, `combo_damage(step, cfg) -> int`.
+- `CombatMath` (static): `shield_after_block(durability, incoming, cfg) -> Dictionary`, `throw_charge_after_event(charges, event, cfg) -> float`, `can_throw_shield(charges, shield_broken) -> bool`, `pogo_multiplier(chain, cfg) -> float`, `apply_spirits(...) -> Dictionary`, `combo_damage(step, cfg) -> int`.
 - `JumpMetrics` (static): `max_jump_height(jump_vel, gravity)`, `flat_air_time(jump_vel, gravity)`, `max_gap_distance(speed, jump_vel, gravity)`, `double_jump_height(jump_vel, scale, gravity)`.
 - `StageValidator` (static): `validate_gap(gap_m, cfg) -> Dictionary{ok, reach_m, allowed_m}`, `validate_step(height_m, cfg) -> Dictionary`, `validate_level(checks: Array, cfg) -> Array` of failure dictionaries (empty = pass). Fail-closed: non-positive inputs are failures, never passes.
 

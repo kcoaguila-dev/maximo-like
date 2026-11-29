@@ -39,7 +39,8 @@ func _load_or_synth(cue: String) -> AudioStream:
 
 func _connect_player(p) -> void:
 	_last_tier = p.armor.tier
-	p.swing_performed.connect(func(_step: int, _grim: bool) -> void: play("swing"))
+	p.swing_performed.connect(func(_step: int) -> void: play("swing"))
+	p.shield_thrown.connect(func() -> void: play("shield_throw"))
 	p.hit_landed.connect(func(_pos: Vector3, heavy: bool, plunge: bool) -> void:
 		play("hit_heavy" if (heavy or plunge) else "hit_bone"))
 	p.plunge_bounced.connect(func(_pos: Vector3) -> void: play("plunge_bounce"))
@@ -51,9 +52,7 @@ func _connect_player(p) -> void:
 		elif _last_tier >= 0 and tier > _last_tier:
 			play("armor_upgrade")
 		_last_tier = tier)
-	p.grim_active_changed.connect(func(active: bool, _t: float, _d: float) -> void:
-		if active:
-			play("grim_trigger"))
+
 
 func play(cue: String) -> void:
 	if not streams.has(cue):

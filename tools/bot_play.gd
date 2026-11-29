@@ -1,7 +1,7 @@
 extends SceneTree
 ## Bot playthrough of Stage 1 using ONLY the player's public API
 ## (set_move / do_jump_press / do_attack_press / do_plunge_press /
-## try_trigger_grim) — the same calls PlayerInput makes from real input.
+## try_throw_shield) — the same calls PlayerInput makes from real input.
 ## Player-like tactics: kill spitters first, plunge shielded boneguards,
 ## jump boss shockwave rings, stay near the path center (z=0).
 ## Logs progress honestly: kills, deaths, max x, shrines banked, boss/clear.
@@ -69,8 +69,8 @@ func _run() -> void:
 			var e = tgt[0]
 			var d: float = tgt[1]
 			var to_e: Vector3 = e.global_position - p.global_position
-			if p.grim_gauge >= p.cfg.grim_max:
-				p.try_trigger_grim()
+			if p.throw_charges >= 1.0:
+				p.try_throw_shield()
 			var speed_scale: float = 1.0 if d > 2.2 else (0.4 if d > 1.6 else 0.0)
 			var mv: Vector2 = to_input(rig, to_e, speed_scale)
 			# Unstick: if the target distance is not closing, sidestep.

@@ -1,6 +1,6 @@
 # Grimwarden (maximo-like)
 
-A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: Ghosts to Glory* and *Maximo vs. Army of Zin* — tiered armor that strips down to heart boxers, a 3-hit sword combo, a downward sword plunge, and a Grim Reaper transformation, with the PS2 friction removed: free saves, full orbit camera, snappy movement.
+A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: Ghosts to Glory* and *Maximo vs. Army of Zin* — tiered armor that strips down to heart boxers, a 3-hit sword combo, a downward sword plunge that chains into pogo bounces, and a melee-charged shield boomerang, with the PS2 friction removed: free saves, full orbit camera, snappy movement.
 
 ## ▶ Play in your browser
 
@@ -11,7 +11,7 @@ A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: G
 ## Play Stage 1
 
 Stage 1 is the main scene: open `project.godot` in Godot and press Play, or run `godot --path .` (the greybox gym sandbox is at `src/world/stages/greybox_gym.tscn`).
-Controls (InputMap actions in project.godot, regenerate via tools/build_input_map.gd): WASD/arrows or left stick move, mouse orbit (click to capture) or right stick, Space / joypad South jump & double jump, Left-click / J / joypad West attack (attack while airborne and falling plunges — no backward hold; dedicated plunge: C / Q / joypad North), Right-click / K / joypad L1 guard, L / E / joypad R1 Grim at full gauge, Tab / middle-click / joypad R3 lock-on.
+Controls (InputMap actions in project.godot, regenerate via tools/build_input_map.gd): WASD/arrows or left stick move, mouse orbit (click to capture) or right stick, Space / joypad South jump & double jump, Left-click / J / joypad West attack (attack while airborne and falling plunges — no backward hold; dedicated plunge: C / Q / joypad North), Right-click / K / joypad L1 guard, L / E / joypad R1 shield throw (1 charge; earn ½ per kill or plunge bounce, max 3), Tab / middle-click / joypad R3 lock-on.
 
 ## Run the headless core tests
 
@@ -22,7 +22,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 godot --headless --path . --script res://tests/run_integration.gd
 # Expected: INTEGRATION PASSED, exit code 0 (real player in the gym: land, run, jump, double jump, lock-on)
 godot --headless --path . --script res://tests/run_combat.gd
-# Expected: COMBAT PASSED (combo kill + rewards, shield block, armor strip, plunge vs boneguard, Grim invulnerability)
+# Expected: COMBAT PASSED (combo kill + rewards, shield block, armor strip, plunge vs boneguard, shield boomerang, pogo chains)
 godot --headless --path . --script res://tests/run_art.gd
 # Expected: ART PASSED (armor set toggling, shield mesh, kit prefabs, grave shattering)
 godot --headless --path . --script res://tests/run_stage1.gd

@@ -4,7 +4,7 @@ Non-negotiable invariants. Every change (human or AI) reads this first and runs 
 
 ## Invariants
 1. **Pure core, thin nodes.** Gameplay rules live in `src/core/` as `RefCounted` classes with zero Node/SceneTree dependencies. Nodes only adapt input/physics and call the core.
-2. **Signals up, calls down.** Entities emit signals (`armor_changed`, `grim_triggered`, `shield_broken`); UI never mutates player state.
+2. **Signals up, calls down.** Entities emit signals (`armor_changed`, `throw_charges_changed`, `shield_broken`); UI never mutates player state.
 3. **Externalized tuning.** No magic numbers in gameplay scripts. Physics, hitstop, armor, shield, and Grim values live in `config/tuning.tres` (`TuningConfig`).
 4. **File size cap.** One script per concern, target <= ~120 lines. Split before exceeding.
 5. **Greybox first.** No 3D art generation until movement, plunge-bounce, and combat pass playtests on greyboxes (Phase 3 gate).

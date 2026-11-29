@@ -41,11 +41,11 @@ func _run() -> void:
 		for i in 12:
 			await physics_frame
 	await shot("02_arena1_fight")
-	# Grim mode aura shot.
-	p.grim_gauge = p.cfg.grim_max
-	p.try_trigger_grim()
+	# Gold armor shot (spirit reforge endgame look).
+	p.armor.tier = 3
+	p.armor_changed.emit(3, p.armor.hp(p.cfg))
 	for i in 10:
 		await physics_frame
-	await shot("03_grim_aura")
+	await shot("03_gold_armor")
 	print("CAPTURE DONE")
 	quit(0)

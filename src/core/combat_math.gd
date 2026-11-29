@@ -1,6 +1,6 @@
 class_name CombatMath
 extends RefCounted
-## Pure combat math: shield durability, Grim Gauge, combo damage. Static only.
+## Pure combat math: shield durability, throw charges, pogo chains, combo damage. Static only.
 
 ## A frontal block absorbs the hit; durability drops by the incoming damage.
 ## Returns {durability, broken, absorbed}. Fail-closed on negative inputs.
@@ -19,17 +19,24 @@ static func shield_after_regen(durability: float, seconds_since_hit: float, delt
 		return durability
 	return minf(durability + cfg.shield_regen_per_second * delta, cfg.shield_max_durability)
 
+## Shield Boomerang charges (Death's Door pivot): melee earns throws.
 ## event is "kill" or "bounce"; anything else grants nothing (fail-closed).
-static func grim_after_event(gauge: float, event: String, cfg: TuningConfig) -> float:
+static func throw_charge_after_event(charges: float, event: String, cfg: TuningConfig) -> float:
 	var gain: float = 0.0
 	match event:
-		"kill": gain = cfg.grim_per_kill
-		"bounce": gain = cfg.grim_per_bounce
+		"kill": gain = cfg.throw_charge_per_kill
+		"bounce": gain = cfg.throw_charge_per_bounce
 		_: gain = 0.0
-	return clampf(gauge + gain, 0.0, cfg.grim_max)
+	return clampf(charges + gain, 0.0, float(cfg.throw_max_charges))
 
-static func can_trigger_grim(gauge: float, cfg: TuningConfig) -> bool:
-	return gauge >= cfg.grim_max
+## A throw needs a full charge and a working shield to throw.
+static func can_throw_shield(charges: float, shield_broken: bool) -> bool:
+	return charges >= 1.0 and not shield_broken
+
+## Pogo chain: the Nth consecutive plunge bounce (1-based) deals
+## 1.0x, 1.5x, 2.0x... capped at cfg.pogo_chain_max_mult.
+static func pogo_multiplier(chain: int, cfg: TuningConfig) -> float:
+	return minf(1.0 + float(maxi(chain - 1, 0)) * cfg.pogo_chain_step_bonus, cfg.pogo_chain_max_mult)
 
 ## Combo step is 0-based; out-of-range steps deal 0 (fail-closed).
 static func combo_damage(step: int, cfg: TuningConfig) -> int:

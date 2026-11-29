@@ -61,8 +61,8 @@ func _run() -> void:
 				near_d = d
 				near = e
 		if near != null:
-			if p.grim_gauge >= p.cfg.grim_max:
-				p.try_trigger_grim()
+			if p.throw_charges >= 1.0:
+				p.try_throw_shield()
 			fight_frames += 1
 			var to_e: Vector3 = near.global_position - p.global_position
 			p.set_move(Vector2(to_e.x, to_e.z).normalized() * 0.4 if near_d > 1.6 else Vector2.ZERO)

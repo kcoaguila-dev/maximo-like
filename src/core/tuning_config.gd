@@ -25,10 +25,16 @@ extends Resource
 @export var shield_regen_per_second: float = 5.0
 @export var shield_regen_delay: float = 2.0
 
-@export var grim_max: float = 100.0
-@export var grim_per_kill: float = 18.0
-@export var grim_per_bounce: float = 12.0
-@export var grim_duration: float = 10.0
+# Shield Boomerang (Death's Door pivot): charges are earned by melee, not
+# a transformation gauge. Grim duration tuning was removed with Grim Mode.
+@export var throw_max_charges: int = 3
+@export var throw_charge_per_kill: float = 0.5
+@export var throw_charge_per_bounce: float = 0.5
+@export var throw_damage: int = 16
+@export var throw_speed: float = 14.0
+@export var throw_max_range: float = 10.0
+@export var pogo_chain_step_bonus: float = 0.5
+@export var pogo_chain_max_mult: float = 2.0
 
 @export var air_control: float = 0.6
 @export var mantle_min_rise: float = 0.25

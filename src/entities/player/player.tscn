@@ -142,12 +142,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 material_override = SubResource("mat_boxers")
 mesh = SubResource("mesh_boxers")
 
-[node name="GrimAura" type="MeshInstance3D" parent="BodyPivot"]
-visible = false
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
-material_override = SubResource("mat_aura")
-mesh = SubResource("mesh_aura")
-
 [node name="CameraRig" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
 script = ExtResource("2")

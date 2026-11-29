@@ -3,7 +3,7 @@ extends RefCounted
 ## All real input polling, extracted from player_controller.gd.
 ## Uses the InputMap actions defined in project.godot (keyboard + mouse +
 ## joypad: left stick move, right stick camera, South jump, West attack,
-## North plunge, L1 guard, R1 grim, R3 lock-on). Tests bypass this class
+## North plunge, L1 guard, R1 shield throw, R3 lock-on). Tests bypass this class
 ## entirely via the controller's do_* hooks (input_locked_for_test).
 
 func poll(p, delta: float) -> void:
@@ -21,8 +21,8 @@ func poll(p, delta: float) -> void:
 		else:
 			p.do_attack_press()
 	p.do_guard(Input.is_action_pressed("guard"))
-	if Input.is_action_just_pressed("grim"):
-		p.try_trigger_grim()
+	if Input.is_action_just_pressed("shield_throw"):
+		p.try_throw_shield()
 	if Input.is_action_just_pressed("lock_on"):
 		p.toggle_lock_on()
 	# Right-stick camera (axes are also covered for mouse in CameraRig).

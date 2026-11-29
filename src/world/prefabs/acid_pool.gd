@@ -8,8 +8,7 @@ func _ready() -> void:
 func _on_body(body: Node) -> void:
 	if not body.is_in_group("player"):
 		return
-	if body.grim_active:
-		return
+	# No invulnerable mode exists anymore (pivot): acid always bites.
 	body.take_damage(1, global_position)
 	if not body.armor.is_dead():
 		body.global_position = body.checkpoint_position

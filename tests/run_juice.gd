@@ -36,7 +36,7 @@ func _run() -> void:
 	var vfx = gym.get_node("CombatVfx")
 	check(am != null and vfx != null, "gym has AudioManager and CombatVfx")
 	check(am.streams.size() == Synth.cue_names().size(), "audio manager built all cue streams")
-	p.swing_performed.emit(1, false)
+	p.swing_performed.emit(1)
 	check(am.last_cue == "swing", "audio: swing signal plays swing cue")
 	p.hit_landed.emit(p.global_position, true, false)
 	check(am.last_cue == "hit_heavy", "audio: heavy hit plays hit_heavy")
@@ -46,6 +46,8 @@ func _run() -> void:
 	check(am.last_cue == "shield_clang", "audio: block plays shield_clang")
 	p.shield_blocked.emit(p.global_position, true)
 	check(am.last_cue == "shield_break", "audio: broken shield plays shield_break")
+	p.shield_thrown.emit()
+	check(am.last_cue == "shield_throw", "audio: shield throw plays shield_throw cue")
 	var pool_has_stream: bool = false
 	for pl in am.pool:
 		if pl.stream != null:
@@ -68,7 +70,7 @@ func _run() -> void:
 	var base_children: int = vfx.get_child_count()
 	p.hit_landed.emit(p.global_position + Vector3(0, 1, 0), false, false)
 	check(vfx.get_child_count() > base_children, "vfx spawns hit sparks on hit_landed")
-	p.swing_performed.emit(0, false)
+	p.swing_performed.emit(0)
 	check(vfx.get_child_count() > base_children + 6, "vfx spawns slash arc on swing")
 	for i in 60:
 		await physics_frame

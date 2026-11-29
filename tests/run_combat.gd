@@ -60,7 +60,7 @@ func _run() -> void:
 		await swing_until(p, 26)
 		swings += 1
 	check(not is_instance_valid(skel) or skel.hp <= 0, "combo kills crypt skeleton")
-	check(p.grim_gauge > 0.0, "kill fills Grim gauge")
+	check(p.throw_charges > 0.0, "kill earns throw charge")
 	check(p.spirits > 0 and p.unbanked_gold > 0, "kill pays spirits and gold (boxers/silver rates)")
 
 	# --- Guard blocks frontal damage, shield durability drops ---
@@ -98,7 +98,7 @@ func _run() -> void:
 	await swing_until(p, 26)
 	check(guard_e.hp == ghp, "boneguard shield blocks frontal sword hit")
 	# Plunge from above
-	var grim_before: float = p.grim_gauge
+	var charges_before: float = p.throw_charges
 	guard_e.cooldown = 5.0
 	guard_e.windup = -1.0
 	p.hurt_left = 0.0
@@ -119,7 +119,7 @@ func _run() -> void:
 	for i in 8:
 		await physics_frame
 	check(p.global_position.y > y_at_hit + 0.15, "hitstop preserves plunge bounce velocity (player rises)")
-	check(p.grim_gauge > grim_before, "plunge bounce grants Grim")
+	check(p.throw_charges > charges_before, "plunge bounce earns throw charge")
 
 	# --- Enemy telegraph: windup swells scale + emissive tint ---
 	p.invuln_left = 5.0  # isolate the driver from the boneguard's strike
@@ -162,21 +162,66 @@ func _run() -> void:
 	for i in 20:
 		await physics_frame
 
-	# --- Grim mode: invulnerable while active ---
-	p.grim_gauge = p.cfg.grim_max
-	var grim_seen: Array = [false]
-	p.grim_active_changed.connect(func(a: bool, _t: float, _d: float) -> void: if a: grim_seen[0] = true)
-	check(p.try_trigger_grim(), "grim triggers at full gauge")
-	check(grim_seen[0], "grim_active_changed emitted on trigger")
-	check(p.get_node("BodyPivot/GrimAura").visible, "grim aura visual visible while active")
+	# --- Shield Boomerang (pivot): distant hit, shield crack, broken block ---
+	var skel_scene_b: PackedScene = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	var skel_far = skel_scene_b.instantiate()
+	gym.add_child(skel_far)
+	skel_far.global_position = Vector3(0, 0.2, -4)
+	p.global_position = Vector3(-6, 0.2, -4)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 5.0
+	face(p, skel_far.global_position)
+	p.throw_charges = 2.0
+	p.throw_charges_changed.emit(2.0, 3)
 	await physics_frame
+	check(gym.get_node("HUD/Label").text.contains("THROW 2/3"), "HUD shows throw charges")
+	check(p.try_throw_shield(), "throw spends a charge and launches")
+	check(p.throw_charges == 1.0, "throw consumes exactly 1.0 charge")
+	for i in 70:
+		await physics_frame
+		if skel_far.hp < 30:
+			break
+	check(skel_far.hp == 30 - p.cfg.throw_damage, "boomerang hits a distant enemy for throw_damage")
+	var guard_t = gym.get_node("Boneguard")
+	guard_t.shield_broken_guard = false
+	guard_t.shield_durability = 30.0
+	guard_t.cooldown = 999.0
+	p.global_position = guard_t.global_position + Vector3(-5, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	face(p, guard_t.global_position)
+	p.throw_charges = 1.0
+	check(p.try_throw_shield(), "second throw launches")
+	for i in 70:
+		await physics_frame
+		if guard_t.shield_durability < 30.0:
+			break
+	check(guard_t.shield_durability == 30.0 - p.cfg.throw_damage, "boomerang heavy hit cracks boneguard shield")
+	p.shield_broken = true
+	p.throw_charges = 1.0
+	check(not p.try_throw_shield() and p.throw_charges == 1.0, "broken shield cannot be thrown")
+	p.repair_shield()
+
+	# --- Pogo chain: consecutive bounces escalate, landing resets ---
+	p.armor.tier = 2  # SILVER (no gold shockwave interference)
+	var tank1 = skel_scene_b.instantiate()
+	var tank2 = skel_scene_b.instantiate()
+	gym.add_child(tank1)
+	gym.add_child(tank2)
+	tank1.global_position = Vector3(8, 0.2, 3)
+	tank2.global_position = Vector3(8, 0.2, -3)
+	tank1.hp = 200
+	tank2.hp = 200
 	await physics_frame
-	check(gym.get_node("HUD/Label").text.contains("ACTIVE"), "HUD shows grim timer while active")
-	var tier_g: int = p.armor.tier
-	p.hurt_left = 0.0
-	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "immune" and p.armor.tier == tier_g, "grim mode is invulnerable")
-	p.grim_active = false
-	p.grim_time_left = 0.0
+	p.global_position = tank1.global_position + Vector3(0, 2.0, 0)
+	p.velocity = Vector3.ZERO
+	check(p.plunge_strike(), "pogo bounce 1 connects")
+	check(tank1.hp == 200 - p.cfg.plunge_damage and p.pogo_chain == 1, "pogo chain 1 deals 1.0x")
+	p.global_position = tank2.global_position + Vector3(0, 2.0, 0)
+	p.velocity = Vector3.ZERO
+	check(p.plunge_strike(), "pogo bounce 2 connects")
+	check(tank2.hp == 200 - int(round(p.cfg.plunge_damage * 1.5)) and p.pogo_chain == 2, "pogo chain 2 deals 1.5x")
+	p.land()
+	check(p.pogo_chain == 0, "landing resets the pogo chain")
 
 	# --- Spirit auto-reforge through the controller ---
 	p.armor.tier = 1  # BOXERS

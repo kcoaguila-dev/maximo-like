@@ -40,7 +40,7 @@ func _initialize() -> void:
 		"attack": [mouse(MOUSE_BUTTON_LEFT), key(KEY_J), joy_btn(JOY_BUTTON_X)],
 		"plunge": [key(KEY_C), key(KEY_Q), joy_btn(JOY_BUTTON_Y)],
 		"guard": [mouse(MOUSE_BUTTON_RIGHT), key(KEY_K), joy_btn(JOY_BUTTON_LEFT_SHOULDER)],
-		"grim": [key(KEY_L), key(KEY_E), joy_btn(JOY_BUTTON_RIGHT_SHOULDER)],
+		"shield_throw": [key(KEY_L), key(KEY_E), joy_btn(JOY_BUTTON_RIGHT_SHOULDER)],
 		"lock_on": [key(KEY_TAB), mouse(MOUSE_BUTTON_MIDDLE), joy_btn(JOY_BUTTON_RIGHT_STICK)],
 	}
 	for action in table:

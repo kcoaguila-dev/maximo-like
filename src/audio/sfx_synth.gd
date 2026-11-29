@@ -9,7 +9,7 @@ const RATE: int = 22050
 
 static func cue_names() -> Array:
 	return ["swing", "hit_bone", "hit_heavy", "plunge_bounce", "shield_clang",
-		"shield_break", "armor_strip", "armor_upgrade", "grim_trigger",
+		"shield_break", "armor_strip", "armor_upgrade", "shield_throw",
 		"grave_break", "warden_slam"]
 
 static func build(cue: String) -> AudioStreamWAV:
@@ -28,7 +28,7 @@ static func build(cue: String) -> AudioStreamWAV:
 static func _render(cue: String) -> PackedFloat32Array:
 	var dur: float = 0.3
 	match cue:
-		"shield_break", "grim_trigger", "warden_slam": dur = 0.55
+		"shield_break", "warden_slam": dur = 0.55
 		"armor_upgrade": dur = 0.45
 		"grave_break", "armor_strip": dur = 0.4
 	var buf := PackedFloat32Array()
@@ -60,10 +60,10 @@ static func _render(cue: String) -> PackedFloat32Array:
 			_add_tone(buf, 0.0, 523.0, 523.0, 0.2, 0.4, 9.0)
 			_add_tone(buf, 0.07, 659.0, 659.0, 0.2, 0.4, 9.0)
 			_add_tone(buf, 0.14, 784.0, 784.0, 0.26, 0.45, 8.0)
-		"grim_trigger":
-			_add_tone(buf, 0.0, 120.0, 36.0, 0.5, 0.95, 6.0)
-			_add_tone(buf, 0.0, 1244.0, 622.0, 0.3, 0.18, 10.0)
-			_add_noise(buf, 0.0, 0.3, 0.3, 0.7)
+		"shield_throw":
+			_add_noise(buf, 0.0, 0.16, 0.4, 0.3)
+			_add_tone(buf, 0.0, 300.0, 940.0, 0.2, 0.3, 12.0)
+			_add_tone(buf, 0.02, 1244.0, 1244.0, 0.14, 0.14, 22.0)
 		"grave_break":
 			_add_noise(buf, 0.0, 0.3, 0.8, 0.8)
 			_add_tone(buf, 0.0, 140.0, 65.0, 0.25, 0.6, 12.0)

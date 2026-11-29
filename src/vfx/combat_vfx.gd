@@ -31,13 +31,11 @@ func _mat(color: Color) -> StandardMaterial3D:
 	m.albedo_color = color
 	return m
 
-func _on_swing(step: int, grim: bool) -> void:
+func _on_swing(step: int) -> void:
 	if _player == null:
 		return
 	var color := Color(0.92, 0.95, 1.0, 0.9)
-	if grim:
-		color = Color(0.3, 0.08, 0.45, 0.9)
-	elif step == 2 and _player.armor.tier == ArmorState.Tier.GOLD:
+	if step == 2 and _player.armor.tier == ArmorState.Tier.GOLD:
 		color = Color(1.0, 0.8, 0.25, 0.95)
 	var pivot: Node3D = _player.body_pivot
 	var facing: Vector3 = -pivot.global_transform.basis.z

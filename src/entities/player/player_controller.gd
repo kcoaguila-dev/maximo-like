@@ -5,15 +5,15 @@ extends CharacterBody3D
 ## Tests drive the public do_* methods instead of synthetic Input events.
 
 signal armor_changed(tier: int, hp: int)
-signal grim_changed(gauge: float, max_gauge: float)
-signal grim_active_changed(active: bool, time_left: float, duration: float)
+signal throw_charges_changed(charges: float, max_charges: int)
+signal shield_thrown
 signal shield_changed(durability: float, broken: bool)
 signal spirits_changed(total: int)
 signal gold_changed(unbanked: int)
 signal died
 signal checkpoint_set(pos: Vector3)
 # Combat feedback (Phase 5): audio/VFX/shake subscribe; gameplay never listens.
-signal swing_performed(combo_step: int, is_grim: bool)
+signal swing_performed(combo_step: int)
 signal hit_landed(world_pos: Vector3, heavy: bool, is_plunge: bool)
 signal plunge_bounced(world_pos: Vector3)
 signal shield_blocked(world_pos: Vector3, broken: bool)
@@ -40,9 +40,8 @@ var jump_buffer_age: float = -1.0
 var shield_durability: float = 0.0
 var shield_broken: bool = false
 var shield_time_since_hit: float = 99.0
-var grim_gauge: float = 0.0
-var grim_active: bool = false
-var grim_time_left: float = 0.0
+var throw_charges: float = 0.0
+var pogo_chain: int = 0
 var spirits: int = 0
 var unbanked_gold: int = 0
 var banked_gold: int = 0
@@ -75,7 +74,7 @@ func _ready() -> void:
 	fsm.start("locomotion", self)
 	_refresh_visual()
 
-## Armor sets + shield mesh + Grim aura follow state (Phase 3/5 visuals).
+## Armor sets + shield mesh follow state (Phase 3 visuals).
 func _refresh_visual() -> void:
 	if body_pivot == null or armor == null:
 		return
@@ -86,9 +85,6 @@ func _refresh_visual() -> void:
 	vis.get_node("SilverSet").visible = armor.tier == ArmorState.Tier.SILVER
 	vis.get_node("BoxersSet").visible = armor.tier == ArmorState.Tier.BOXERS or armor.tier == ArmorState.Tier.DEAD
 	vis.get_node("ShieldMesh").visible = not shield_broken
-	var aura: Node = body_pivot.get_node_or_null("GrimAura")
-	if aura:
-		aura.visible = grim_active
 
 func set_move(v: Vector2) -> void: move_input = v
 func do_jump_press() -> void: jump_buffer_age = 0.0
@@ -138,7 +134,6 @@ func _physics_process(delta: float) -> void:
 		jump_buffer_age += delta
 		if jump_buffer_age > cfg.jump_buffer + 0.05:
 			jump_buffer_age = -1.0
-	_tick_grim(delta)
 	if hurt_left > 0.0:
 		hurt_left -= delta
 	_tick_invuln(delta)
@@ -156,18 +151,6 @@ func _physics_process(delta: float) -> void:
 	fsm.update(self, delta)
 	move_and_slide()
 	_face_movement(delta)
-
-func _tick_grim(delta: float) -> void:
-	if not grim_active:
-		return
-	grim_time_left -= delta
-	if grim_time_left <= 0.0:
-		grim_active = false
-		grim_time_left = 0.0
-		grim_active_changed.emit(false, 0.0, cfg.grim_duration)
-		_refresh_visual()
-	else:
-		grim_active_changed.emit(true, grim_time_left, cfg.grim_duration)
 
 ## Post-hit i-frames tick independently of the hurt stun, with a ~12 Hz
 ## visibility blink on the hero visual while they last.
@@ -200,6 +183,7 @@ func consume_jump_if_possible() -> bool:
 
 func land() -> void:
 	jumps_used = 0
+	pogo_chain = 0  # Pogo chain only survives while airborne.
 
 func try_mantle() -> bool:
 	var low: RayCast3D = $BodyPivot/MantleLow
@@ -226,22 +210,13 @@ func _face_movement(delta: float) -> void:
 		return
 	body_pivot.rotation.y = CameraMath.step_yaw(body_pivot.rotation.y, atan2(-h.x, -h.z), 12.0 * delta)
 
-func try_trigger_grim() -> bool:
-	if grim_active or not CombatMath.can_trigger_grim(grim_gauge, cfg):
-		return false
-	grim_active = true
-	grim_time_left = cfg.grim_duration
-	grim_gauge = 0.0
-	grim_changed.emit(grim_gauge, cfg.grim_max)
-	grim_active_changed.emit(true, grim_time_left, cfg.grim_duration)
-	_refresh_visual()
-	return true
+## Shield Boomerang (pivot): melee kills and plunge bounces earn throw
+## charges; there is no transformation and no invulnerable mode anymore.
+func gain_throw_charge(event: String) -> void:
+	throw_charges = CombatMath.throw_charge_after_event(throw_charges, event, cfg)
+	throw_charges_changed.emit(throw_charges, cfg.throw_max_charges)
 
-func gain_grim(event: String) -> void:
-	if grim_active:
-		return
-	grim_gauge = CombatMath.grim_after_event(grim_gauge, event, cfg)
-	grim_changed.emit(grim_gauge, cfg.grim_max)
+func try_throw_shield() -> bool: return PlayerCombat.try_throw_shield(self)
 
 ## Spirits bank through the pure auto-reforge: every full threshold
 ## immediately reforges one armor tier (overflow carries forward).
