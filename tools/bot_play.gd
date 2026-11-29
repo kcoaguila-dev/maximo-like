@@ -23,10 +23,16 @@ var last_wp_d: float = 999.0
 ## Waypoints through the S-curve: courtyard -> acid causeway -> terraces
 ## -> bridge -> belfry gauntlet (trench crossing) -> summit stairs.
 const PATH: Array = [
-	Vector3(-12, 0, 3.5), Vector3(-6, 0, 0), Vector3(4, 0, -2), Vector3(7, 0, -6),
-	Vector3(8, 0, -10), Vector3(8, 0, -14), Vector3(8, 0, -19), Vector3(8, 0, -23), Vector3(8, 0, -27),
+	Vector3(-12, 0, 3.5), Vector3(-6, 0, 0), Vector3(2, 0, -4), Vector3(7, 0, -6),
+	Vector3(12, 0, -9), Vector3(17, 0, -8), Vector3(22, 0, -3), Vector3(28, 0, -1),
+	Vector3(34, 0, 2), Vector3(36, 0, -4), Vector3(30, 0, -9), Vector3(22, 0, -11),
+	Vector3(17, 0, -12), Vector3(13.5, 0, -12.5), Vector3(8, 0, -11),
+	Vector3(8, 0, -14), Vector3(8, 0, -19), Vector3(8, 0, -23), Vector3(8, 0, -27),
 	Vector3(8, 0, -33), Vector3(8, 0, -37), Vector3(8, 0, -42), Vector3(8, 0, -45), Vector3(5, 0, -49), Vector3(8, 0, -50),
-	Vector3(15, 0, -50), Vector3(21, 0, -50),
+	Vector3(15, 0, -50), Vector3(21, 0, -50), Vector3(25, 0, -52), Vector3(26.75, 0, -57),
+	Vector3(28.5, 0, -62), Vector3(30, 0, -70), Vector3(30, 0, -80), Vector3(29.4, 0, -86),
+	Vector3(29.4, 0, -91), Vector3(24, 0, -89), Vector3(20.5, 0, -84), Vector3(20.5, 0, -77),
+	Vector3(20.5, 0, -70), Vector3(24, 0, -63), Vector3(25.5, 0, -58), Vector3(26.75, 0, -52),
 	Vector3(26, 0, -47), Vector3(29, 0, -45), Vector3(32, 0, -45), Vector3(36, 0, -44),
 	Vector3(40, 0, -44), Vector3(43, 0, -44), Vector3(46, 0, -38), Vector3(48, 0, -44), Vector3(52, 0, -44),
 ]

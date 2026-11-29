@@ -80,6 +80,7 @@ func _run() -> void:
 		await physics_frame
 	check(p.fsm.current_name == "guard", "guard state entered")
 	face(p, p.global_position + Vector3(5, 0, 0))
+	p.guard_age = 0.5  # outside the parry window: this is the plain block path
 	var tier_before: int = p.armor.tier
 	var res: String = p.take_damage(1, p.global_position + Vector3(5, 0, 0))
 	check(res == "blocked" and p.armor.tier == tier_before, "frontal hit blocked by shield")
@@ -301,6 +302,40 @@ func _run() -> void:
 	check(not guard_d.shield_broken_guard and guard_d.get_node("BigShield").visible, "shield mesh stays while durability holds")
 	guard_d.take_hit(14, front, {"heavy": true})
 	check(guard_d.shield_broken_guard and not guard_d.get_node("BigShield").visible, "shield mesh hides the moment the guard shield breaks")
+
+	# --- Timed Shield Parry: early block parries, late block is normal ---
+	var skel_p = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(skel_p)
+	for e in get_nodes_in_group("enemies"):
+		if e != skel_p:
+			e.global_position = Vector3(30, 0, 30)  # clear the stage
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	skel_p.global_position = Vector3(1.5, 0.3, 2)
+	skel_p.cooldown = 999.0
+	skel_p.windup = -1.0
+	for i in 12:
+		await physics_frame
+	p.repair_shield()
+	p.throw_charges = 1.0
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.do_guard(true)
+	for i in 8:
+		await physics_frame
+	check(p.fsm.current_name == "guard", "guard state entered for the parry test")
+	face(p, skel_p.global_position)
+	var dur_full: float = p.shield_durability
+	p.guard_age = 0.05  # inside the 0.20 s parry window
+	var res_p: String = p.take_damage(1, skel_p.global_position)
+	check(res_p == "parried", "blocking inside the parry window returns 'parried'")
+	check(p.shield_durability == dur_full, "parry costs no shield durability")
+	check(p.throw_charges == 1.5, "parry awards +0.5 boomerang charge")
+	check(skel_p.stagger >= 1.0, "parry staggers the attacker (parry_stagger_seconds)")
+	p.guard_age = 0.5  # outside the window: a normal block
+	var res_b: String = p.take_damage(1, skel_p.global_position)
+	check(res_b == "blocked" and p.shield_durability < dur_full, "late block is a normal block and costs durability")
+	p.do_guard(false)
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

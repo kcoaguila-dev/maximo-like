@@ -35,6 +35,12 @@ func _ready() -> void:
 	for e in enemies:
 		if e.has_signal("died"):
 			e.died.connect(_on_enemy_died)
+	# Ambush Graves hide one skeleton each: they count toward the
+	# Mastery total from the start, and their spawns join the kill feed.
+	var ambushes: Array = get_tree().get_nodes_in_group("ambush_grave")
+	total_enemies += ambushes.size()
+	for g in ambushes:
+		g.spawned.connect(_on_ambush_spawned)
 	var secrets: Array = get_tree().get_nodes_in_group("secret")
 	total_secrets = secrets.size()
 	for s in secrets:
@@ -49,6 +55,10 @@ func _process(delta: float) -> void:
 
 func _on_enemy_died(_e) -> void:
 	kills += 1
+
+func _on_ambush_spawned(e) -> void:
+	if e.has_signal("died"):
+		e.died.connect(_on_enemy_died)
 
 func _on_secret_found() -> void:
 	secrets_found += 1

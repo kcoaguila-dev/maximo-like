@@ -99,6 +99,15 @@ func _physics_process(delta: float) -> void:
 		velocity.z = 0.0
 	move_and_slide()
 
+## External stagger (Timed Shield Parry): sets the stagger window and
+## cancels any windup, without touching HP.
+func apply_stagger(seconds: float) -> void:
+	if dead:
+		return
+	stagger = maxf(stagger, seconds)
+	windup = -1.0
+	_clear_telegraph()
+
 ## Hit-flash: meshes go bright white for 0.08 s (albedo only, so the
 ## windup telegraph's emission channel is untouched).
 func _flash() -> void:

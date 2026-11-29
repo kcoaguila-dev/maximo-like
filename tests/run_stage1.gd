@@ -32,7 +32,7 @@ func _run() -> void:
 			"Shrine1", "Shrine2", "Shrine3", "Grave4", "Grave6", "Pendulum", "Pendulum2",
 			"Acid1", "Acid2", "Ledge2", "Moon", "Bell1", "Bell2", "SealedGate", "Chest1", "Chest2", "Chest3", "Chest4", "MovingPlatform1", "MovingPlatform2", "ExitPortal"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
-	check(layout.zone_enemy_counts() == [2, 1, 4, 4, 1], "zone enemy counts 2/1/4/4/1")
+	check(layout.zone_enemy_counts() == [2, 6, 1, 4, 4, 4, 1], "zone enemy counts 2/6/1/4/4/4/1 (7 zones, ambush included)")
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
@@ -44,7 +44,8 @@ func _run() -> void:
 	check(paused and overlay.pause_shown, "pause menu toggles tree pause on")
 	overlay.toggle_pause()
 	check(not paused and not overlay.pause_shown, "pause menu resumes cleanly")
-	check(get_nodes_in_group("enemies").size() == 12, "expanded roster: 12 enemies (6 skeletons, 3 boneguards, 2 spitters, warden)")
+	check(get_nodes_in_group("enemies").size() == 18, "expanded roster: 18 placed enemies (10 skeletons, 4 boneguards, 3 spitters, warden)")
+	check(stage.total_enemies == 22, "mastery total counts 18 placed + 4 ambush skeletons")
 	var relics: int = 0
 	for b in get_nodes_in_group("breakable"):
 		if b.get("grants_armor_upgrade"):
@@ -154,12 +155,34 @@ func _run() -> void:
 	check(chest1.take_hit(20, p.global_position, {"plunge": true}) and chest1.opened, "buried chest opens on plunge")
 	check(p.unbanked_gold == gold0 + 30, "buried chest awards +30 gold")
 	check(p.spirits == spirits0 + 12, "buried chest awards +12 spirits")
-	check(stage.secrets_found == 1 and stage.total_secrets == 4, "secret_found counted (1 of 4 chests)")
+	check(stage.secrets_found == 1 and stage.total_secrets == 7, "secret_found counted (1 of 7 chests)")
 
 	# Exploration depth: High Road catwalk + cache, sunken undercroft.
 	check(stage.get_node_or_null("CatwalkHR") != null, "zone 3 high road catwalk exists")
 	check(stage.get_node_or_null("GraveHighRoad") != null, "high road carries a bonus gold cache")
 	check(stage.get_node("Chest3").global_position.y < 0.0, "buried chest 3 relocated to the sunken undercroft")
+	check(stage.get_node_or_null("MeadowFloor") != null, "zone 1B rolling meadow exists")
+	var ceil_c = stage.get_node_or_null("CatacombCeiling")
+	check(ceil_c != null and ceil_c.use_collision, "zone 3B catacombs are roofed (collision ceiling blocks the sky)")
+	check(stage.get_node_or_null("Chest5") != null and stage.get_node_or_null("Chest6") != null and stage.get_node_or_null("Chest7") != null, "buried chests 5-7 placed (meadow alcove, catacomb pillar, side vault)")
+
+	# Ambush grave: proximity springs a live skeleton that feeds the
+	# Mastery kill counter.
+	var kills0: int = stage.kills
+	var amb = stage.get_node("AmbushGraveM1")
+	p.global_position = amb.global_position + Vector3(0, 0.4, 3.5)
+	p.velocity = Vector3.ZERO
+	var sprung: bool = false
+	for i in 90:
+		await physics_frame
+		if amb.sprung:
+			sprung = true
+			break
+	check(sprung and is_instance_valid(amb.enemy), "ambush grave springs a live crypt skeleton on proximity")
+	check(get_nodes_in_group("enemies").size() == 19, "ambush skeleton joins the enemies group (18 + 1)")
+	amb.enemy.take_hit(999, p.global_position)
+	await physics_frame
+	check(stage.kills == kills0 + 1, "ambush kill feeds the mastery kill counter")
 
 	# Warden at the summit: slam shockwave + exposed recovery + clear.
 	var warden = stage.get_node("Warden")
@@ -204,7 +227,7 @@ func _run() -> void:
 	check(stage.scorecard_shown and stage.scorecard.visible, "portal entry shows the mastery scorecard")
 	check(stage.title_label.text.contains("RANK"), "scorecard title carries the rank")
 	check(stage.enemies_label.text.begins_with("ENEMIES:"), "scorecard lists enemies")
-	check(stage.secrets_label.text == "SECRETS: 1/4", "scorecard lists secrets found")
+	check(stage.secrets_label.text == "SECRETS: 1/7", "scorecard lists secrets found")
 	check(stage.gold_label.text.begins_with("GOLD BANKED:"), "scorecard lists gold")
 	check(stage.time_label.text.begins_with("TIME:"), "scorecard lists time")
 

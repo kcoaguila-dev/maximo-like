@@ -17,6 +17,7 @@ signal swing_performed(combo_step: int)
 signal hit_landed(world_pos: Vector3, heavy: bool, is_plunge: bool)
 signal plunge_bounced(world_pos: Vector3)
 signal shield_blocked(world_pos: Vector3, broken: bool)
+signal parry_landed(world_pos: Vector3)
 
 const LocomotionStateScript := preload("res://src/entities/player/states/locomotion_state.gd")
 const AerialStateScript := preload("res://src/entities/player/states/aerial_state.gd")
@@ -47,6 +48,7 @@ var unbanked_gold: int = 0
 var banked_gold: int = 0
 var checkpoint_position: Vector3
 var hitstop_left: float = 0.0
+var guard_age: float = 0.0
 var hurt_left: float = 0.0
 var invuln_left: float = 0.0
 var combo_step: int = 0
@@ -148,6 +150,10 @@ func _physics_process(delta: float) -> void:
 			shield_durability = reg
 			shield_changed.emit(shield_durability, shield_broken)
 	velocity.y -= cfg.gravity * delta
+	if fsm.current_name == "guard":
+		guard_age += delta
+	else:
+		guard_age = 0.0
 	fsm.update(self, delta)
 	move_and_slide()
 	_face_movement(delta)

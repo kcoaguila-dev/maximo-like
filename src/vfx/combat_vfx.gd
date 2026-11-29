@@ -13,6 +13,7 @@ var _bone_mesh: BoxMesh
 var _reticle: MeshInstance3D
 
 func _ready() -> void:
+	add_to_group("combat_vfx")
 	cfg = load("res://config/tuning.tres")
 	_spark_mesh = BoxMesh.new()
 	_spark_mesh.size = Vector3(0.07, 0.07, 0.07)
@@ -25,6 +26,7 @@ func _ready() -> void:
 	_last_tier = _player.armor.tier
 	_player.swing_performed.connect(_on_swing)
 	_player.hit_landed.connect(func(pos: Vector3, _h: bool, _p: bool) -> void: _spawn_sparks(pos))
+	_player.parry_landed.connect(func(pos: Vector3) -> void: _spawn_parry_burst(pos))
 	_player.plunge_bounced.connect(func(pos: Vector3) -> void: _spawn_sparks(pos))
 	_player.armor_changed.connect(_on_armor_changed)
 	for e in get_tree().get_nodes_in_group("enemies"):
@@ -105,6 +107,23 @@ func _spawn_loot(pos: Vector3, ground_y: float, n_gold: int, n_spirit: int) -> v
 		var orb2 := LootOrb.new()
 		add_child(orb2)
 		orb2.setup("spirit", pos, ground_y, _player)
+
+## Late-spawned enemies (Ambush Graves) hook their death fountain here.
+func hook_enemy(e) -> void:
+	if e.has_signal("died"):
+		e.died.connect(_on_enemy_died)
+
+func _spawn_parry_burst(pos: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	for i in 10:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _bone_mesh
+		mi.material_override = _mat(Color(1.0, 0.84, 0.3, 1.0))
+		add_child(mi)
+		mi.global_position = pos + Vector3(0, 1.1, 0)
+		var vel := Vector3(rng.randf_range(-3.2, 3.2), rng.randf_range(1.5, 4.2), rng.randf_range(-3.2, 3.2))
+		_fx.append({"node": mi, "vel": vel, "life": 0.4, "max": 0.4, "kind": "spark", "alpha": 1.0})
 
 func _spawn_bone_burst(pos: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()

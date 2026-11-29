@@ -28,9 +28,17 @@ static func validator_checks() -> Array:
 		{"kind": "step", "size": 0.9, "name": "zone3 high road pillar rise"},
 		{"kind": "step", "size": 0.6, "name": "zone3 pillar to catwalk step"},
 		{"kind": "step", "size": 0.74, "name": "undercroft return stair rise"},
+		{"kind": "gap", "size": 1.1, "name": "meadow entry stone gap"},
+		{"kind": "gap", "size": 3.0, "name": "meadow exit gap to zone2 stone A"},
+		{"kind": "step", "size": 0.8, "name": "meadow terrace B rise"},
+		{"kind": "step", "size": 0.75, "name": "catacomb landing drop step"},
+		{"kind": "step", "size": 0.45, "name": "catacomb return rise"},
+		{"kind": "gap", "size": 1.0, "name": "catacomb return step gap"},
 	]
 
 static func zone_enemy_counts() -> Array:
-	# Z1: 2 skeletons; Z2: 1 spitter; Z3: 2 boneguards + 2 skeletons;
-	# Z4: boneguard + 2 skeletons + spitter; Z5: the Warden.
-	return [2, 1, 4, 4, 1]
+	# Z1: 2 skeletons; Z1B meadow: 2 skeletons + spitter + 3 ambush;
+	# Z2: 1 spitter; Z3: 2 boneguards + 2 skeletons; Z3B catacombs:
+	# 2 skeletons + boneguard + 1 ambush; Z4: boneguard + 2 skeletons
+	# + spitter; Z5: the Warden. (Ambush skeletons included.)
+	return [2, 6, 1, 4, 4, 4, 1]

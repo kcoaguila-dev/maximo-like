@@ -77,7 +77,7 @@ static func plunge_strike(p) -> bool:
 			return true
 	return false
 
-## Returns "blocked" / "hurt" / "dead" / "immune".
+## Returns "parried" / "blocked" / "hurt" / "dead" / "immune".
 static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
 	if p.armor.is_dead() or p.invuln_left > 0.0 or tiers <= 0:
 		return "immune"
@@ -85,6 +85,17 @@ static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
 		var to_atk: Vector3 = from_pos - p.global_position
 		to_atk.y = 0.0
 		if to_atk.length() > 0.01 and facing_dir(p).dot(to_atk.normalized()) > 0.3:
+			if p.guard_age <= p.cfg.parry_window_seconds:
+				# Perfect Parry: no durability lost, attacker staggered
+				# (windup cancelled), +0.5 boomerang charge, hitstop snap.
+				p.hitstop_left = 0.08
+				p.gain_throw_charge("bounce")
+				for e in p.get_tree().get_nodes_in_group("enemies"):
+					if not e.dead and e.global_position.distance_to(from_pos) <= 3.2:
+						e.apply_stagger(p.cfg.parry_stagger_seconds)
+				p.shield_blocked.emit(p.global_position, false)
+				p.parry_landed.emit(p.global_position)
+				return "parried"
 			var res: Dictionary = CombatMath.shield_after_block(p.shield_durability, 12.0, p.cfg)
 			p.shield_durability = float(res["durability"])
 			p.shield_time_since_hit = 0.0

@@ -40,6 +40,13 @@ func _ready() -> void:
 		if b.has_signal("shattered"):
 			b.shattered.connect(func() -> void: play("grave_break"))
 
+## Late-spawned enemies (Ambush Graves) hook their feedback signals here.
+func hook_enemy(e) -> void:
+	if e.has_signal("slam_impacted"):
+		e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
+	if e.has_signal("damaged"):
+		e.damaged.connect(_on_enemy_damaged)
+
 func _load_or_synth(cue: String) -> AudioStream:
 	for ext in ["wav", "ogg"]:
 		var path: String = "res://assets/audio/%s.%s" % [cue, ext]
@@ -67,6 +74,7 @@ func _connect_player(p) -> void:
 	p.plunge_bounced.connect(func(_pos: Vector3) -> void: play("plunge_bounce"))
 	p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
 		play("shield_break" if broken else "shield_clang"))
+	p.parry_landed.connect(func(_pos: Vector3) -> void: play("parry"))
 	p.armor_changed.connect(func(tier: int, _hp: int) -> void:
 		if _last_tier >= 0 and tier < _last_tier:
 			play("armor_strip")
