@@ -55,15 +55,17 @@ func _run() -> void:
 	p.shield_broken = true
 	p.shield_durability = 0.0
 	p.unbanked_gold = 50
+	p.armor.tier = 1  # BOXERS going in: first discovery restores Silver
 	p.global_position = stage.get_node("Shrine1").global_position + Vector3(0, 0.3, 0)
 	for i in 10:
 		await physics_frame
+	check(p.armor.tier == 2, "shrine restores armor to Silver on first discovery")
 	check(not p.shield_broken and p.shield_durability == p.cfg.shield_max_durability, "shrine repairs broken shield")
 	check(p.banked_gold == 50 and p.unbanked_gold == 0, "shrine banks gold")
 	check(p.checkpoint_position.distance_to(stage.get_node("Shrine1").global_position) < 3.5, "shrine sets checkpoint")
-	p.armor.tier = 1  # BOXERS: shrine recovery restores the Silver baseline
+	p.armor.tier = 1
 	stage.get_node("Shrine1")._on_body(p)
-	check(p.armor.tier == 2, "shrine restores armor to Silver")
+	check(p.armor.tier == 1, "shrine armor restore is one-time (re-touch does not farm armor)")
 
 	# Zone 2 spitter snipes across the acid from its pillar.
 	p.global_position = stage.get_node("Spitter1").global_position + Vector3(5, 0.5, 0)
@@ -153,6 +155,11 @@ func _run() -> void:
 	check(p.unbanked_gold == gold0 + 30, "buried chest awards +30 gold")
 	check(p.spirits == spirits0 + 12, "buried chest awards +12 spirits")
 	check(stage.secrets_found == 1 and stage.total_secrets == 4, "secret_found counted (1 of 4 chests)")
+
+	# Exploration depth: High Road catwalk + cache, sunken undercroft.
+	check(stage.get_node_or_null("CatwalkHR") != null, "zone 3 high road catwalk exists")
+	check(stage.get_node_or_null("GraveHighRoad") != null, "high road carries a bonus gold cache")
+	check(stage.get_node("Chest3").global_position.y < 0.0, "buried chest 3 relocated to the sunken undercroft")
 
 	# Warden at the summit: slam shockwave + exposed recovery + clear.
 	var warden = stage.get_node("Warden")

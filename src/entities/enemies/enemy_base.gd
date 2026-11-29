@@ -5,6 +5,9 @@ extends CharacterBody3D
 ## enemies and non-positive damage do nothing).
 
 signal died(enemy)
+## Emitted on every landed hit; low_hp is the diegetic wound tell
+## (true at <= 50% HP) — regular mobs never get floating HP bars.
+signal damaged(low_hp: bool)
 
 var hp_max: int = 30
 var hp: int = 30
@@ -24,6 +27,8 @@ var stagger: float = 0.0
 var dead: bool = false
 
 var _flash_left: float = 0.0
+var _wounded: bool = false
+var attack_cooldown: float = 1.1
 var _base_albedos: Dictionary = {}
 
 func _ready() -> void:
@@ -72,13 +77,17 @@ func _physics_process(delta: float) -> void:
 		if windup >= telegraph_time:
 			windup = -1.0
 			_clear_telegraph()
-			cooldown = 1.1
+			cooldown = attack_cooldown
 			if dist <= attack_range + 0.5:
 				on_strike(dist)
 		move_and_slide()
 		return
 	if dist <= aggro_range and dist > attack_range:
 		var dir: Vector3 = to_p.normalized()
+		if dist < aggro_range * 0.8:
+			# Deterministic flank bias: packs spread instead of stacking.
+			var side: float = 1.0 if get_instance_id() % 2 == 0 else -1.0
+			dir = (dir + Vector3(-dir.z, 0, dir.x) * side * 0.35).normalized()
 		velocity.x = dir.x * move_speed
 		velocity.z = dir.z * move_speed
 		_face(dir)
@@ -98,8 +107,25 @@ func _flash() -> void:
 		if mi.material_override:
 			mi.material_override.albedo_color = Color(1, 1, 1)
 
+## Diegetic wound: at <= 50% HP the albedo the hit-flash restores to is
+## darkened and any decorative mesh drops — the body tells the damage.
+func _apply_wound() -> void:
+	for mi in _telegraph_meshes:
+		if mi.material_override and _base_albedos.has(mi):
+			_base_albedos[mi] = _base_albedos[mi] * Color(0.55, 0.5, 0.5)
+			if _flash_left <= 0.0:
+				mi.material_override.albedo_color = _base_albedos[mi]
+	var decor: Node = get_node_or_null("Decor")
+	if decor:
+		decor.hide()
+
 ## Strike hook: default is a direct hit; the Warden overrides with a slam.
+## The forward lunge means backpedaling alone no longer dodges a swing.
 func on_strike(_dist: float) -> void:
+	var fwd: Vector3 = -global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() > 0.01:
+		velocity += fwd.normalized() * 4.5
 	player.take_damage(1, global_position)
 
 ## Greybox telegraph: emissive orange ramp + scale swell while winding up.
@@ -132,20 +158,29 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 		return false
 	hp -= damage
 	_flash()
+	var low_hp: bool = hp <= int(hp_max * 0.5)
+	if low_hp and not _wounded:
+		_wounded = true
+		_apply_wound()
+	damaged.emit(low_hp)
+	if hp <= 0:
+		dead = true
+		died.emit(self)
+		queue_free()
+		return true
+	# Committed-swing poise: past 45% of the windup, only heavy or plunge
+	# hits interrupt — a light hit lands (damage + flash) but the swing
+	# still comes out. Early windup stays interruptible, so spacing and
+	# reactions still feel fair. Applies uniformly, Warden included.
+	var committed: bool = windup >= telegraph_time * 0.45
+	if committed and not bool(opts.get("heavy", false)) and not bool(opts.get("plunge", false)):
+		return false
 	# Never shorten an existing longer window (Warden slam recovery = 2.0s).
 	stagger = maxf(stagger, 0.25)
-	# A landed hit interrupts any windup in progress: the swing is cancelled
-	# outright instead of resuming mid-windup after the stagger. This applies
-	# uniformly, including the Warden's slam (documented choice).
 	windup = -1.0
 	_clear_telegraph()
 	var away: Vector3 = global_position - attacker_pos
 	away.y = 0.0
 	if away.length() > 0.01:
 		velocity += away.normalized() * 3.0
-	if hp <= 0:
-		dead = true
-		died.emit(self)
-		queue_free()
-		return true
 	return false

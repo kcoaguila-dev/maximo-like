@@ -31,7 +31,7 @@ func _initialize() -> void:
 		_finish()
 		return
 	check(approx(cfg.coyote_time, 0.10) and approx(cfg.jump_buffer, 0.12), "tuning feel values")
-	check(approx(cfg.hurt_stun_seconds, 0.28) and approx(cfg.post_hit_invuln_seconds, 1.2), "tuning hurt stun + post-hit invuln values")
+	check(approx(cfg.hurt_stun_seconds, 0.28) and approx(cfg.post_hit_invuln_seconds, 0.75), "tuning hurt stun + post-hit invuln values")
 	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "shield_throw", "lock_on"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size() >= 2, "InputMap action bound: " + action)
 

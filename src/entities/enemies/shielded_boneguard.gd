@@ -9,7 +9,8 @@ var shield_broken_guard: bool = false
 
 func _init() -> void:
 	hp_max = 45
-	move_speed = 1.7
+	move_speed = 2.4
+	attack_cooldown = 0.95
 	attack_range = 1.8
 	spirit_value = 4
 	gold_value = 12
@@ -30,6 +31,9 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 				shield_durability -= float(damage)
 				if shield_durability <= 0.0:
 					shield_broken_guard = true
+					var sh: Node = get_node_or_null("BigShield")
+					if sh:
+						sh.hide()  # the broken shield visibly comes off
 				stagger = 0.3
 			# Non-heavy frontal hits are fully blocked.
 			return false

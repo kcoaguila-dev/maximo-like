@@ -626,7 +626,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -5.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 1.0, -18.7)
 
 [node name="Chest3" parent="." instance=ExtResource("bc")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.5, -29.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.8, -0.7, -35.8)
 
 [node name="Chest4" parent="." instance=ExtResource("bc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.6, 4.5, -32.3)
@@ -746,3 +746,174 @@ E / L / R1 — Shield Throw (earns charges on kills)
 Tab / R3 — Lock-On
 Esc / Options — Pause"
 horizontal_alignment = 1
+
+[node name="UndercroftFloor" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, -1.2, -33)
+size = Vector3(5, 1, 8)
+material = SubResource("mat_floor")
+
+[node name="UndercroftWallW" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.4, 0.4, -33)
+size = Vector3(0.8, 3.4, 8.4)
+material = SubResource("mat_wall")
+
+[node name="UndercroftWallN" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.4, -37.4)
+size = Vector3(4.6, 3.4, 0.8)
+material = SubResource("mat_wall")
+
+[node name="UndercroftWallS" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.7, 0.4, -28.6)
+size = Vector3(4.6, 3.4, 0.8)
+material = SubResource("mat_wall")
+
+[node name="StairU1" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, -0.47, -31.2)
+size = Vector3(2, 1, 2.2)
+material = SubResource("mat_floor")
+
+[node name="StairU2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 0.27, -33.4)
+size = Vector3(2, 1, 2.2)
+material = SubResource("mat_floor")
+
+[node name="StairU3" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.0, 1.0, -35.6)
+size = Vector3(2, 1, 2.2)
+material = SubResource("mat_floor")
+
+[node name="UndercroftLight" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.8, -34.5)
+light_color = Color(1, 0.75, 0.4, 1)
+light_energy = 1.2
+omni_range = 6.0
+
+[node name="PillarHR1" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 3.4, -40.6)
+size = Vector3(1.4, 1.0, 1.4)
+material = SubResource("mat_floor")
+
+[node name="PillarHR2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 3.8, -42.6)
+size = Vector3(1.4, 2.0, 1.4)
+material = SubResource("mat_floor")
+
+[node name="CatwalkHR" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 5.15, -47)
+size = Vector3(1.8, 0.5, 10)
+material = SubResource("mat_floor")
+
+[node name="CloisterColA1" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 3.95, -45)
+size = Vector3(0.5, 1.9, 0.5)
+material = SubResource("mat_wall")
+
+[node name="CloisterColA2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.25, 3.95, -45)
+size = Vector3(0.5, 1.9, 0.5)
+material = SubResource("mat_wall")
+
+[node name="CloisterBeamA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 4.75, -45)
+size = Vector3(1.8, 0.3, 0.5)
+material = SubResource("mat_wall")
+
+[node name="CloisterColB1" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.95, 4.7, -49.5)
+size = Vector3(0.5, 0.4, 0.5)
+material = SubResource("mat_wall")
+
+[node name="CloisterColB2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.25, 4.7, -49.5)
+size = Vector3(0.5, 0.4, 0.5)
+material = SubResource("mat_wall")
+
+[node name="CloisterBeamB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 4.75, -49.5)
+size = Vector3(1.8, 0.3, 0.5)
+material = SubResource("mat_wall")
+
+[node name="GraveHighRoad" parent="." instance=ExtResource("gs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 5.4, -48.5)
+
+[node name="MausoleumPillarL" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.5, 2.1, -2)
+size = Vector3(1.2, 4.2, 1.2)
+material = SubResource("mat_wall")
+
+[node name="MausoleumPillarR" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 2.1, -2)
+size = Vector3(1.2, 4.2, 1.2)
+material = SubResource("mat_wall")
+
+[node name="MausoleumLintel" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, 4.7, -2)
+size = Vector3(8.2, 1.0, 1.4)
+material = SubResource("mat_wall")
+
+[node name="BridgePierA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 0.15, -14)
+size = Vector3(1.4, 3.5, 1.4)
+material = SubResource("mat_wall")
+
+[node name="BridgePierB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.2, -22.5)
+size = Vector3(1.4, 2.8, 1.4)
+material = SubResource("mat_wall")
+
+[node name="AqueductPillarA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 6.5, -33)
+size = Vector3(1.6, 6.0, 1.6)
+material = SubResource("mat_wall")
+
+[node name="AqueductPillarB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 5.75, -41)
+size = Vector3(1.6, 3.5, 1.6)
+material = SubResource("mat_wall")
+
+[node name="AqueductLintelFallen" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 4.6, -37)
+size = Vector3(1.4, 1.2, 6)
+material = SubResource("mat_wall")
+
+[node name="BelfryPillarL" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 8.75, -38)
+size = Vector3(1.4, 5.5, 1.4)
+material = SubResource("mat_wall")
+
+[node name="BelfryPillarR" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 8.75, -50)
+size = Vector3(1.4, 5.5, 1.4)
+material = SubResource("mat_wall")
+
+[node name="BelfryLintel" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 63, 11.9, -44)
+size = Vector3(1.6, 1.2, 13.4)
+material = SubResource("mat_wall")

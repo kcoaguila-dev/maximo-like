@@ -36,12 +36,22 @@ func _run() -> void:
 		await physics_frame
 	check(p.is_on_floor() and is_instance_valid(skel), "combat sandbox loaded")
 
-	# --- Windup interrupt: a landed hit cancels the swing outright ---
+	# --- Poise: early windup interrupts; a committed swing (>= 45%) holds
+	# against light hits, but heavy / plunge hits still cancel it ---
 	var skel_w = gym.get_node("Skeleton")
-	skel_w.windup = 0.2
+	skel_w.windup = 0.1  # < 45% of the 0.42 s telegraph: interruptible
 	skel_w.take_hit(5, skel_w.global_position + Vector3(1, 0, 0))
-	check(skel_w.windup == -1.0, "take_hit resets enemy windup (swing cancelled)")
-	skel_w.hp = 30  # restore for the combo segment below
+	check(skel_w.windup == -1.0, "light hit cancels an early windup")
+	skel_w.windup = 0.3  # >= 45%: the swing is committed
+	var hp_committed: int = skel_w.hp
+	skel_w.take_hit(5, skel_w.global_position + Vector3(1, 0, 0))
+	check(skel_w.windup >= 0.0 and skel_w.hp == hp_committed - 5, "committed swing: light hit damages but does NOT cancel windup (poise)")
+	skel_w.take_hit(5, skel_w.global_position + Vector3(1, 0, 0), {"heavy": true})
+	check(skel_w.windup == -1.0, "heavy hit cancels a committed windup")
+	skel_w.windup = 0.3
+	skel_w.take_hit(5, skel_w.global_position + Vector3(1, 0, 0), {"plunge": true})
+	check(skel_w.windup == -1.0, "plunge cancels a committed windup")
+	skel_w.hp = skel_w.hp_max  # restore for the combo segment below
 
 	# --- Melee combo kills the skeleton, rewards Grim + spirits + gold ---
 	p.global_position = skel.global_position + Vector3(-1.3, 0.1, 0)
@@ -60,6 +70,7 @@ func _run() -> void:
 		await swing_until(p, 26)
 		swings += 1
 	check(not is_instance_valid(skel) or skel.hp <= 0, "combo kills crypt skeleton")
+	check(swings == 4, "skeleton survives the 3-hit combo at 1 HP; the 4th hit kills")
 	check(p.throw_charges > 0.0, "kill earns throw charge")
 	check(p.spirits > 0 and p.unbanked_gold > 0, "kill pays spirits and gold (boxers/silver rates)")
 
@@ -179,9 +190,9 @@ func _run() -> void:
 	check(p.throw_charges == 1.0, "throw consumes exactly 1.0 charge")
 	for i in 70:
 		await physics_frame
-		if skel_far.hp < 30:
+		if skel_far.hp < skel_far.hp_max:
 			break
-	check(skel_far.hp == 30 - p.cfg.throw_damage, "boomerang hits a distant enemy for throw_damage")
+	check(skel_far.hp == skel_far.hp_max - p.cfg.throw_damage, "boomerang hits a distant enemy for throw_damage")
 	var guard_t = gym.get_node("Boneguard")
 	guard_t.shield_broken_guard = false
 	guard_t.shield_durability = 30.0
@@ -260,7 +271,36 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	check(p.plunge_strike(), "gold plunge strikes primary target")
 	check(sk_a.hp == 100 - p.cfg.plunge_damage, "shockwave does not double-hit the plunge target")
-	check(sk_b.hp == 30 - p.cfg.gold_plunge_shockwave_damage, "shockwave hits second enemy in radius")
+	check(sk_b.hp == sk_b.hp_max - p.cfg.gold_plunge_shockwave_damage, "shockwave hits second enemy in radius")
+
+	# --- Diegetic damage: damaged(low_hp) signal + wound tint, no HP bar ---
+	var skel_d = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	root.add_child(skel_d)
+	skel_d.global_position = p.global_position + Vector3(6, 0.5, 6)
+	await physics_frame
+	await physics_frame
+	var dmg_flags: Array = []
+	skel_d.damaged.connect(func(low: bool) -> void: dmg_flags.append(low))
+	var body_mat: StandardMaterial3D = skel_d.get_node("Ribs").material_override
+	var r_fresh: float = body_mat.albedo_color.r
+	skel_d.take_hit(10, p.global_position)  # 35 -> 25 (above half)
+	skel_d.take_hit(10, p.global_position)  # 25 -> 15 (<= 50%: wounded)
+	check(dmg_flags == [false, true], "damaged(low_hp) fires false above half HP, true at <= 50%")
+	for i in 10:
+		await physics_frame
+	check(body_mat.albedo_color.r < r_fresh * 0.7, "wound darkens enemy albedo at <= 50% HP (diegetic tell)")
+
+	# --- Boneguard: breaking the shield hides the shield mesh ---
+	var guard_d = load("res://src/entities/enemies/shielded_boneguard.tscn").instantiate()
+	root.add_child(guard_d)
+	guard_d.global_position = p.global_position + Vector3(-6, 0.5, 6)
+	await physics_frame
+	await physics_frame
+	var front: Vector3 = guard_d.global_position + Vector3(0, 0, -2)
+	guard_d.take_hit(14, front, {"heavy": true})
+	check(not guard_d.shield_broken_guard and guard_d.get_node("BigShield").visible, "shield mesh stays while durability holds")
+	guard_d.take_hit(14, front, {"heavy": true})
+	check(guard_d.shield_broken_guard and not guard_d.get_node("BigShield").visible, "shield mesh hides the moment the guard shield breaks")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

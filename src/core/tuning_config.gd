@@ -61,7 +61,7 @@ extends Resource
 @export var gold_finisher_range_bonus: float = 0.6
 
 @export var hurt_stun_seconds: float = 0.28
-@export var post_hit_invuln_seconds: float = 1.2
+@export var post_hit_invuln_seconds: float = 0.75
 
 @export var validator_safety_factor: float = 0.80
 @export var death_gold_drop_fraction: float = 0.5

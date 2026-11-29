@@ -52,6 +52,6 @@ gold_plunge_shockwave_damage = 12
 gold_finisher_bonus_damage = 4
 gold_finisher_range_bonus = 0.6
 hurt_stun_seconds = 0.28
-post_hit_invuln_seconds = 1.2
+post_hit_invuln_seconds = 0.75
 validator_safety_factor = 0.80
 death_gold_drop_fraction = 0.5

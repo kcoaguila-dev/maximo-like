@@ -25,6 +25,9 @@ static func validator_checks() -> Array:
 		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 1"},
 		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 2"},
 		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 3"},
+		{"kind": "step", "size": 0.9, "name": "zone3 high road pillar rise"},
+		{"kind": "step", "size": 0.6, "name": "zone3 pillar to catwalk step"},
+		{"kind": "step", "size": 0.74, "name": "undercroft return stair rise"},
 	]
 
 static func zone_enemy_counts() -> Array:

@@ -12,6 +12,7 @@ var pool: Array = []
 var last_cue: String = ""
 var _last_tier: int = -1
 var ambience_player: AudioStreamPlayer
+var _low_hp_frame: int = -1
 
 func _ready() -> void:
 	add_to_group("audio_manager")
@@ -33,6 +34,8 @@ func _ready() -> void:
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.has_signal("slam_impacted"):
 			e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
+		if e.has_signal("damaged"):
+			e.damaged.connect(_on_enemy_damaged)
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if b.has_signal("shattered"):
 			b.shattered.connect(func() -> void: play("grave_break"))
@@ -56,7 +59,11 @@ func _connect_player(p) -> void:
 	p.swing_performed.connect(func(_step: int) -> void: play("swing"))
 	p.shield_thrown.connect(func() -> void: play("shield_throw"))
 	p.hit_landed.connect(func(_pos: Vector3, heavy: bool, plunge: bool) -> void:
-		play("hit_heavy" if (heavy or plunge) else "hit_bone"))
+		# A hit that just pushed its target to <= 50% HP crunches +12%
+		# higher — damaged() fires inside take_hit, hit_landed right
+		# after, same physics frame.
+		var mult: float = 1.12 if _low_hp_frame == Engine.get_physics_frames() else 1.0
+		play("hit_heavy" if (heavy or plunge) else "hit_bone", mult))
 	p.plunge_bounced.connect(func(_pos: Vector3) -> void: play("plunge_bounce"))
 	p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
 		play("shield_break" if broken else "shield_clang"))
@@ -68,13 +75,17 @@ func _connect_player(p) -> void:
 		_last_tier = tier)
 
 
-func play(cue: String) -> void:
+func _on_enemy_damaged(low_hp: bool) -> void:
+	if low_hp:
+		_low_hp_frame = Engine.get_physics_frames()
+
+func play(cue: String, pitch_mult: float = 1.0) -> void:
 	if not streams.has(cue):
 		return
 	last_cue = cue
 	for pl in pool:
 		if not pl.playing:
 			pl.stream = streams[cue]
-			pl.pitch_scale = randf_range(1.0 - cfg.sfx_pitch_variance, 1.0 + cfg.sfx_pitch_variance)
+			pl.pitch_scale = randf_range(1.0 - cfg.sfx_pitch_variance, 1.0 + cfg.sfx_pitch_variance) * pitch_mult
 			pl.play()
 			return

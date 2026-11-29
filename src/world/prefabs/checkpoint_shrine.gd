@@ -15,10 +15,12 @@ func _on_body(body: Node) -> void:
 	# the old +2z offset put respawns on the south wall edge — a trap for
 	# the shrine right before the narrow gauntlet ledges.
 	body.set_checkpoint(global_position + Vector3(-1.0, 0.2, -3.0))
-	body.restore_armor()
 	body.repair_shield()
 	body.bank_gold()
 	if not activated:
+		# Armor restore is a one-time discovery gift per shrine — later
+		# touches still checkpoint/repair/bank, but can't farm armor.
 		activated = true
+		body.restore_armor()
 		var m: StandardMaterial3D = crystal.material_override
 		m.emission_enabled = true
