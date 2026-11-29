@@ -112,6 +112,10 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	hp -= damage
 	# Never shorten an existing longer window (Warden slam recovery = 2.0s).
 	stagger = maxf(stagger, 0.25)
+	# A landed hit interrupts any windup in progress: the swing is cancelled
+	# outright instead of resuming mid-windup after the stagger. This applies
+	# uniformly, including the Warden's slam (documented choice).
+	windup = -1.0
 	_clear_telegraph()
 	var away: Vector3 = global_position - attacker_pos
 	away.y = 0.0

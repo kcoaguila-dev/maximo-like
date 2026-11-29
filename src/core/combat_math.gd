@@ -37,6 +37,21 @@ static func combo_damage(step: int, cfg: TuningConfig) -> int:
 		return 0
 	return cfg.combo_damage[step]
 
+## Spirit auto-reforge (pure): bank gained spirits; while the bank covers
+## the threshold and the tier can still rise, consume and count an upgrade
+## (overflow carries forward). GOLD banks without consuming; DEAD never
+## upgrades. Returns {"spirits": remaining, "upgrades": count}.
+static func apply_spirits(current_spirits: int, gained: int, armor_tier: int, cfg: TuningConfig) -> Dictionary:
+	var spirits: int = current_spirits + maxi(gained, 0)
+	var upgrades: int = 0
+	if cfg.spirits_per_armor_upgrade > 0:
+		var tier: int = armor_tier
+		while spirits >= cfg.spirits_per_armor_upgrade and tier < ArmorState.Tier.GOLD and tier != ArmorState.Tier.DEAD:
+			spirits -= cfg.spirits_per_armor_upgrade
+			upgrades += 1
+			tier += 1
+	return {"spirits": spirits, "upgrades": upgrades}
+
 ## Unbanked gold lost on death (the other half drops at the grave marker).
 static func gold_kept_on_death(unbanked: int, cfg: TuningConfig) -> int:
 	if unbanked <= 0:

@@ -2,6 +2,10 @@ extends StaticBody3D
 ## Breakable gravestone (GDD: plunge/sword shatters graves for secrets).
 ## Single take_hit entry point; rewards credit the attacking player.
 
+## Relic graves hide an armor upgrade: shattering one raises the player's
+## armor one tier. Marked in the stage scene; gold trim makes them spottable.
+@export var grants_armor_upgrade: bool = false
+
 var hp: int = 20
 var spirit_value: int = 3
 var gold_value: int = 8
@@ -9,6 +13,24 @@ var broken: bool = false
 
 func _ready() -> void:
 	add_to_group("breakable")
+	if grants_armor_upgrade:
+		_apply_relic_tint()
+
+## Subtle gold trim: the cap stone goes gold with a soft glow, the slab warms.
+func _apply_relic_tint() -> void:
+	var top: MeshInstance3D = get_node_or_null("Top")
+	if top and top.material_override:
+		var m: StandardMaterial3D = top.material_override.duplicate()
+		m.albedo_color = Color(0.85, 0.68, 0.3)
+		m.emission_enabled = true
+		m.emission = Color(0.9, 0.65, 0.2)
+		m.emission_energy_multiplier = 0.6
+		top.material_override = m
+	var slab: MeshInstance3D = get_node_or_null("Slab")
+	if slab and slab.material_override:
+		var m2: StandardMaterial3D = slab.material_override.duplicate()
+		m2.albedo_color = Color(0.66, 0.6, 0.48)
+		slab.material_override = m2
 
 func take_hit(damage: int, attacker_pos: Vector3) -> bool:
 	if broken or damage <= 0:
@@ -22,5 +44,7 @@ func take_hit(damage: int, attacker_pos: Vector3) -> bool:
 	if ps.size() > 0:
 		ps[0].add_spirits(spirit_value)
 		ps[0].add_gold(gold_value)
+		if grants_armor_upgrade:
+			ps[0].upgrade_armor()
 	queue_free()
 	return true

@@ -34,6 +34,10 @@ static func perform_swing_hit(p) -> void:
 		damage = 18
 		heavy = true
 		range_m = 2.6
+	# Gold Armor Flame Finisher: combo hit 3 burns hotter and reaches farther.
+	if p.armor.tier == ArmorState.Tier.GOLD and p.combo_step == 2 and not p.grim_active:
+		damage += p.cfg.gold_finisher_bonus_damage
+		range_m += p.cfg.gold_finisher_range_bonus
 	var hit_any: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		if in_arc(p, e.global_position, range_m, 0.2):
@@ -56,12 +60,14 @@ static func plunge_strike(p) -> bool:
 			p.gain_grim("bounce")
 			p.velocity.y = p.cfg.plunge_bounce_velocity
 			p.hitstop_left = p.cfg.hitstop_seconds
+			PlayerGold.gold_shockwave(p, e)
 			return true
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		var d2: Vector3 = b.global_position - p.global_position
 		if Vector2(d2.x, d2.z).length() < 1.15 and d2.y < 0.2 and d2.y > -2.4:
 			b.take_hit(p.cfg.plunge_damage, p.global_position)
 			p.velocity.y = p.cfg.plunge_bounce_velocity
+			PlayerGold.gold_shockwave(p, b)
 			return true
 	return false
 

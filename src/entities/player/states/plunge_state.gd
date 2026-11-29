@@ -22,4 +22,5 @@ func physics_update(p, delta: float) -> String:
 		return "aerial"
 	if p.is_on_floor():
 		landed_timer = 0.0
+		p.gold_shockwave(null)  # Gold Armor: landing burst (no-op below Gold)
 	return ""

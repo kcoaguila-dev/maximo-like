@@ -41,6 +41,12 @@ extends Resource
 @export var camera_sensitivity: float = 0.0035
 @export var lockon_turn_rate: float = 6.0
 
+@export var spirits_per_armor_upgrade: int = 40
+@export var gold_plunge_shockwave_radius: float = 2.4
+@export var gold_plunge_shockwave_damage: int = 12
+@export var gold_finisher_bonus_damage: int = 4
+@export var gold_finisher_range_bonus: float = 0.6
+
 @export var hurt_stun_seconds: float = 0.28
 @export var post_hit_invuln_seconds: float = 1.2
 

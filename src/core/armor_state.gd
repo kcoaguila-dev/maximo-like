@@ -35,6 +35,13 @@ func upgrade() -> int:
 		tier += 1
 	return tier
 
+## Shrine recovery: BOXERS -> SILVER only. No-op for DEAD/SILVER/GOLD.
+## Returns the resulting tier.
+func restore_to_silver() -> int:
+	if tier == Tier.BOXERS:
+		tier = Tier.SILVER
+	return tier
+
 ## Respawn rule (GDD): always back in Silver, never dead, never Gold.
 func respawn() -> int:
 	tier = Tier.SILVER

@@ -86,8 +86,19 @@ func _run() -> void:
 		await physics_frame
 	check(p.armor.tier == tier_before - 1 or p.global_position.distance_to(p.checkpoint_position) < 2.0, "acid damages and resets to checkpoint")
 
+	# Relic grave: shattering it upgrades Silver -> Gold.
+	var grave1 = stage.get_node("Grave1")
+	check(grave1.grants_armor_upgrade and not stage.get_node("Grave3").grants_armor_upgrade, "relic graves marked in stage (Grave1 yes, Grave3 no)")
+	p.armor.tier = 2  # SILVER
+	p.spirits = 0
+	grave1.take_hit(999, p.global_position)
+	check(p.armor.tier == 3, "relic grave upgrades silver -> gold")
+
 	# Warden: slam spawns a shockwave and opens a double-damage recovery.
 	var warden = stage.get_node("Warden")
+	warden.windup = 0.2
+	warden.take_hit(5, warden.global_position + Vector3(1, 0, 0))
+	check(warden.windup == -1.0, "warden windup interruptible on hit (documented choice)")
 	warden.on_strike(2.0)
 	await physics_frame
 	var ring_found: bool = false

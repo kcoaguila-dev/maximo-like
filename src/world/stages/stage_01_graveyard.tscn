@@ -231,9 +231,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57, 0.2, 0)
 
 [node name="Grave1" parent="." instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0, -3)
+grants_armor_upgrade = true
 
 [node name="Grave2" parent="." instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0, 4)
+grants_armor_upgrade = true
 
 [node name="Grave3" parent="." instance=ExtResource("gs")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 0, -4)

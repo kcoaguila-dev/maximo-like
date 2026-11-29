@@ -93,6 +93,26 @@ func _initialize() -> void:
 	check(approx(CameraMathScript.yaw_toward_point(Vector3.ZERO, Vector3(0, 0, -5)), 0.0), "lock-on yaw forward")
 	check(approx(CameraMathScript.step_yaw(0.0, 1.0, 0.1), 0.1), "lock-on yaw steps at turn rate")
 
+	# --- restore_to_silver (pure) ---
+	var rs = ArmorStateScript.new(ArmorStateScript.Tier.BOXERS)
+	check(rs.restore_to_silver() == ArmorStateScript.Tier.SILVER and rs.tier == ArmorStateScript.Tier.SILVER, "restore_to_silver: boxers->silver")
+	var rs2 = ArmorStateScript.new(ArmorStateScript.Tier.GOLD)
+	check(rs2.restore_to_silver() == ArmorStateScript.Tier.GOLD, "restore_to_silver: gold stays gold")
+	var rs3 = ArmorStateScript.new(ArmorStateScript.Tier.DEAD)
+	check(rs3.restore_to_silver() == ArmorStateScript.Tier.DEAD, "restore_to_silver: dead stays dead")
+
+	# --- apply_spirits auto-reforge (pure) ---
+	var r1: Dictionary = CombatMathScript.apply_spirits(0, 40, ArmorStateScript.Tier.BOXERS, cfg)
+	check(int(r1["upgrades"]) == 1 and int(r1["spirits"]) == 0, "apply_spirits: 40 in boxers = 1 upgrade, 0 left")
+	var r2: Dictionary = CombatMathScript.apply_spirits(30, 25, ArmorStateScript.Tier.SILVER, cfg)
+	check(int(r2["upgrades"]) == 1 and int(r2["spirits"]) == 15, "apply_spirits: overflow carries forward")
+	var r3: Dictionary = CombatMathScript.apply_spirits(0, 200, ArmorStateScript.Tier.BOXERS, cfg)
+	check(int(r3["upgrades"]) == 2 and int(r3["spirits"]) == 120, "apply_spirits: capped at gold (2 upgrades max)")
+	var r4: Dictionary = CombatMathScript.apply_spirits(10, 50, ArmorStateScript.Tier.GOLD, cfg)
+	check(int(r4["upgrades"]) == 0 and int(r4["spirits"]) == 60, "apply_spirits: gold banks without consuming")
+	var r5: Dictionary = CombatMathScript.apply_spirits(0, 100, ArmorStateScript.Tier.DEAD, cfg)
+	check(int(r5["upgrades"]) == 0 and int(r5["spirits"]) == 100, "apply_spirits: dead never upgrades")
+
 	_finish()
 
 func _finish() -> void:

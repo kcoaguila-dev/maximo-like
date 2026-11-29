@@ -36,6 +36,13 @@ func _run() -> void:
 		await physics_frame
 	check(p.is_on_floor() and is_instance_valid(skel), "combat sandbox loaded")
 
+	# --- Windup interrupt: a landed hit cancels the swing outright ---
+	var skel_w = gym.get_node("Skeleton")
+	skel_w.windup = 0.2
+	skel_w.take_hit(5, skel_w.global_position + Vector3(1, 0, 0))
+	check(skel_w.windup == -1.0, "take_hit resets enemy windup (swing cancelled)")
+	skel_w.hp = 30  # restore for the combo segment below
+
 	# --- Melee combo kills the skeleton, rewards Grim + spirits + gold ---
 	p.global_position = skel.global_position + Vector3(-1.3, 0.1, 0)
 	face(p, skel.global_position)
@@ -168,6 +175,47 @@ func _run() -> void:
 	var tier_g: int = p.armor.tier
 	p.hurt_left = 0.0
 	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "immune" and p.armor.tier == tier_g, "grim mode is invulnerable")
+	p.grim_active = false
+	p.grim_time_left = 0.0
+
+	# --- Spirit auto-reforge through the controller ---
+	p.armor.tier = 1  # BOXERS
+	p.spirits = 0
+	p.add_spirits(40)
+	check(p.armor.tier == 2 and p.spirits == 0, "40 spirits in boxers auto-reforge to silver")
+	p.armor.tier = 1
+	p.spirits = 0
+	p.add_spirits(int(round(20 * p.armor.spirit_multiplier(p.cfg))))  # one 20-spirit kill at the 2x boxers rate
+	check(p.armor.tier == 2 and p.spirits == 0, "boxers 2x spirit rate accelerates the reforge")
+
+	# --- Gold Flame Finisher: hit 3 = 14 + 4 at extended range ---
+	var guard_f = gym.get_node("Boneguard")
+	guard_f.shield_broken_guard = true  # isolate damage math from the shield
+	p.armor.tier = 3  # GOLD
+	p.combo_step = 2
+	p.global_position = guard_f.global_position + Vector3(-2.4, 0.1, 0)  # beyond the normal 2.0 range
+	p.velocity = Vector3.ZERO
+	var d3: Vector3 = guard_f.global_position - p.global_position
+	p.get_node("BodyPivot").rotation.y = atan2(-d3.x, -d3.z)
+	var ghp_f: int = guard_f.hp
+	p.perform_swing_hit()
+	check(guard_f.hp == ghp_f - 18, "gold finisher deals 14+4=18 at extended range")
+
+	# --- Gold Sunfire Plunge: shockwave hits a second enemy, no double-hit ---
+	var skel_scene: PackedScene = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	var sk_a = skel_scene.instantiate()
+	var sk_b = skel_scene.instantiate()
+	gym.add_child(sk_a)
+	gym.add_child(sk_b)
+	sk_a.global_position = Vector3(0, 0.2, 6)
+	sk_b.global_position = Vector3(1.8, 0.2, 6)
+	sk_a.hp = 100  # tank: survives the direct plunge so double-hits are visible
+	await physics_frame
+	p.global_position = sk_a.global_position + Vector3(0, 2.0, 0)
+	p.velocity = Vector3.ZERO
+	check(p.plunge_strike(), "gold plunge strikes primary target")
+	check(sk_a.hp == 100 - p.cfg.plunge_damage, "shockwave does not double-hit the plunge target")
+	check(sk_b.hp == 30 - p.cfg.gold_plunge_shockwave_damage, "shockwave hits second enemy in radius")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

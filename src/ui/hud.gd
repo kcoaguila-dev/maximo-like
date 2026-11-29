@@ -27,8 +27,9 @@ func _refresh(_t: int = -1, _h: int = -1) -> void:
 	var grim_txt: String = str(int(100.0 * player.grim_gauge / player.cfg.grim_max)) + "%"
 	if player.grim_active:
 		grim_txt = "ACTIVE %.1fs" % player.grim_time_left
-	label.text = "ARMOR %s (%d HP)   SHIELD %s   GRIM %s   SPIRITS %d   GOLD %d" % [
+	var spirit_txt: String = "%d (MAX)" % player.spirits if player.armor.tier >= 3 else "%d/%d" % [player.spirits, player.cfg.spirits_per_armor_upgrade]
+	label.text = "ARMOR %s (%d HP)   SHIELD %s   GRIM %s   SPIRITS %s   GOLD %d" % [
 		tier_names[tier], player.armor.hp(player.cfg),
 		"BROKEN" if player.shield_broken else str(int(player.shield_durability)),
 		grim_txt,
-		player.spirits, player.unbanked_gold]
+		spirit_txt, player.unbanked_gold]

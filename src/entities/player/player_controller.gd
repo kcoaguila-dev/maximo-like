@@ -238,9 +238,19 @@ func gain_grim(event: String) -> void:
 	grim_gauge = CombatMath.grim_after_event(grim_gauge, event, cfg)
 	grim_changed.emit(grim_gauge, cfg.grim_max)
 
+## Spirits bank through the pure auto-reforge: every full threshold
+## immediately reforges one armor tier (overflow carries forward).
 func add_spirits(n: int) -> void:
-	spirits += n
+	var res: Dictionary = CombatMath.apply_spirits(spirits, n, armor.tier, cfg)
+	spirits = int(res["spirits"])
+	for i in int(res["upgrades"]):
+		armor.upgrade()
+	if int(res["upgrades"]) > 0:
+		armor_changed.emit(armor.tier, armor.hp(cfg))
 	spirits_changed.emit(spirits)
+
+# Gold perk delegator (implementation: player_combat.gd).
+func gold_shockwave(skip: Node = null) -> void: PlayerGold.gold_shockwave(self, skip)
 
 func add_gold(n: int) -> void:
 	unbanked_gold += n
@@ -258,8 +268,16 @@ func bank_gold() -> void:
 ## Shrine recovery: restore armor up to the Silver baseline (never
 ## demotes Gold). Chip damage is no longer permanent until death.
 func restore_armor() -> void:
-	if armor.tier < ArmorState.Tier.SILVER:
-		armor.tier = ArmorState.Tier.SILVER
+	var before: int = armor.tier
+	armor.restore_to_silver()
+	if armor.tier != before:
+		armor_changed.emit(armor.tier, armor.hp(cfg))
+
+## One-tier armor upgrade (armor pickup / relic grave / spirit reforge).
+func upgrade_armor() -> void:
+	var before: int = armor.tier
+	armor.upgrade()
+	if armor.tier != before:
 		armor_changed.emit(armor.tier, armor.hp(cfg))
 
 func repair_shield() -> void:
