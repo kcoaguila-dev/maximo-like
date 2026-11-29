@@ -6,6 +6,8 @@ const ArmorStateScript := preload("res://src/core/armor_state.gd")
 const CombatMathScript := preload("res://src/core/combat_math.gd")
 const JumpMetricsScript := preload("res://src/core/jump_metrics.gd")
 const StageValidatorScript := preload("res://src/core/stage_validator.gd")
+const MovementMathScript := preload("res://src/core/movement_math.gd")
+const CameraMathScript := preload("res://src/core/camera_math.gd")
 
 var failures: int = 0
 var total: int = 0
@@ -72,6 +74,21 @@ func _initialize() -> void:
 	check(StageValidatorScript.validate_level(bad, cfg).size() == 1, "impossible gap fails (fail-closed)")
 	check(not StageValidatorScript.validate_gap(0.0, cfg)["ok"], "zero gap fails (fail-closed)")
 	check(StageValidatorScript.validate_level([{"kind": "warp", "size": 1.0, "name": "x"}], cfg).size() == 1, "unknown kind fails (fail-closed)")
+
+
+	# --- MovementMath / CameraMath (Phase 1) ---
+	check(MovementMathScript.within_coyote(0.10, cfg) and not MovementMathScript.within_coyote(0.11, cfg), "coyote window 100ms")
+	check(MovementMathScript.buffer_active(0.12, cfg) and not MovementMathScript.buffer_active(0.13, cfg), "jump buffer window 120ms")
+	check(MovementMathScript.can_jump(0, true, 0.0, 0.05, cfg), "grounded jump allowed")
+	check(MovementMathScript.can_jump(1, false, 0.5, 0.05, cfg), "air double jump allowed")
+	check(not MovementMathScript.can_jump(2, false, 0.5, 0.05, cfg), "third jump denied (fail-closed)")
+	check(not MovementMathScript.can_jump(0, true, 0.0, -1.0, cfg), "no buffer, no jump")
+	check(MovementMathScript.can_mantle(0.9, cfg) and not MovementMathScript.can_mantle(1.5, cfg) and not MovementMathScript.can_mantle(0.1, cfg), "mantle rise window")
+	var av: Vector3 = MovementMathScript.approach_horizontal(Vector3.ZERO, Vector3.FORWARD, cfg.move_speed, cfg.acceleration, 0.5)
+	check(approx(av.z, -6.0), "approach reaches target speed")
+	check(approx(CameraMathScript.clamp_pitch(2.0, cfg), cfg.camera_pitch_max), "pitch clamped")
+	check(approx(CameraMathScript.yaw_toward_point(Vector3.ZERO, Vector3(0, 0, -5)), 0.0), "lock-on yaw forward")
+	check(approx(CameraMathScript.step_yaw(0.0, 1.0, 0.1), 0.1), "lock-on yaw steps at turn rate")
 
 	_finish()
 

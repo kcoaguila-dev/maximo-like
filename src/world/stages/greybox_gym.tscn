@@ -1,4 +1,6 @@
-[gd_scene load_steps=2 format=3 uid="uid://grimwarden_gym"]
+[gd_scene load_steps=3 format=3 uid="uid://grimwarden_gym"]
+
+[ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 
 [sub_resource type="StandardMaterial3D" id="mat"]
 albedo_color = Color(0.35, 0.35, 0.4, 1)
@@ -9,19 +11,30 @@ albedo_color = Color(0.35, 0.35, 0.4, 1)
 transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 8, 0)
 
 [node name="FloorA" type="CSGBox3D" parent="."]
+use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, -0.5, 0)
 size = Vector3(10, 1, 12)
 material = SubResource("mat")
 
 [node name="PlatformB" type="CSGBox3D" parent="."]
+use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, -0.5, 0)
 size = Vector3(5, 1, 12)
 material = SubResource("mat")
 
 [node name="PlatformC" type="CSGBox3D" parent="."]
+use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0.4, 0)
 size = Vector3(5, 1, 12)
 material = SubResource("mat")
 
 [node name="PlayerSpawn" type="Marker3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.1, 0)
+
+[node name="Player" parent="." instance=ExtResource("p")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.2, 0)
+
+[node name="LockOnDummy" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.5, -3)
+size = Vector3(1, 3, 1)

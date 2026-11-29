@@ -30,5 +30,16 @@ extends Resource
 @export var grim_per_bounce: float = 12.0
 @export var grim_duration: float = 10.0
 
+@export var air_control: float = 0.6
+@export var mantle_min_rise: float = 0.25
+@export var mantle_max_rise: float = 1.1
+@export var plunge_fall_speed: float = 18.0
+
+@export var camera_distance: float = 6.5
+@export var camera_pitch_min: float = -0.45
+@export var camera_pitch_max: float = 0.9
+@export var camera_sensitivity: float = 0.0035
+@export var lockon_turn_rate: float = 6.0
+
 @export var validator_safety_factor: float = 0.80
 @export var death_gold_drop_fraction: float = 0.5
