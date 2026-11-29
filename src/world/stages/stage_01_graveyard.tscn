@@ -1,4 +1,4 @@
-[gd_scene load_steps=50 format=3 uid="uid://grim_stage01"]
+[gd_scene load_steps=55 format=3 uid="uid://grim_stage01"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 [ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
@@ -18,6 +18,11 @@
 [ext_resource type="Script" path="res://src/audio/audio_manager.gd" id="am"]
 [ext_resource type="Script" path="res://src/vfx/combat_vfx.gd" id="cv"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/gold_grave.tscn" id="gg"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/bell_switch.tscn" id="bs"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/sealed_gate.tscn" id="sg"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/buried_chest.tscn" id="bc"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/moving_platform.tscn" id="mp"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/exit_portal.tscn" id="ep"]
 
 [sub_resource type="StandardMaterial3D" id="mat_floor"]
 albedo_color = Color(0.22, 0.24, 0.2, 1)
@@ -432,12 +437,6 @@ material = SubResource("mat_wall")
 [node name="Acid2" parent="." instance=ExtResource("ac")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 2.8, -45)
 
-[node name="Ledge1" parent="." instance=ExtResource("cl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 4.3, -50)
-
-[node name="Ledge4" parent="." instance=ExtResource("cl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 4.3, -40)
-
 [node name="Skeleton5" parent="." instance=ExtResource("s")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 4.5, -52)
 
@@ -577,14 +576,84 @@ script = ExtResource("am")
 [node name="CombatVfx" type="Node3D" parent="."]
 script = ExtResource("cv")
 
+[node name="BellPillar" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 3.1, -31)
+size = Vector3(1.2, 3.2, 1.2)
+material = SubResource("mat_floor")
+
+[node name="Bell1" parent="." instance=ExtResource("bs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, 4.1, -31)
+
+[node name="BellStone" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 3.45, -40.5)
+size = Vector3(1.6, 0.9, 1.6)
+material = SubResource("mat_floor")
+
+[node name="Bell2" parent="." instance=ExtResource("bs")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.0, 4.15, -40.5)
+requires_plunge = true
+
+[node name="SealedGate" parent="." instance=ExtResource("sg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.6, 4.5, -50)
+
+[node name="Chest1" parent="." instance=ExtResource("bc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -5.5)
+
+[node name="Chest2" parent="." instance=ExtResource("bc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.3, 1.0, -18.7)
+
+[node name="Chest3" parent="." instance=ExtResource("bc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.5, -29.5)
+
+[node name="Chest4" parent="." instance=ExtResource("bc")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.6, 4.5, -32.3)
+
+[node name="MovingPlatform1" parent="." instance=ExtResource("mp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 4.3, -50)
+travel_offset = Vector3(1.1, 0, 0)
+
+[node name="MovingPlatform2" parent="." instance=ExtResource("mp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 4.3, -40)
+travel_offset = Vector3(1.1, 0, 0)
+speed = 0.9
+
+[node name="ExitPortal" parent="." instance=ExtResource("ep")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 6.0, -44)
+
 [node name="ClearUI" type="CanvasLayer" parent="."]
 
-[node name="Label" type="Label" parent="ClearUI"]
+[node name="Panel" type="PanelContainer" parent="ClearUI"]
 visible = false
-offset_left = 440.0
-offset_top = 300.0
-offset_right = 840.0
-offset_bottom = 360.0
+offset_left = 370.0
+offset_top = 200.0
+offset_right = 910.0
+offset_bottom = 510.0
+
+[node name="VBox" type="VBoxContainer" parent="ClearUI/Panel"]
+theme_override_constants/separation = 8
+
+[node name="Title" type="Label" parent="ClearUI/Panel/VBox"]
 label_settings = SubResource("ls")
-text = "STAGE CLEAR"
+text = "STAGE 1 CLEAR — RANK C"
 horizontal_alignment = 1
+
+[node name="Time" type="Label" parent="ClearUI/Panel/VBox"]
+text = "TIME: 00:00"
+horizontal_alignment = 1
+
+[node name="Enemies" type="Label" parent="ClearUI/Panel/VBox"]
+text = "ENEMIES: 0/12"
+horizontal_alignment = 1
+
+[node name="Secrets" type="Label" parent="ClearUI/Panel/VBox"]
+text = "SECRETS: 0/4"
+horizontal_alignment = 1
+
+[node name="Gold" type="Label" parent="ClearUI/Panel/VBox"]
+text = "GOLD BANKED: 0"
+horizontal_alignment = 1
+
+[node name="PlayAgain" type="Button" parent="ClearUI/Panel/VBox"]
+text = "Play Again"

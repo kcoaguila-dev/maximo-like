@@ -1,0 +1,43 @@
+class_name BellSwitch
+extends StaticBody3D
+signal rung(switch_node)
+## A strikeable bell that rings exactly once. Plunge-gated bells
+## (requires_plunge) ignore sword and thrown-shield hits — only a
+## downward plunge rings them. Groups: "breakable" (PlayerCombat and
+## ShieldBoomerang hit queries) and "switch" (SealedGate linking).
+## On ring: turns glowing gold and plays the bell chime cue.
+
+@export var requires_plunge: bool = false
+
+var has_rung: bool = false
+
+@onready var bell_mesh: MeshInstance3D = $Bell
+
+func _ready() -> void:
+	add_to_group("breakable")
+	add_to_group("switch")
+
+func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
+	if has_rung or damage <= 0:
+		return false
+	if requires_plunge and not bool(opts.get("plunge", false)):
+		return false
+	has_rung = true
+	_glow_gold()
+	_chime()
+	rung.emit(self)
+	return true
+
+func _glow_gold() -> void:
+	if bell_mesh and bell_mesh.material_override:
+		var m: StandardMaterial3D = bell_mesh.material_override.duplicate()
+		m.albedo_color = Color(0.95, 0.78, 0.3)
+		m.emission_enabled = true
+		m.emission = Color(1.0, 0.8, 0.3)
+		m.emission_energy_multiplier = 1.4
+		bell_mesh.material_override = m
+
+func _chime() -> void:
+	var am = get_tree().get_first_node_in_group("audio_manager")
+	if am and am.has_method("play"):
+		am.play("bell_chime")

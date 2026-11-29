@@ -8,6 +8,7 @@ const JumpMetricsScript := preload("res://src/core/jump_metrics.gd")
 const StageValidatorScript := preload("res://src/core/stage_validator.gd")
 const MovementMathScript := preload("res://src/core/movement_math.gd")
 const CameraMathScript := preload("res://src/core/camera_math.gd")
+const StageScoreScript := preload("res://src/core/stage_score.gd")
 
 var failures: int = 0
 var total: int = 0
@@ -119,6 +120,16 @@ func _initialize() -> void:
 	check(int(r4["upgrades"]) == 0 and int(r4["spirits"]) == 60, "apply_spirits: gold banks without consuming")
 	var r5: Dictionary = CombatMathScript.apply_spirits(0, 100, ArmorStateScript.Tier.DEAD, cfg)
 	check(int(r5["upgrades"]) == 0 and int(r5["spirits"]) == 100, "apply_spirits: dead never upgrades")
+
+	# --- StageScore: mastery rank tiers ---
+	check(StageScoreScript.compute_rank(12, 12, 4, 4, 0) == "S", "rank S: all secrets, 100% kills, no deaths")
+	check(StageScoreScript.compute_rank(11, 12, 4, 4, 0) == "S", "rank S: 90%+ kills still S")
+	check(StageScoreScript.compute_rank(12, 12, 4, 4, 1) == "A", "rank: one death drops S to A")
+	check(StageScoreScript.compute_rank(9, 12, 3, 4, 1) == "A", "rank A: 75% secrets + 75% kills + <=1 death")
+	check(StageScoreScript.compute_rank(9, 12, 3, 4, 2) == "B", "rank: two deaths drops A to B")
+	check(StageScoreScript.compute_rank(6, 12, 0, 4, 3) == "B", "rank B: 50% kills")
+	check(StageScoreScript.compute_rank(5, 12, 4, 4, 0) == "C", "rank C: cleared under 50% kills")
+	check(StageScoreScript.compute_rank(0, 0, 0, 0, 0) == "C", "rank: empty stage is C (no div by zero)")
 
 	_finish()
 

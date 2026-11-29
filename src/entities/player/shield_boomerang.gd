@@ -58,4 +58,4 @@ func _check_hits() -> void:
 			continue
 		if global_position.distance_to(b.global_position + Vector3(0, 0.7, 0)) < 1.0:
 			_hit.append(b)
-			b.take_hit(cfg.throw_damage, global_position)
+			b.take_hit(cfg.throw_damage, global_position, {"heavy": true, "plunge": false})

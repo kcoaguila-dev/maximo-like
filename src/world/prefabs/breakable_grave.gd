@@ -39,7 +39,7 @@ func _apply_relic_tint() -> void:
 		m2.albedo_color = Color(0.66, 0.6, 0.48)
 		slab.material_override = m2
 
-func take_hit(damage: int, attacker_pos: Vector3) -> bool:
+func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if broken or damage <= 0:
 		return false
 	hp -= damage

@@ -47,7 +47,7 @@ static func perform_swing_hit(p) -> void:
 		if in_arc(p, b.global_position, range_m, 0.2):
 			hit_any = true
 			p.hit_landed.emit(b.global_position, heavy, false)
-			b.take_hit(damage, p.global_position)
+			b.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false})
 	if hit_any:
 		p.hitstop_left = p.cfg.hitstop_seconds
 
@@ -71,7 +71,7 @@ static func plunge_strike(p) -> bool:
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		var d2: Vector3 = b.global_position - p.global_position
 		if Vector2(d2.x, d2.z).length() < 1.15 and d2.y < 0.2 and d2.y > -2.4:
-			b.take_hit(p.cfg.plunge_damage, p.global_position)
+			b.take_hit(p.cfg.plunge_damage, p.global_position, {"heavy": true, "plunge": true})
 			p.velocity.y = p.cfg.plunge_bounce_velocity
 			PlayerGold.gold_shockwave(p, b)
 			return true

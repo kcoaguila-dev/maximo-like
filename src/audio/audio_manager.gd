@@ -13,6 +13,7 @@ var last_cue: String = ""
 var _last_tier: int = -1
 
 func _ready() -> void:
+	add_to_group("audio_manager")
 	cfg = load("res://config/tuning.tres")
 	for i in 8:
 		var pl := AudioStreamPlayer.new()

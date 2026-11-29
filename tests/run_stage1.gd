@@ -30,7 +30,7 @@ func _run() -> void:
 	for n in ["Skeleton1", "Skeleton2", "Spitter1", "Skeleton3", "Boneguard1", "Skeleton4", "Boneguard2",
 			"Skeleton5", "Boneguard3", "Skeleton6", "Spitter2", "Warden",
 			"Shrine1", "Shrine2", "Shrine3", "Grave4", "Grave6", "Pendulum", "Pendulum2",
-			"Acid1", "Acid2", "Ledge1", "Ledge2", "Moon"]:
+			"Acid1", "Acid2", "Ledge2", "Moon", "Bell1", "Bell2", "SealedGate", "Chest1", "Chest2", "Chest3", "Chest4", "MovingPlatform1", "MovingPlatform2", "ExitPortal"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
 	check(layout.zone_enemy_counts() == [2, 1, 4, 4, 1], "zone enemy counts 2/1/4/4/1")
 	for i in 40:
@@ -67,8 +67,8 @@ func _run() -> void:
 			break
 	check(saw_ball, "zone 2 grave spitter lobs projectile at player")
 
-	# Crumbling ledge (zone 4 trench) drops after being stood on, then reforms.
-	var ledge = stage.get_node("Ledge1")
+	# Crumbling ledge (zone 2 causeway) drops after being stood on, then reforms.
+	var ledge = stage.get_node("Ledge2")
 	p.global_position = ledge.global_position + Vector3(0, 0.5, 0)
 	p.velocity = Vector3.ZERO
 	var dropped: bool = false
@@ -103,6 +103,49 @@ func _run() -> void:
 	grave4.take_hit(999, p.global_position)
 	check(p.armor.tier == 3, "relic grave upgrades silver -> gold")
 
+	# Moving platform (zone 4 trench ferry) oscillates on its sine.
+	var mp1 = stage.get_node("MovingPlatform1")
+	var mp_x0: float = mp1.global_position.x
+	for i in 40:
+		await physics_frame
+	check(absf(mp1.global_position.x - mp_x0) > 0.2, "moving platform travels over physics ticks")
+
+	# Sealed gate + bells: plunge bell ignores melee; boomerang snipes bell 1.
+	var gate = stage.get_node("SealedGate")
+	var bell1 = stage.get_node("Bell1")
+	var bell2 = stage.get_node("Bell2")
+	check(not gate.unlocked, "sealed gate starts locked")
+	check(bell2.take_hit(10, p.global_position, {"plunge": false}) == false and not bell2.has_rung, "plunge bell ignores melee hits")
+	p.global_position = Vector3(13, 3.05, -40.8)
+	p.velocity = Vector3.ZERO
+	p.throw_charges = 2.0
+	var bd: Vector3 = bell1.global_position - p.global_position
+	p.get_node("BodyPivot").rotation.y = atan2(-bd.x, -bd.z)
+	p.try_throw_shield()
+	var sniped: bool = false
+	for i in 90:
+		await physics_frame
+		if bell1.has_rung:
+			sniped = true
+			break
+	check(sniped, "shield boomerang snipes bell 1 from terrace 2")
+	check(not gate.unlocked, "gate stays sealed after 1 of 2 bells")
+	check(bell2.take_hit(20, p.global_position, {"plunge": true}) and bell2.has_rung, "plunge rings bell 2")
+	check(gate.unlocked and gate.get_node("Collision").disabled, "gate unlocks + drops collision after both bells")
+	for i in 200:
+		await physics_frame
+	check(gate.is_open() and gate.global_position.y > gate.start_y + 3.9, "gate slides up 4 m once unlocked")
+
+	# Buried chest 1: plunge-only, pays gold + spirits, counts as a secret.
+	var chest1 = stage.get_node("Chest1")
+	var gold0: int = p.unbanked_gold
+	var spirits0: int = p.spirits
+	check(chest1.take_hit(10, p.global_position, {"plunge": false}) == false and not chest1.opened, "buried chest ignores melee hits")
+	check(chest1.take_hit(20, p.global_position, {"plunge": true}) and chest1.opened, "buried chest opens on plunge")
+	check(p.unbanked_gold == gold0 + 30, "buried chest awards +30 gold")
+	check(p.spirits == spirits0 + 12, "buried chest awards +12 spirits")
+	check(stage.secrets_found == 1 and stage.total_secrets == 4, "secret_found counted (1 of 4 chests)")
+
 	# Warden at the summit: slam shockwave + exposed recovery + clear.
 	var warden = stage.get_node("Warden")
 	warden.windup = 0.2
@@ -129,6 +172,21 @@ func _run() -> void:
 	warden.take_hit(999, warden.global_position + Vector3(1, 0, 0))
 	await physics_frame
 	check(stage.cleared, "warden death clears the stage")
+	var portal = stage.get_node("ExitPortal")
+	check(portal.active, "warden death activates the exit portal (gatekeeper)")
+	check(not stage.scorecard_shown, "scorecard waits for portal entry")
+	p.global_position = portal.global_position + Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	for i in 40:
+		await physics_frame
+		if stage.scorecard_shown:
+			break
+	check(stage.scorecard_shown and stage.scorecard.visible, "portal entry shows the mastery scorecard")
+	check(stage.title_label.text.contains("RANK"), "scorecard title carries the rank")
+	check(stage.enemies_label.text.begins_with("ENEMIES:"), "scorecard lists enemies")
+	check(stage.secrets_label.text == "SECRETS: 1/4", "scorecard lists secrets found")
+	check(stage.gold_label.text.begins_with("GOLD BANKED:"), "scorecard lists gold")
+	check(stage.time_label.text.begins_with("TIME:"), "scorecard lists time")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")
