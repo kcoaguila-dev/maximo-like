@@ -76,6 +76,7 @@ show_percentage = false
 text = "GOLD 0"
 
 [node name="Label" type="Label" parent="."]
+visible = false
 offset_left = 12.0
 offset_top = 178.0
 offset_right = 900.0

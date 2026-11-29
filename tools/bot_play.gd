@@ -3,7 +3,8 @@ extends SceneTree
 ## (set_move / do_jump_press / do_attack_press / do_plunge_press /
 ## try_throw_shield) — the same calls PlayerInput makes from real input.
 ## Player-like tactics: kill spitters first, plunge shielded boneguards,
-## jump boss shockwave rings, stay near the path center (z=0).
+## jump boss shockwave rings. Between fights it follows the PATH waypoint
+## list through the 5-zone S-curve (the stage is no longer a straight line).
 ## Logs progress honestly: kills, deaths, max x, shrines banked, boss/clear.
 
 var frame: int = 0
@@ -15,6 +16,20 @@ var last_enemy_count: int = 0
 var last_tgt_d: float = 999.0
 var stuck_frames: int = 0
 var side_timer: int = 0
+var wp_idx: int = 0
+var wp_stuck: int = 0
+var last_wp_d: float = 999.0
+
+## Waypoints through the S-curve: courtyard -> acid causeway -> terraces
+## -> bridge -> belfry gauntlet (trench crossing) -> summit stairs.
+const PATH: Array = [
+	Vector3(-12, 0, 3.5), Vector3(-6, 0, 0), Vector3(4, 0, -2), Vector3(7, 0, -6),
+	Vector3(8, 0, -10), Vector3(8, 0, -14), Vector3(8, 0, -19), Vector3(8, 0, -23), Vector3(8, 0, -27),
+	Vector3(8, 0, -33), Vector3(8, 0, -37), Vector3(8, 0, -42), Vector3(8, 0, -45), Vector3(5, 0, -49), Vector3(8, 0, -50),
+	Vector3(15, 0, -50), Vector3(21, 0, -50),
+	Vector3(26, 0, -47), Vector3(29, 0, -45), Vector3(32, 0, -45), Vector3(36, 0, -44),
+	Vector3(40, 0, -44), Vector3(43, 0, -44), Vector3(46, 0, -38), Vector3(48, 0, -44), Vector3(52, 0, -44),
+]
 
 ## set_move is camera-relative: convert a world-space direction into the
 ## input vector that produces it under the rig's current yaw.
@@ -44,14 +59,26 @@ func _run() -> void:
 	p.input_locked_for_test = true
 	var rig = p.get_node("CameraRig")
 	rig.yaw = -PI / 2.0
-	p.died.connect(func() -> void: deaths += 1)
+	p.died.connect(func() -> void:
+		deaths += 1
+		# Respawn rewinds progress: re-acquire the path at the waypoint
+		# nearest the checkpoint, or the bot beelines across the acid.
+		var best_i: int = 0
+		var best_d: float = 1e9
+		for i in PATH.size():
+			var d: float = p.checkpoint_position.distance_to(PATH[i])
+			if d < best_d:
+				best_d = d
+				best_i = i
+		wp_idx = best_i
+		wp_stuck = 0)
 	var warden = stage.get_node("Warden")
 	var cleared: bool = false
 	warden.boss_died.connect(func() -> void: cleared = true)
 	last_enemy_count = get_nodes_in_group("enemies").size()
 	for i in 30:
 		await physics_frame
-	while frame < 12600 and not cleared and deaths < 8:
+	while frame < 21600 and not cleared and deaths < 10:
 		frame += 1
 		await physics_frame
 		var enemies: Array = get_nodes_in_group("enemies")
@@ -59,12 +86,19 @@ func _run() -> void:
 			kills += last_enemy_count - enemies.size()
 		last_enemy_count = enemies.size()
 		max_x = maxf(max_x, p.global_position.x)
-		# Target: a spitter within 15 m, else the nearest enemy within 11 m.
-		var tgt = _nearest(enemies, p, true)
-		if tgt[0] == null or tgt[1] > 15.0:
-			tgt = _nearest(enemies, p, false)
-			if tgt[1] > 11.0:
-				tgt = [null, 999.0]
+		# Target: the nearest NON-spitter enemy within 6.5 m. Spitters sit on
+		# pillars off the path — walking at them means walking into acid, so
+		# they are only sniped opportunistically (below), never chased.
+		var tgt = _nearest(enemies, p, false)
+		if tgt[0] != null and (tgt[0] is GraveSpitter or tgt[1] > 6.5):
+			tgt = [null, 999.0]
+		# Opportunistic shield snipe: any enemy (spitters included) in range.
+		if p.throw_charges >= 1.0:
+			var snipe = _nearest(enemies, p, false)
+			if snipe[0] != null and snipe[1] < 10.0:
+				var se: Vector3 = snipe[0].global_position - p.global_position
+				p.get_node("BodyPivot").rotation.y = atan2(-se.x, -se.z)
+				p.try_throw_shield()
 		if tgt[0] != null:
 			var e = tgt[0]
 			var d: float = tgt[1]
@@ -95,10 +129,29 @@ func _run() -> void:
 			elif frame % 24 == 0 and d < 2.6:
 				p.do_attack_press()
 		else:
-			# Run east, recentering on the path (z -> 0).
+			# Follow the S-curve waypoints; jump when a terrace step stalls us.
 			last_tgt_d = 999.0
 			stuck_frames = 0
-			p.set_move(to_input(rig, Vector3(1, 0, clampf(-p.global_position.z * 0.3, -0.6, 0.6)), 1.0))
+			if wp_idx < PATH.size():
+				var wp: Vector3 = PATH[wp_idx]
+				var to_wp: Vector3 = wp - p.global_position
+				var d_wp: float = Vector2(to_wp.x, to_wp.z).length()
+				if d_wp < 1.8:
+					wp_idx += 1
+					wp_stuck = 0
+					last_wp_d = 999.0
+				else:
+					p.set_move(to_input(rig, to_wp, 1.0))
+					if d_wp < last_wp_d - 0.02:
+						wp_stuck = 0
+					else:
+						wp_stuck += 1
+					last_wp_d = d_wp
+					if wp_stuck > 40 and p.is_on_floor():
+						p.do_jump_press()
+						wp_stuck = 0
+			else:
+				p.set_move(Vector2.ZERO)
 		# Boss shockwave rings: jump as the band reaches the player.
 		for child in stage.get_children():
 			var mr = child.get("max_radius")
@@ -108,15 +161,15 @@ func _run() -> void:
 					p.do_jump_press()
 		# Gap handling: airborne and falling -> jump (then double jump).
 		if not p.is_on_floor() and p.velocity.y < 0.5:
-			if air_jumps == 0 and p.velocity.y < -1.0:
+			if air_jumps == 0 and p.velocity.y < -0.15:
 				p.do_jump_press()
 				air_jumps = 1
-			elif air_jumps == 1 and p.velocity.y < -3.5:
+			elif air_jumps == 1 and p.velocity.y < -2.2:
 				p.do_jump_press()
 				air_jumps = 2
 		if p.is_on_floor():
 			air_jumps = 0
 		if frame % 1200 == 0:
-			print("t=", frame / 60, "s x=", snappedf(p.global_position.x, 0.1), " tier=", p.armor.tier, " kills=", kills, " deaths=", deaths, " banked=", p.banked_gold, " warden_hp=", warden.hp if is_instance_valid(warden) else -1)
-	print("BOT RESULT cleared=", cleared, " frames=", frame, " max_x=", snappedf(max_x, 1), " kills=", kills, " deaths=", deaths, " tier=", p.armor.tier, " banked=", p.banked_gold, " spirits=", p.spirits, " warden_hp=", warden.hp if is_instance_valid(warden) else -1)
+			print("t=", frame / 60, "s wp=", wp_idx, "/", PATH.size(), " pos=", snappedf(p.global_position.x, 0.1), ",", snappedf(p.global_position.z, 0.1), " tier=", p.armor.tier, " kills=", kills, " deaths=", deaths, " banked=", p.banked_gold, " warden_hp=", warden.hp if is_instance_valid(warden) else -1)
+	print("BOT RESULT cleared=", cleared, " frames=", frame, " wp=", wp_idx, "/", PATH.size(), " kills=", kills, " deaths=", deaths, " tier=", p.armor.tier, " banked=", p.banked_gold, " spirits=", p.spirits, " warden_hp=", warden.hp if is_instance_valid(warden) else -1)
 	quit(0)

@@ -1,5 +1,6 @@
 extends SceneTree
-## Phase 4 integration: Stage 1 Boneyard Causeway systems.
+## Stage 1 (5-zone S-curve) integration: layout, roster, shrines, relics,
+## hazards, and the Warden clear condition.
 ## godot --headless --path . --script res://tests/run_stage1.gd
 
 var failures: int = 0
@@ -20,20 +21,29 @@ func _run() -> void:
 	var cfg: TuningConfig = load("res://config/tuning.tres")
 	var layout = load("res://src/world/stages/stage_01_layout.gd")
 	var validator = load("res://src/core/stage_validator.gd")
-	check(validator.validate_level(layout.validator_checks(), cfg).is_empty(), "stage 1 layout passes jump validator")
+	check(validator.validate_level(layout.validator_checks(), cfg).is_empty(), "stage 1 layout passes jump validator (all 5 zones)")
 
 	var stage: Node = load("res://src/world/stages/stage_01_graveyard.tscn").instantiate()
 	root.add_child(stage)
 	var p = stage.get_node("Player")
 	p.input_locked_for_test = true
-	for n in ["Skeleton1", "Skeleton2", "Boneguard2", "Spitter2", "Skeleton3", "Boneguard3", "Spitter3", "Warden", "Shrine1", "Shrine2", "Grave1", "Pendulum", "Acid1", "Ledge1", "Ledge2", "Ledge3"]:
+	for n in ["Skeleton1", "Skeleton2", "Spitter1", "Skeleton3", "Boneguard1", "Skeleton4", "Boneguard2",
+			"Skeleton5", "Boneguard3", "Skeleton6", "Spitter2", "Warden",
+			"Shrine1", "Shrine2", "Shrine3", "Grave4", "Grave6", "Pendulum", "Pendulum2",
+			"Acid1", "Acid2", "Ledge1", "Ledge2", "Moon"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
-	check(layout.arena_enemy_counts() == [2, 2, 3], "arena enemy counts 2/2/3")
+	check(layout.zone_enemy_counts() == [2, 1, 4, 4, 1], "zone enemy counts 2/1/4/4/1")
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
+	check(get_nodes_in_group("enemies").size() == 12, "expanded roster: 12 enemies (6 skeletons, 3 boneguards, 2 spitters, warden)")
+	var relics: int = 0
+	for b in get_nodes_in_group("breakable"):
+		if b.get("grants_armor_upgrade"):
+			relics += 1
+	check(relics == 2, "exactly 2 relic graves (zone 2 island + zone 4 alcove)")
 
-	# Shrine: checkpoint + shield repair + gold banking, all free.
+	# Shrine 1: checkpoint + shield repair + gold banking + armor restore.
 	p.shield_broken = true
 	p.shield_durability = 0.0
 	p.unbanked_gold = 50
@@ -46,19 +56,18 @@ func _run() -> void:
 	p.armor.tier = 1  # BOXERS: shrine recovery restores the Silver baseline
 	stage.get_node("Shrine1")._on_body(p)
 	check(p.armor.tier == 2, "shrine restores armor to Silver")
-	check(stage.get_node_or_null("ShrineMid1") != null and stage.get_node_or_null("ShrineMid2") != null, "mid-stage checkpoint shrines exist (run-back fix)")
 
-	# Spitter lobs a projectile at a nearby player.
-	p.global_position = stage.get_node("Spitter2").global_position + Vector3(-6, 0.2, 0)
+	# Zone 2 spitter snipes across the acid from its pillar.
+	p.global_position = stage.get_node("Spitter1").global_position + Vector3(5, 0.5, 0)
 	var saw_ball: bool = false
 	for i in 220:
 		await physics_frame
 		if get_nodes_in_group("projectiles").size() > 0:
 			saw_ball = true
 			break
-	check(saw_ball, "grave spitter lobs projectile at player")
+	check(saw_ball, "zone 2 grave spitter lobs projectile at player")
 
-	# Crumbling ledge drops after being stood on, then reforms.
+	# Crumbling ledge (zone 4 trench) drops after being stood on, then reforms.
 	var ledge = stage.get_node("Ledge1")
 	p.global_position = ledge.global_position + Vector3(0, 0.5, 0)
 	p.velocity = Vector3.ZERO
@@ -80,21 +89,21 @@ func _run() -> void:
 	# Acid: costs a tier and returns the player to the checkpoint.
 	p.hurt_left = 0.0
 	var tier_before: int = p.armor.tier
-	p.global_position = Vector3(12, -1.4, 0)
+	p.global_position = Vector3(8, -1.0, -14)
 	p.velocity = Vector3.ZERO
 	for i in 15:
 		await physics_frame
 	check(p.armor.tier == tier_before - 1 or p.global_position.distance_to(p.checkpoint_position) < 2.0, "acid damages and resets to checkpoint")
 
-	# Relic grave: shattering it upgrades Silver -> Gold.
-	var grave1 = stage.get_node("Grave1")
-	check(grave1.grants_armor_upgrade and not stage.get_node("Grave3").grants_armor_upgrade, "relic graves marked in stage (Grave1 yes, Grave3 no)")
+	# Relic grave #1 (zone 2 island): shattering it upgrades Silver -> Gold.
+	var grave4 = stage.get_node("Grave4")
+	check(grave4.grants_armor_upgrade and not stage.get_node("Grave3").grants_armor_upgrade, "relic graves marked (island yes, courtyard no)")
 	p.armor.tier = 2  # SILVER
 	p.spirits = 0
-	grave1.take_hit(999, p.global_position)
+	grave4.take_hit(999, p.global_position)
 	check(p.armor.tier == 3, "relic grave upgrades silver -> gold")
 
-	# Warden: slam spawns a shockwave and opens a double-damage recovery.
+	# Warden at the summit: slam shockwave + exposed recovery + clear.
 	var warden = stage.get_node("Warden")
 	warden.windup = 0.2
 	warden.take_hit(5, warden.global_position + Vector3(1, 0, 0))
@@ -107,9 +116,6 @@ func _run() -> void:
 			ring_found = true
 	check(ring_found, "warden slam spawns shockwave ring")
 	check(warden.stagger >= 1.9, "warden enters exposed recovery after slam")
-	# Regression (stagger overwrite): a full 3-hit combo inside the 2s
-	# recovery window must deal 2x on EVERY hit, and stagger must stay
-	# above the 0.3 double-damage threshold across hits 1 and 2.
 	var whp: int = warden.hp
 	var stag_ok: bool = true
 	for hit in 3:

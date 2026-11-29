@@ -1,21 +1,33 @@
 class_name Stage01Layout
 extends RefCounted
-## Pure layout data for Stage 1: the validator checks below describe the
-## built stage's actual gaps/steps (see stage_01_graveyard.tscn). If the
-## scene changes, this data must change with it — the stage test asserts
-## both the validator pass and that key nodes exist at these positions.
+## Pure layout data for Stage 1 (5-zone S-curve): the validator checks
+## below describe the built stage's actual gaps/steps (see
+## stage_01_graveyard.tscn). If the scene changes, this data must change
+## with it — the stage test asserts both the validator pass and the
+## zone roster. Jump reach/height come from tuning via StageValidator.
 
 static func validator_checks() -> Array:
 	return [
-		{"kind": "gap", "size": 1.0, "name": "gauntlet1 entry gap"},
-		{"kind": "gap", "size": 1.5, "name": "gauntlet1 gap A"},
-		{"kind": "gap", "size": 1.5, "name": "gauntlet1 gap B"},
-		{"kind": "gap", "size": 2.0, "name": "gauntlet1 exit gap"},
-		{"kind": "gap", "size": 1.5, "name": "gauntlet2 entry gap"},
-		{"kind": "gap", "size": 2.5, "name": "gauntlet2 gap A"},
-		{"kind": "gap", "size": 2.0, "name": "gauntlet2 exit gap"},
-		{"kind": "step", "size": 0.0 + 0.4, "name": "ledge top step"},
+		{"kind": "step", "size": 0.9, "name": "zone1 side ledge step"},
+		{"kind": "gap", "size": 2.7, "name": "zone2 entry gap (courtyard to stone A)"},
+		{"kind": "step", "size": 0.3, "name": "zone2 stone A rise"},
+		{"kind": "gap", "size": 1.7, "name": "zone2 gap A to crumbling ledge"},
+		{"kind": "gap", "size": 1.7, "name": "zone2 gap ledge to stone B"},
+		{"kind": "gap", "size": 1.7, "name": "zone2 gap stone B to crumbling ledge 2"},
+		{"kind": "gap", "size": 2.5, "name": "zone2 exit gap to terrace 1"},
+		{"kind": "gap", "size": 2.7, "name": "zone2 side island gap"},
+		{"kind": "step", "size": 0.75, "name": "zone3 terrace step A"},
+		{"kind": "step", "size": 0.75, "name": "zone3 terrace step B"},
+		{"kind": "step", "size": 0.75, "name": "zone3 terrace step C"},
+		{"kind": "step", "size": 0.75, "name": "zone3 terrace step D"},
+		{"kind": "gap", "size": 1.0, "name": "zone4 trench west gap"},
+		{"kind": "gap", "size": 1.0, "name": "zone4 trench east gap"},
+		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 1"},
+		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 2"},
+		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 3"},
 	]
 
-static func arena_enemy_counts() -> Array:
-	return [2, 2, 3]  # arena 1: 2 skeletons; arena 2: boneguard+spitter; arena 3: skeleton+boneguard+spitter
+static func zone_enemy_counts() -> Array:
+	# Z1: 2 skeletons; Z2: 1 spitter; Z3: 2 boneguards + 2 skeletons;
+	# Z4: boneguard + 2 skeletons + spitter; Z5: the Warden.
+	return [2, 1, 4, 4, 1]
