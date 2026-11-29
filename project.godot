@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Grimwarden"
 config/description="Stylized PS2-retro 3D action-platformer inspired by Maximo: Ghosts to Glory / Army of Zin."
-run/main_scene="res://src/world/stages/greybox_gym.tscn"
+run/main_scene="res://src/world/stages/stage_01_graveyard.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
 
 [display]
