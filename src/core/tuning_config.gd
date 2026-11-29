@@ -36,8 +36,8 @@ extends Resource
 @export var plunge_fall_speed: float = 18.0
 
 @export var camera_distance: float = 6.5
-@export var camera_pitch_min: float = -0.45
-@export var camera_pitch_max: float = 0.9
+@export var camera_pitch_min: float = -0.95
+@export var camera_pitch_max: float = 0.5
 @export var camera_sensitivity: float = 0.0035
 @export var lockon_turn_rate: float = 6.0
 

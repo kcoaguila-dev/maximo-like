@@ -5,7 +5,7 @@ extends Node3D
 
 var cfg: TuningConfig
 var yaw: float = 0.0
-var pitch: float = 0.35
+var pitch: float = -0.30
 var lock_target: Node3D = null
 
 @onready var spring: SpringArm3D = $SpringArm3D

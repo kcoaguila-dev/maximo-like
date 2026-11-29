@@ -1,4 +1,4 @@
-[gd_scene load_steps=9 format=3 uid="uid://grimwarden_gym"]
+[gd_scene load_steps=10 format=3 uid="uid://grimwarden_gym"]
 
 [ext_resource type="PackedScene" path="res://src/world/prefabs/gravestone.tscn" id="gs"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/dead_tree.tscn" id="dt"]
@@ -14,7 +14,17 @@
 [sub_resource type="StandardMaterial3D" id="mat"]
 albedo_color = Color(0.35, 0.35, 0.4, 1)
 
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.04, 0.05, 0.08, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.45, 0.5, 0.62, 1)
+ambient_light_energy = 0.7
+
 [node name="GreyboxGym" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 0, 8, 0)
