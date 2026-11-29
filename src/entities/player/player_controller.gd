@@ -255,6 +255,13 @@ func bank_gold() -> void:
 	unbanked_gold = 0
 	gold_changed.emit(unbanked_gold)
 
+## Shrine recovery: restore armor up to the Silver baseline (never
+## demotes Gold). Chip damage is no longer permanent until death.
+func restore_armor() -> void:
+	if armor.tier < ArmorState.Tier.SILVER:
+		armor.tier = ArmorState.Tier.SILVER
+		armor_changed.emit(armor.tier, armor.hp(cfg))
+
 func repair_shield() -> void:
 	shield_broken = false
 	shield_durability = cfg.shield_max_durability

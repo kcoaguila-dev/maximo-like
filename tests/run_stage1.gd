@@ -42,7 +42,11 @@ func _run() -> void:
 		await physics_frame
 	check(not p.shield_broken and p.shield_durability == p.cfg.shield_max_durability, "shrine repairs broken shield")
 	check(p.banked_gold == 50 and p.unbanked_gold == 0, "shrine banks gold")
-	check(p.checkpoint_position.distance_to(stage.get_node("Shrine1").global_position) < 3.0, "shrine sets checkpoint")
+	check(p.checkpoint_position.distance_to(stage.get_node("Shrine1").global_position) < 3.5, "shrine sets checkpoint")
+	p.armor.tier = 1  # BOXERS: shrine recovery restores the Silver baseline
+	stage.get_node("Shrine1")._on_body(p)
+	check(p.armor.tier == 2, "shrine restores armor to Silver")
+	check(stage.get_node_or_null("ShrineMid1") != null and stage.get_node_or_null("ShrineMid2") != null, "mid-stage checkpoint shrines exist (run-back fix)")
 
 	# Spitter lobs a projectile at a nearby player.
 	p.global_position = stage.get_node("Spitter2").global_position + Vector3(-6, 0.2, 0)

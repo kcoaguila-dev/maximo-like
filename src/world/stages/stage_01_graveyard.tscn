@@ -178,6 +178,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 [node name="Shrine1" parent="." instance=ExtResource("sh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 0, 3)
 
+[node name="ShrineMid1" parent="." instance=ExtResource("sh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.5, 0, 3)
+
+[node name="ShrineMid2" parent="." instance=ExtResource("sh")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 0, 3)
+
 [node name="Shrine2" parent="." instance=ExtResource("sh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0, 3)
 
