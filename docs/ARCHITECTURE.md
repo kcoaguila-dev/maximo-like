@@ -15,3 +15,7 @@
 
 ## Dependency rules
 Core never preloads entity/world/UI scripts. Entities may preload core. UI depends only on signal names documented here.
+
+## Phase 2 notes
+- Combat lives in FSM states (`melee_combo_state`, `plunge_state`, `shield_guard_state`, `hurt_grim_state`); hit detection is range+arc queries against the `enemies`/`breakable` groups from the player, resolved through each target's single `take_hit` entry point.
+- Known soft-cap exception: `player_controller.gd` exceeds the ~120-line target after Phases 1-2 (input adapter + FSM host + combat API). Splitting its combat API into a component is a recorded cleanup item, not silently ignored.

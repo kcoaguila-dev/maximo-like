@@ -2,7 +2,7 @@
 
 A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: Ghosts to Glory* and *Maximo vs. Army of Zin* — tiered armor that strips down to heart boxers, a 3-hit sword combo, a downward sword plunge, and a Grim Reaper transformation, with the PS2 friction removed: free saves, full orbit camera, snappy movement.
 
-> **Status: Phase 1** — Phase 0 scaffold plus greybox movement & camera: locomotion/aerial FSM, double jump with 100 ms coyote + 120 ms buffer, ledge mantle, orbit camera with SpringArm collision and soft lock-on. Combat is Phase 2.
+> **Status: Phase 2** — movement & camera (Phase 1) plus the combat FSM: 3-hit combo with hitstop and recovery cancels, downward plunge (enemy bounce + grave shatter), breakable shield guard, armor-to-boxers loop, Grim Reaper mode, and two greybox enemies (Crypt Skeleton, Shielded Boneguard) in the gym sandbox, with a signal-driven HUD.
 
 ## Run the headless core tests
 
@@ -12,6 +12,8 @@ godot --headless --path . --script res://tests/run_tests.gd
 # Expected: ALL TESTS PASSED, exit code 0
 godot --headless --path . --script res://tests/run_integration.gd
 # Expected: INTEGRATION PASSED, exit code 0 (real player in the gym: land, run, jump, double jump, lock-on)
+godot --headless --path . --script res://tests/run_combat.gd
+# Expected: COMBAT PASSED (combo kill + rewards, shield block, armor strip, plunge vs boneguard, Grim invulnerability)
 ```
 
 ## Open the greybox gym

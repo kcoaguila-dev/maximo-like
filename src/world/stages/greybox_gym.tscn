@@ -1,4 +1,8 @@
-[gd_scene load_steps=3 format=3 uid="uid://grimwarden_gym"]
+[gd_scene load_steps=5 format=3 uid="uid://grimwarden_gym"]
+
+[ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
+[ext_resource type="PackedScene" path="res://src/entities/enemies/shielded_boneguard.tscn" id="g"]
+[ext_resource type="PackedScene" path="res://src/ui/hud.tscn" id="h"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 
@@ -38,3 +42,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.2, 0)
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.5, -3)
 size = Vector3(1, 3, 1)
+
+[node name="Skeleton" parent="." instance=ExtResource("s")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 0.2, 3)
+
+[node name="Boneguard" parent="." instance=ExtResource("g")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 1.2, -3)
+
+[node name="HUD" parent="." instance=ExtResource("h")]
