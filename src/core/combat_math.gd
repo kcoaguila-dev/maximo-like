@@ -1,0 +1,44 @@
+class_name CombatMath
+extends RefCounted
+## Pure combat math: shield durability, Grim Gauge, combo damage. Static only.
+
+## A frontal block absorbs the hit; durability drops by the incoming damage.
+## Returns {durability, broken, absorbed}. Fail-closed on negative inputs.
+static func shield_after_block(durability: float, incoming: float, _cfg: TuningConfig) -> Dictionary:
+	var d: float = maxf(durability, 0.0)
+	var dmg: float = maxf(incoming, 0.0)
+	var absorbed: float = minf(d, dmg)
+	var after: float = d - dmg
+	return {"durability": maxf(after, 0.0), "broken": after <= 0.0 and dmg > 0.0, "absorbed": absorbed}
+
+## Shield regen: nothing before the delay, then regen_per_second, capped at max.
+static func shield_after_regen(durability: float, seconds_since_hit: float, delta: float, cfg: TuningConfig) -> float:
+	if durability <= 0.0 or durability >= cfg.shield_max_durability:
+		return clampf(durability, 0.0, cfg.shield_max_durability)
+	if seconds_since_hit < cfg.shield_regen_delay:
+		return durability
+	return minf(durability + cfg.shield_regen_per_second * delta, cfg.shield_max_durability)
+
+## event is "kill" or "bounce"; anything else grants nothing (fail-closed).
+static func grim_after_event(gauge: float, event: String, cfg: TuningConfig) -> float:
+	var gain: float = 0.0
+	match event:
+		"kill": gain = cfg.grim_per_kill
+		"bounce": gain = cfg.grim_per_bounce
+		_: gain = 0.0
+	return clampf(gauge + gain, 0.0, cfg.grim_max)
+
+static func can_trigger_grim(gauge: float, cfg: TuningConfig) -> bool:
+	return gauge >= cfg.grim_max
+
+## Combo step is 0-based; out-of-range steps deal 0 (fail-closed).
+static func combo_damage(step: int, cfg: TuningConfig) -> int:
+	if step < 0 or step >= cfg.combo_damage.size():
+		return 0
+	return cfg.combo_damage[step]
+
+## Unbanked gold lost on death (the other half drops at the grave marker).
+static func gold_kept_on_death(unbanked: int, cfg: TuningConfig) -> int:
+	if unbanked <= 0:
+		return 0
+	return int(floor(float(unbanked) * (1.0 - cfg.death_gold_drop_fraction)))

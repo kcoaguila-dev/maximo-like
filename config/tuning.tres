@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TuningConfig" load_steps=2 format=3 uid="uid://grimwarden_tuning"]
+
+[ext_resource type="Script" path="res://src/core/tuning_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+gravity = 22.0
+move_speed = 6.0
+acceleration = 40.0
+jump_velocity = 7.42
+double_jump_scale = 0.85
+coyote_time = 0.10
+jump_buffer = 0.12
+gold_hp = 3
+silver_hp = 2
+boxers_hp = 1
+boxers_speed_multiplier = 1.15
+boxers_spirit_multiplier = 2.0
+combo_damage = Array[int]([10, 10, 14])
+hitstop_seconds = 0.05
+plunge_damage = 20
+plunge_bounce_velocity = 8.0
+shield_max_durability = 30.0
+shield_regen_per_second = 5.0
+shield_regen_delay = 2.0
+grim_max = 100.0
+grim_per_kill = 18.0
+grim_per_bounce = 12.0
+grim_duration = 10.0
+validator_safety_factor = 0.80
+death_gold_drop_fraction = 0.5

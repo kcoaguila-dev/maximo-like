@@ -1,0 +1,17 @@
+; Engine configuration file.
+; Grimwarden - Phase 0 scaffold. Opens in Godot 4.3+ (target 4.5+ per GDD).
+
+config_version=5
+
+[application]
+config/name="Grimwarden"
+config/description="Stylized PS2-retro 3D action-platformer inspired by Maximo: Ghosts to Glory / Army of Zin."
+run/main_scene="res://src/world/stages/greybox_gym.tscn"
+config/features=PackedStringArray("4.3", "Forward Plus")
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+
+[rendering]
+renderer/rendering_method="forward_plus"

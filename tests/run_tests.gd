@@ -1,0 +1,86 @@
+extends SceneTree
+## Dependency-free headless test runner (see docs/CONTROL_DOC.md).
+## Run: godot --headless --path . --script res://tests/run_tests.gd
+
+const ArmorStateScript := preload("res://src/core/armor_state.gd")
+const CombatMathScript := preload("res://src/core/combat_math.gd")
+const JumpMetricsScript := preload("res://src/core/jump_metrics.gd")
+const StageValidatorScript := preload("res://src/core/stage_validator.gd")
+
+var failures: int = 0
+var total: int = 0
+
+func check(cond: bool, name: String) -> void:
+	total += 1
+	if cond:
+		print("PASS ", name)
+	else:
+		failures += 1
+		print("FAIL ", name)
+
+func approx(a: float, b: float, eps: float = 0.01) -> bool:
+	return absf(a - b) <= eps
+
+func _initialize() -> void:
+	var cfg: TuningConfig = load("res://config/tuning.tres")
+	check(cfg != null, "tuning.tres loads")
+	if cfg == null:
+		_finish()
+		return
+	check(approx(cfg.coyote_time, 0.10) and approx(cfg.jump_buffer, 0.12), "tuning feel values")
+
+	# --- ArmorState ---
+	var a = ArmorStateScript.new(ArmorStateScript.Tier.GOLD)
+	check(a.hp(cfg) == 3, "gold hp 3")
+	check(a.take_damage() == ArmorStateScript.Tier.SILVER and a.hp(cfg) == 2, "hit: gold->silver")
+	check(a.take_damage() == ArmorStateScript.Tier.BOXERS and a.hp(cfg) == 1, "hit: silver->boxers")
+	check(approx(a.speed_multiplier(cfg), 1.15) and approx(a.spirit_multiplier(cfg), 2.0), "boxers perks")
+	check(a.take_damage() == ArmorStateScript.Tier.DEAD and a.is_dead(), "hit: boxers->dead")
+	check(a.upgrade() == ArmorStateScript.Tier.DEAD, "dead cannot upgrade (fail-closed)")
+	check(a.respawn() == ArmorStateScript.Tier.SILVER, "respawn in silver")
+	check(a.upgrade() == ArmorStateScript.Tier.GOLD and a.upgrade() == ArmorStateScript.Tier.GOLD, "upgrade caps at gold")
+
+	# --- CombatMath ---
+	var blk: Dictionary = CombatMathScript.shield_after_block(30.0, 12.0, cfg)
+	check(approx(blk["durability"], 18.0) and not blk["broken"], "shield block partial")
+	var brk: Dictionary = CombatMathScript.shield_after_block(10.0, 15.0, cfg)
+	check(approx(brk["durability"], 0.0) and brk["broken"], "shield breaks")
+	check(approx(CombatMathScript.shield_after_regen(10.0, 1.0, 1.0, cfg), 10.0), "no regen before delay")
+	check(approx(CombatMathScript.shield_after_regen(10.0, 3.0, 1.0, cfg), 15.0), "regen after delay")
+	check(approx(CombatMathScript.grim_after_event(90.0, "kill", cfg), 100.0), "grim kill clamps at max")
+	check(CombatMathScript.can_trigger_grim(100.0, cfg), "grim trigger at max")
+	check(approx(CombatMathScript.grim_after_event(50.0, "taunt", cfg), 50.0), "grim unknown event grants 0 (fail-closed)")
+	check(CombatMathScript.combo_damage(0, cfg) == 10 and CombatMathScript.combo_damage(2, cfg) == 14, "combo damage steps")
+	check(CombatMathScript.combo_damage(3, cfg) == 0, "combo out-of-range deals 0 (fail-closed)")
+	check(CombatMathScript.gold_kept_on_death(101, cfg) == 50, "death keeps half gold (floor)")
+
+	# --- JumpMetrics ---
+	var h: float = JumpMetricsScript.max_jump_height(cfg.jump_velocity, cfg.gravity)
+	check(approx(h, 1.251, 0.01), "max jump height ~1.25m")
+	check(approx(JumpMetricsScript.max_gap_distance(cfg.move_speed, cfg.jump_velocity, cfg.gravity), 4.047, 0.02), "max gap ~4.05m")
+	check(JumpMetricsScript.max_jump_height(7.42, 0.0) == 0.0, "zero gravity fail-closed")
+	check(JumpMetricsScript.double_jump_height(cfg.jump_velocity, cfg.double_jump_scale, cfg.gravity) > h, "double jump higher")
+
+	# --- StageValidator (greybox gym layout must pass; impossible gap must fail) ---
+	var gym: Array = [
+		{"kind": "gap", "size": 2.0, "name": "gym gap A"},
+		{"kind": "gap", "size": 3.0, "name": "gym gap B"},
+		{"kind": "step", "size": 0.9, "name": "gym step"},
+	]
+	check(StageValidatorScript.validate_level(gym, cfg).is_empty(), "greybox gym layout passes validator")
+	var bad: Array = [{"kind": "gap", "size": 9.0, "name": "impossible gap"}]
+	check(StageValidatorScript.validate_level(bad, cfg).size() == 1, "impossible gap fails (fail-closed)")
+	check(not StageValidatorScript.validate_gap(0.0, cfg)["ok"], "zero gap fails (fail-closed)")
+	check(StageValidatorScript.validate_level([{"kind": "warp", "size": 1.0, "name": "x"}], cfg).size() == 1, "unknown kind fails (fail-closed)")
+
+	_finish()
+
+func _finish() -> void:
+	print("---")
+	print(total, " checks, ", failures, " failures")
+	if failures == 0:
+		print("ALL TESTS PASSED")
+		quit(0)
+	else:
+		print("TESTS FAILED")
+		quit(1)

@@ -1,0 +1,34 @@
+class_name TuningConfig
+extends Resource
+## Single source of truth for gameplay numbers. Instance: config/tuning.tres.
+
+@export var gravity: float = 22.0
+@export var move_speed: float = 6.0
+@export var acceleration: float = 40.0
+@export var jump_velocity: float = 7.42
+@export var double_jump_scale: float = 0.85
+@export var coyote_time: float = 0.10
+@export var jump_buffer: float = 0.12
+
+@export var gold_hp: int = 3
+@export var silver_hp: int = 2
+@export var boxers_hp: int = 1
+@export var boxers_speed_multiplier: float = 1.15
+@export var boxers_spirit_multiplier: float = 2.0
+
+@export var combo_damage: Array[int] = [10, 10, 14]
+@export var hitstop_seconds: float = 0.05
+@export var plunge_damage: int = 20
+@export var plunge_bounce_velocity: float = 8.0
+
+@export var shield_max_durability: float = 30.0
+@export var shield_regen_per_second: float = 5.0
+@export var shield_regen_delay: float = 2.0
+
+@export var grim_max: float = 100.0
+@export var grim_per_kill: float = 18.0
+@export var grim_per_bounce: float = 12.0
+@export var grim_duration: float = 10.0
+
+@export var validator_safety_factor: float = 0.80
+@export var death_gold_drop_fraction: float = 0.5
