@@ -92,9 +92,19 @@ func _run() -> void:
 			ring_found = true
 	check(ring_found, "warden slam spawns shockwave ring")
 	check(warden.stagger >= 1.9, "warden enters exposed recovery after slam")
+	# Regression (stagger overwrite): a full 3-hit combo inside the 2s
+	# recovery window must deal 2x on EVERY hit, and stagger must stay
+	# above the 0.3 double-damage threshold across hits 1 and 2.
 	var whp: int = warden.hp
-	warden.take_hit(10, warden.global_position + Vector3(1, 0, 0))
-	check(warden.hp <= whp - 20, "hits deal double during warden recovery")
+	var stag_ok: bool = true
+	for hit in 3:
+		warden.take_hit(10, warden.global_position + Vector3(1, 0, 0))
+		if hit < 2 and warden.stagger <= 0.3:
+			stag_ok = false
+		await physics_frame
+		await physics_frame
+	check(warden.hp == whp - 60, "all 3 combo hits deal 2x during warden recovery")
+	check(stag_ok, "recovery stagger survives hits 1 and 2 (no 0.25 overwrite)")
 	warden.take_hit(999, warden.global_position + Vector3(1, 0, 0))
 	await physics_frame
 	check(stage.cleared, "warden death clears the stage")

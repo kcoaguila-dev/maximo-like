@@ -18,6 +18,10 @@ func rotate_by(dx: float, dy: float) -> void:
 	yaw -= dx * cfg.camera_sensitivity * 200.0 * 0.01
 	pitch = CameraMath.clamp_pitch(pitch + dy * cfg.camera_sensitivity * 200.0 * 0.01, cfg)
 
+func apply_joy_look(look: Vector2, delta: float) -> void:
+	yaw -= look.x * 2.4 * delta
+	pitch = CameraMath.clamp_pitch(pitch + look.y * 2.4 * delta, cfg)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		yaw -= event.relative.x * cfg.camera_sensitivity

@@ -10,6 +10,7 @@ func _ready() -> void:
 		player = ps[0]
 		player.armor_changed.connect(_refresh)
 		player.grim_changed.connect(_refresh2)
+		player.grim_active_changed.connect(func(_a: bool, _t: float, _d: float) -> void: _refresh())
 		player.shield_changed.connect(_refresh2)
 		player.spirits_changed.connect(_refresh1)
 		player.gold_changed.connect(_refresh1)
@@ -23,11 +24,11 @@ func _refresh(_t: int = -1, _h: int = -1) -> void:
 		return
 	var tier_names: Array = ["DEAD", "BOXERS", "SILVER", "GOLD"]
 	var tier: int = player.armor.tier
-	var grim_pct: int = int(100.0 * player.grim_gauge / player.cfg.grim_max)
+	var grim_txt: String = str(int(100.0 * player.grim_gauge / player.cfg.grim_max)) + "%"
 	if player.grim_active:
-		grim_pct = 100
-	label.text = "ARMOR %s (%d HP)   SHIELD %s   GRIM %d%%%s   SPIRITS %d   GOLD %d" % [
+		grim_txt = "ACTIVE %.1fs" % player.grim_time_left
+	label.text = "ARMOR %s (%d HP)   SHIELD %s   GRIM %s   SPIRITS %d   GOLD %d" % [
 		tier_names[tier], player.armor.hp(player.cfg),
 		"BROKEN" if player.shield_broken else str(int(player.shield_durability)),
-		grim_pct, " ACTIVE" if player.grim_active else "",
+		grim_txt,
 		player.spirits, player.unbanked_gold]

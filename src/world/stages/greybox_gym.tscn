@@ -43,7 +43,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.1, 0)
 [node name="Player" parent="." instance=ExtResource("p")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.2, 0)
 
-[node name="LockOnDummy" type="CSGBox3D" parent="."]
+[node name="LockOnDummy" type="CSGBox3D" parent="." groups=["lockable"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 1.5, -3)
 size = Vector3(1, 3, 1)

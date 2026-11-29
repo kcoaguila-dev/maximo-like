@@ -8,7 +8,7 @@ A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: G
 
 Open `project.godot` in Godot and switch the main scene to `src/world/stages/stage_01_graveyard.tscn` (the gym remains the default sandbox), or run:
 `godot --path . src/world/stages/stage_01_graveyard.tscn`
-Controls: WASD move, mouse orbit (click to capture), Space jump / double jump, Left-click or J attack (in air: hold S + attack to plunge), Right-click or K guard, L trigger Grim at full gauge.
+Controls (InputMap actions in project.godot, regenerate via tools/build_input_map.gd): WASD/arrows or left stick move, mouse orbit (click to capture) or right stick, Space / joypad South jump & double jump, Left-click / J / joypad West attack (attack while airborne and falling plunges — no backward hold; dedicated plunge: C / Q / joypad North), Right-click / K / joypad L1 guard, L / E / joypad R1 Grim at full gauge, Tab / middle-click / joypad R3 lock-on.
 
 ## Run the headless core tests
 

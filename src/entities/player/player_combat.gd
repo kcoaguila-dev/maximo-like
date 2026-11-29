@@ -1,0 +1,115 @@
+class_name PlayerCombat
+extends RefCounted
+## Melee/plunge hit queries and the player's damage/death resolution,
+## extracted from player_controller.gd (CONTROL_DOC file-size cap).
+## All functions take the player (`p`) explicitly; the controller keeps
+## one-line delegators so existing callers/tests are untouched.
+
+const GoldGraveScene := preload("res://src/world/prefabs/gold_grave.tscn")
+
+static func facing_dir(p) -> Vector3:
+	var fwd: Vector3 = -p.body_pivot.global_transform.basis.z
+	fwd.y = 0.0
+	return fwd.normalized() if fwd.length() > 0.01 else Vector3.FORWARD
+
+static func in_arc(p, target_pos: Vector3, range_m: float, min_dot: float) -> bool:
+	var to_t: Vector3 = target_pos - p.global_position
+	to_t.y = 0.0
+	if to_t.length() > range_m:
+		return false
+	if to_t.length() < 0.01:
+		return true
+	return facing_dir(p).dot(to_t.normalized()) >= min_dot
+
+static func reward_kill(p, e) -> void:
+	p.gain_grim("kill")
+	p.add_spirits(int(round(float(e.spirit_value) * p.armor.spirit_multiplier(p.cfg))))
+	p.add_gold(e.gold_value)
+
+static func perform_swing_hit(p) -> void:
+	var damage: int = CombatMath.combo_damage(p.combo_step, p.cfg)
+	var heavy: bool = p.combo_step == 2
+	var range_m: float = 2.0
+	if p.grim_active:
+		damage = 18
+		heavy = true
+		range_m = 2.6
+	var hit_any: bool = false
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		if in_arc(p, e.global_position, range_m, 0.2):
+			hit_any = true
+			if e.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false}):
+				reward_kill(p, e)
+	for b in p.get_tree().get_nodes_in_group("breakable"):
+		if in_arc(p, b.global_position, range_m, 0.2):
+			hit_any = true
+			b.take_hit(damage, p.global_position)
+	if hit_any:
+		p.hitstop_left = p.cfg.hitstop_seconds
+
+static func plunge_strike(p) -> bool:
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		var d: Vector3 = e.global_position - p.global_position
+		if Vector2(d.x, d.z).length() < 1.15 and d.y < 0.2 and d.y > -2.4:
+			if e.take_hit(p.cfg.plunge_damage, p.global_position, {"heavy": true, "plunge": true}):
+				reward_kill(p, e)
+			p.gain_grim("bounce")
+			p.velocity.y = p.cfg.plunge_bounce_velocity
+			p.hitstop_left = p.cfg.hitstop_seconds
+			return true
+	for b in p.get_tree().get_nodes_in_group("breakable"):
+		var d2: Vector3 = b.global_position - p.global_position
+		if Vector2(d2.x, d2.z).length() < 1.15 and d2.y < 0.2 and d2.y > -2.4:
+			b.take_hit(p.cfg.plunge_damage, p.global_position)
+			p.velocity.y = p.cfg.plunge_bounce_velocity
+			return true
+	return false
+
+## Returns "blocked" / "hurt" / "dead" / "immune".
+static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
+	if p.grim_active or p.armor.is_dead() or p.invuln_left > 0.0 or tiers <= 0:
+		return "immune"
+	if p.fsm.current_name == "guard" and not p.shield_broken:
+		var to_atk: Vector3 = from_pos - p.global_position
+		to_atk.y = 0.0
+		if to_atk.length() > 0.01 and facing_dir(p).dot(to_atk.normalized()) > 0.3:
+			var res: Dictionary = CombatMath.shield_after_block(p.shield_durability, 12.0, p.cfg)
+			p.shield_durability = float(res["durability"])
+			p.shield_time_since_hit = 0.0
+			if bool(res["broken"]):
+				p.shield_broken = true
+			p.shield_changed.emit(p.shield_durability, p.shield_broken)
+			return "blocked"
+	for i in tiers:
+		p.armor.take_damage()
+	p.armor_changed.emit(p.armor.tier, p.armor.hp(p.cfg))
+	var away: Vector3 = p.global_position - from_pos
+	away.y = 0.0
+	if away.length() > 0.01:
+		p.velocity = away.normalized() * 6.0
+	p.velocity.y = 2.0
+	if p.armor.is_dead():
+		die(p)
+		return "dead"
+	p.hurt_left = p.cfg.hurt_stun_seconds
+	p.invuln_left = p.cfg.post_hit_invuln_seconds
+	p.fsm.transition("hurt", p)
+	return "hurt"
+
+static func die(p) -> void:
+	p.died.emit()
+	var kept: int = CombatMath.gold_kept_on_death(p.unbanked_gold, p.cfg)
+	var dropped: int = p.unbanked_gold - kept
+	if dropped > 0:
+		var grave = GoldGraveScene.instantiate()
+		grave.amount = dropped
+		p.get_parent().add_child(grave)
+		grave.global_position = p.global_position
+	p.unbanked_gold = kept
+	p.gold_changed.emit(p.unbanked_gold)
+	p.armor.respawn()
+	p.armor_changed.emit(p.armor.tier, p.armor.hp(p.cfg))
+	p.invuln_left = p.cfg.post_hit_invuln_seconds
+	p.global_position = p.checkpoint_position
+	p.velocity = Vector3.ZERO
+	p.fsm.transition("locomotion", p)

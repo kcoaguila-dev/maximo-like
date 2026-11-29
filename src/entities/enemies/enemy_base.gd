@@ -16,6 +16,8 @@ var gold_value: int = 5
 var telegraph_time: float = 0.5
 
 var player: Node3D = null
+var _telegraph_meshes: Array = []
+var _telegraph_on: bool = false
 var cooldown: float = 0.0
 var windup: float = -1.0
 var stagger: float = 0.0
@@ -23,6 +25,12 @@ var dead: bool = false
 
 func _ready() -> void:
 	add_to_group("enemies")
+	# Telegraph setup: duplicate materials per instance so one enemy's
+	# windup tint never leaks onto its siblings.
+	for mi in find_children("*", "MeshInstance3D", true, false):
+		if mi.material_override != null:
+			mi.material_override = mi.material_override.duplicate()
+			_telegraph_meshes.append(mi)
 	hp = hp_max
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
@@ -47,8 +55,10 @@ func _physics_process(delta: float) -> void:
 		windup += delta
 		velocity.x = 0.0
 		velocity.z = 0.0
+		_apply_telegraph(clampf(windup / telegraph_time, 0.0, 1.0))
 		if windup >= telegraph_time:
 			windup = -1.0
+			_clear_telegraph()
 			cooldown = 1.1
 			if dist <= attack_range + 0.5:
 				on_strike(dist)
@@ -71,6 +81,27 @@ func _physics_process(delta: float) -> void:
 func on_strike(_dist: float) -> void:
 	player.take_damage(1, global_position)
 
+## Greybox telegraph: emissive orange ramp + scale swell while winding up.
+func _apply_telegraph(progress: float) -> void:
+	_telegraph_on = true
+	scale = Vector3.ONE * (1.0 + 0.15 * progress)
+	for mi in _telegraph_meshes:
+		var m: StandardMaterial3D = mi.material_override
+		if m:
+			m.emission_enabled = true
+			m.emission = Color(1.0, 0.35, 0.1)
+			m.emission_energy_multiplier = 0.4 + 1.2 * progress
+
+func _clear_telegraph() -> void:
+	if not _telegraph_on:
+		return
+	_telegraph_on = false
+	scale = Vector3.ONE
+	for mi in _telegraph_meshes:
+		var m: StandardMaterial3D = mi.material_override
+		if m:
+			m.emission_enabled = false
+
 func _face(dir: Vector3) -> void:
 	if dir.length() > 0.01:
 		rotation.y = atan2(-dir.x, -dir.z)
@@ -79,7 +110,9 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	if dead or damage <= 0:
 		return false
 	hp -= damage
-	stagger = 0.25
+	# Never shorten an existing longer window (Warden slam recovery = 2.0s).
+	stagger = maxf(stagger, 0.25)
+	_clear_telegraph()
 	var away: Vector3 = global_position - attacker_pos
 	away.y = 0.0
 	if away.length() > 0.01:

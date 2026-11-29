@@ -41,5 +41,8 @@ extends Resource
 @export var camera_sensitivity: float = 0.0035
 @export var lockon_turn_rate: float = 6.0
 
+@export var hurt_stun_seconds: float = 0.28
+@export var post_hit_invuln_seconds: float = 1.2
+
 @export var validator_safety_factor: float = 0.80
 @export var death_gold_drop_fraction: float = 0.5

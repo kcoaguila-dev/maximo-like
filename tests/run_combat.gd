@@ -107,11 +107,64 @@ func _run() -> void:
 			bounced = true
 			break
 	check(bounced, "plunge bypasses boneguard shield and damages it")
+	# Regression (hitstop bug): the bounce velocity must survive hitstop.
+	var y_at_hit: float = p.global_position.y
+	for i in 8:
+		await physics_frame
+	check(p.global_position.y > y_at_hit + 0.15, "hitstop preserves plunge bounce velocity (player rises)")
 	check(p.grim_gauge > grim_before, "plunge bounce grants Grim")
+
+	# --- Enemy telegraph: windup swells scale + emissive tint ---
+	p.invuln_left = 5.0  # isolate the driver from the boneguard's strike
+	guard_e.cooldown = 0.0
+	guard_e.windup = -1.0
+	p.global_position = guard_e.global_position + Vector3(-1.6, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	var saw_windup: bool = false
+	for i in 90:
+		await physics_frame
+		if guard_e.windup >= 0.0:
+			saw_windup = true
+			break
+	check(saw_windup, "boneguard enters windup near player")
+	for i in 12:
+		await physics_frame
+	check(guard_e.scale.x > 1.02, "telegraph swells enemy scale during windup")
+	check(guard_e.get_node("Body").material_override.emission_enabled, "telegraph tints enemy emissive during windup")
+	p.invuln_left = 0.0
+
+	# --- Post-hit i-frames outlast the hurt stun (regression) ---
+	p.global_position = Vector3(-8, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	for i in 20:
+		await physics_frame
+	p.armor.tier = 2  # SILVER
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "hurt", "i-frame setup hit lands")
+	for i in 24:  # 0.4s: hurt stun (0.28s) over, invuln (1.2s) still active
+		await physics_frame
+	check(p.hurt_left <= 0.0 and p.invuln_left > 0.0, "invuln outlasts hurt stun")
+	var tier_if: int = p.armor.tier
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "immune" and p.armor.tier == tier_if, "second hit immune during post-hit invuln")
+	for i in 60:  # ~1.4s total since the hit: invuln has elapsed
+		await physics_frame
+	check(p.invuln_left <= 0.0, "invuln expires after post_hit_invuln_seconds")
+	p.armor.tier = 3  # GOLD, so the confirming hit reads "hurt", not "dead"
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "hurt", "hits land again after invuln expires")
+	for i in 20:
+		await physics_frame
 
 	# --- Grim mode: invulnerable while active ---
 	p.grim_gauge = p.cfg.grim_max
+	var grim_seen: Array = [false]
+	p.grim_active_changed.connect(func(a: bool, _t: float, _d: float) -> void: if a: grim_seen[0] = true)
 	check(p.try_trigger_grim(), "grim triggers at full gauge")
+	check(grim_seen[0], "grim_active_changed emitted on trigger")
+	check(p.get_node("BodyPivot/GrimAura").visible, "grim aura visual visible while active")
+	await physics_frame
+	await physics_frame
+	check(gym.get_node("HUD/Label").text.contains("ACTIVE"), "HUD shows grim timer while active")
 	var tier_g: int = p.armor.tier
 	p.hurt_left = 0.0
 	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "immune" and p.armor.tier == tier_g, "grim mode is invulnerable")
