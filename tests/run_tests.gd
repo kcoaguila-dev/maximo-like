@@ -152,7 +152,7 @@ func _initialize() -> void:
 			"strongest_look: the pushed pad wins across devices")
 	check(sl.call([]) == Vector2.ZERO, "strongest_look: no pads reads zero")
 
-	_finish()
+	_scene_checks.call_deferred()
 
 func _finish() -> void:
 	print("---")
@@ -163,3 +163,98 @@ func _finish() -> void:
 	else:
 		print("TESTS FAILED")
 		quit(1)
+
+## Scene-dependent checks run deferred: nodes added during
+## _initialize have not run _ready yet (no viewport, no @onready).
+func _scene_checks() -> void:
+	# --- Auto-align: gated by GameSettings, aligns WITH movement ---
+	var fake := CharacterBody3D.new()
+	var rig = CameraRigScript.new()
+	var arm := SpringArm3D.new()
+	arm.name = "SpringArm3D"
+	var shake := Node3D.new()
+	shake.name = "Shake"
+	var cam3 := Camera3D.new()
+	cam3.name = "Camera3D"
+	shake.add_child(cam3)
+	arm.add_child(shake)
+	rig.add_child(arm)
+	fake.add_child(rig)
+	root.add_child(fake)
+	fake.velocity = Vector3(0, 0, -5)
+	rig.yaw = 1.2
+	GameSettings.auto_align_camera = false
+	rig._auto_align(0.5)
+	check(approx(rig.yaw, 1.2), "auto-align OFF (default): camera never moves on its own")
+	GameSettings.auto_align_camera = true
+	for i in 120:
+		rig._auto_align(0.05)
+	check(absf(rig.yaw) < 0.05, "auto-align ON: yaw eases to 0 behind -Z motion (not PI)")
+	GameSettings.auto_align_camera = false
+	fake.queue_free()
+
+	# --- MenuOverlay gamepad: Start plays, A presses focused button ---
+	var mo := MenuOverlay.new()
+	var vig := ColorRect.new()
+	vig.name = "Vignette"
+	mo.add_child(vig)
+	var title := PanelContainer.new()
+	title.name = "Title"
+	mo.add_child(title)
+	var tv := VBoxContainer.new()
+	tv.name = "VBox"
+	title.add_child(tv)
+	for nm in ["GameTitle", "Tagline", "Controls"]:
+		var l := Label.new()
+		l.name = nm
+		tv.add_child(l)
+	var play := Button.new()
+	play.name = "Play"
+	tv.add_child(play)
+	var tsb := Button.new()
+	tsb.name = "SettingsBtn"
+	tv.add_child(tsb)
+	var pbox := PanelContainer.new()
+	pbox.name = "Pause"
+	mo.add_child(pbox)
+	var pv := VBoxContainer.new()
+	pv.name = "VBox"
+	pbox.add_child(pv)
+	var pl := Label.new()
+	pl.name = "PausedLabel"
+	pv.add_child(pl)
+	for nm in ["Resume", "SettingsBtn", "Restart"]:
+		var b := Button.new()
+		b.name = nm
+		pv.add_child(b)
+	var ch := Label.new()
+	ch.name = "ControlsHead"
+	pv.add_child(ch)
+	var grid := GridContainer.new()
+	grid.name = "ControlsGrid"
+	pv.add_child(grid)
+	var setp := PanelContainer.new()
+	setp.name = "Settings"
+	setp.set_script(load("res://src/ui/settings_panel.gd"))
+	mo.add_child(setp)
+	var sbody := VBoxContainer.new()
+	sbody.name = "Body"
+	setp.add_child(sbody)
+	root.add_child(mo)
+	mo._active = true
+	mo._show_title()
+	var ev_start := InputEventJoypadButton.new()
+	ev_start.button_index = JOY_BUTTON_START
+	ev_start.pressed = true
+	mo._input(ev_start)
+	check(not mo.title_shown and not paused, "menu: gamepad Start starts the game from title")
+	mo._show_title()
+	play.grab_focus()
+	var ev_a := InputEventJoypadButton.new()
+	ev_a.button_index = JOY_BUTTON_A
+	ev_a.pressed = true
+	mo._input(ev_a)
+	check(not mo.title_shown and not paused, "menu: gamepad A activates the focused Play button")
+	mo.queue_free()
+
+	_finish()

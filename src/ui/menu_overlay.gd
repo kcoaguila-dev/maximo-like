@@ -18,9 +18,29 @@ var _from_title: bool = false
 @onready var settings_panel: PanelContainer = $Settings
 @onready var vignette: ColorRect = $Vignette
 
+static var _ui_actions_ready: bool = false
+
+## Guarantee gamepad confirm/back on the built-in UI actions (some
+## platforms / WebGL builds drop the default joypad bindings): South
+## (A / Cross) joins ui_accept, East (B / Circle) joins ui_cancel.
+static func _ensure_ui_actions() -> void:
+	if _ui_actions_ready:
+		return
+	_ui_actions_ready = true
+	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
+		var found := false
+		for e in InputMap.action_get_events(pair[0]):
+			if e is InputEventJoypadButton and e.button_index == pair[1]:
+				found = true
+		if not found:
+			var ev := InputEventJoypadButton.new()
+			ev.button_index = pair[1]
+			InputMap.action_add_event(pair[0], ev)
+
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
+	_ensure_ui_actions()
 	$Title/VBox/Play.pressed.connect(_on_play)
 	$Title/VBox/SettingsBtn.pressed.connect(func() -> void: _open_settings(true))
 	$Pause/VBox/Resume.pressed.connect(_on_resume)
@@ -44,6 +64,10 @@ func _style() -> void:
 	for b in [$Title/VBox/Play, $Title/VBox/SettingsBtn, $Pause/VBox/Resume,
 			$Pause/VBox/SettingsBtn, $Pause/VBox/Restart]:
 		MenuStyle.style_button(b)
+	# Title buttons: a clean centered 320 px column, not full-width.
+	for b in [$Title/VBox/Play, $Title/VBox/SettingsBtn]:
+		b.custom_minimum_size.x = 320.0
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 
 func _check_skip() -> void:
 	var locked: bool = false
@@ -72,10 +96,28 @@ func _on_play() -> void:
 func _input(event: InputEvent) -> void:
 	if not _active:
 		return
-	if event is InputEventJoypadButton and event.pressed \
-			and event.button_index == JOY_BUTTON_START and not title_shown:
-		toggle_pause()
-		return
+	if event is InputEventJoypadButton and event.pressed:
+		if event.button_index == JOY_BUTTON_START:
+			if title_shown:
+				_on_play()
+			elif not settings_shown:
+				toggle_pause()
+			return
+		if event.button_index == JOY_BUTTON_A \
+				and (title_shown or pause_shown or settings_shown):
+			# Belt-and-braces confirm: nudge the focused button
+			# directly (identical on desktop and WebGL2, where
+			# ui_accept routing can miss). Handlers are idempotent.
+			var f := get_viewport().gui_get_focus_owner()
+			if f is BaseButton:
+				(f as BaseButton).pressed.emit()
+			return
+		if event.button_index == JOY_BUTTON_B:
+			if settings_shown:
+				_close_settings()
+			elif pause_shown:
+				_on_resume()
+			return
 	if event.is_action_pressed("ui_cancel"):
 		if settings_shown:
 			_close_settings()

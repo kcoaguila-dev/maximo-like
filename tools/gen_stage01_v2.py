@@ -323,7 +323,8 @@ def infra_nodes():
     node('[node name="Pause" type="PanelContainer" parent="MenuOverlay"]',
          ["visible = false", "anchor_left = 0.5", "anchor_top = 0.5",
           "anchor_right = 0.5", "anchor_bottom = 0.5", "offset_left = -330.0",
-          "offset_top = -265.0", "offset_right = 330.0", "offset_bottom = 265.0",
+          "offset_top = 0.0", "offset_right = 330.0", "offset_bottom = 0.0",
+          "grow_vertical = 2",
           'theme_override_styles/panel = SubResource("menupanel")'])
     node('[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Pause"]',
          ["theme_override_constants/separation = 10"])

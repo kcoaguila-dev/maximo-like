@@ -108,6 +108,11 @@ func _process(delta: float) -> void:
 ## no lock-on, ease yaw behind their movement heading. Any mouse/stick
 ## look sets _manual_look_left and suspends this until it expires.
 func _auto_align(delta: float) -> void:
+	# OFF unless the player opted in (Settings): with a controller the
+	# camera must never move on its own.
+	GameSettings.ensure_loaded()
+	if not GameSettings.auto_align_camera:
+		return
 	var p = get_parent()
 	if p == null or not (p is CharacterBody3D):
 		return
@@ -118,7 +123,10 @@ func _auto_align(delta: float) -> void:
 	var h := Vector3(p.velocity.x, 0.0, p.velocity.z)
 	if h.length() < 1.5:
 		return
-	var behind: float = atan2(-h.x, -h.z) + PI
+	# Godot forward is -Z: atan2(-h.x, -h.z) already faces along h.
+	# (The old + PI faced the camera backwards into the player and,
+	# fighting the stick, read as a runaway 180-degree spin.)
+	var behind: float = atan2(-h.x, -h.z)
 	yaw = CameraMath.step_yaw(yaw, behind, cfg.camera_auto_align_rate * delta)
 
 ## Movement basis from camera yaw: returns world-space wish direction.

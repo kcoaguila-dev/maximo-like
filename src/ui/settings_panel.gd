@@ -56,6 +56,9 @@ func _ready() -> void:
 	_check_row(body, "Invert Camera Y", GameSettings.invert_y, func(on: bool) -> void:
 		GameSettings.invert_y = on
 		GameSettings.save_settings())
+	_check_row(body, "Auto-Align Camera", GameSettings.auto_align_camera, func(on: bool) -> void:
+		GameSettings.auto_align_camera = on
+		GameSettings.save_settings())
 	_pad_label = Label.new()
 	_font(_pad_label, 13, IVORY)
 	body.add_child(_pad_label)
@@ -92,11 +95,40 @@ func _slider_row(parent: VBoxContainer, text: String, mn: float, mx: float,
 	parent.add_child(row)
 	return [s, v]
 
+static var _icons: Dictionary = {}
+
+## Crisp iron-bordered checkbox icons (the default theme's unchecked
+## box is nearly invisible on the obsidian panel).
+static func _check_icon(checked: bool) -> ImageTexture:
+	if _icons.has(checked):
+		return _icons[checked]
+	var img := Image.create(18, 18, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.10, 0.10, 0.13))
+	var edge := Color(0.58, 0.56, 0.62)
+	for i in 18:
+		img.set_pixel(i, 0, edge)
+		img.set_pixel(i, 17, edge)
+		img.set_pixel(0, i, edge)
+		img.set_pixel(17, i, edge)
+	if checked:
+		var g := Color(0.98, 0.80, 0.30)
+		for t in 5:
+			img.set_pixel(4 + t, 9 + t, g)
+			img.set_pixel(4 + t, 10 + t, g)
+		for t in 7:
+			img.set_pixel(8 + t, 13 - t, g)
+			img.set_pixel(8 + t, 12 - t, g)
+	var tex := ImageTexture.create_from_image(img)
+	_icons[checked] = tex
+	return tex
+
 func _check_row(parent: VBoxContainer, text: String, val: bool, on_toggle: Callable) -> void:
 	var c := CheckBox.new()
 	c.text = text
 	c.button_pressed = val
 	_font(c, 14, IVORY)
+	c.add_theme_icon_override("unchecked", _check_icon(false))
+	c.add_theme_icon_override("checked", _check_icon(true))
 	c.toggled.connect(on_toggle)
 	parent.add_child(c)
 
