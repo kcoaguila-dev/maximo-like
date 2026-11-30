@@ -30,6 +30,27 @@ func _run() -> void:
 			distinct = false
 		centres.append(px)
 	check(distinct, "Ps2Materials: 5 biome materials are visually distinct")
+	# Soft seams: mortar/gap pixels sit close to stone luminance (no grid).
+	var cob_img: Image = Ps2Textures.cobble_image()
+	var cob_diff: float = absf(cob_img.get_pixel(0, 16).get_luminance() - cob_img.get_pixel(16, 16).get_luminance())
+	check(cob_diff < 0.18, "cobble seams are soft low-contrast shadows, not a black dev grid")
+	var brk_img: Image = Ps2Textures.brick_image()
+	var brk_diff: float = absf(brk_img.get_pixel(0, 8).get_luminance() - brk_img.get_pixel(20, 8).get_luminance())
+	check(brk_diff < 0.18, "brick mortar is a soft seam, not a black dev grid")
+	# Gold grave: no towering debug beacon — a flat rune ring instead.
+	var grave_scene: Node = load("res://src/world/prefabs/gold_grave.tscn").instantiate()
+	check(grave_scene.get_node_or_null("Beacon") == null and grave_scene.get_node_or_null("RuneRing") != null, "gold grave beacon replaced by a low ground rune ring")
+	var tall_found: bool = false
+	for ch in grave_scene.get_children():
+		if ch is MeshInstance3D and ch.mesh is CylinderMesh and (ch.mesh as CylinderMesh).height > 1.2:
+			tall_found = true
+	check(not tall_found, "gold grave has no translucent cylinder taller than 1.2 m")
+	grave_scene.free()
+	# Dead tree: tapered cylinder trunk (top thinner than base).
+	var tree_scene: Node = load("res://src/world/prefabs/dead_tree.tscn").instantiate()
+	var trunk_mesh = tree_scene.get_node("Trunk").mesh
+	check(trunk_mesh is CylinderMesh and trunk_mesh.top_radius < trunk_mesh.bottom_radius, "dead tree trunk is a tapered twisted cylinder, not a box")
+	tree_scene.free()
 	var gym: Node = load("res://src/world/stages/greybox_gym.tscn").instantiate()
 	root.add_child(gym)
 	var p = gym.get_node("Player")

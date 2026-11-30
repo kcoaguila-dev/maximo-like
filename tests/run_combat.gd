@@ -499,6 +499,16 @@ func _run() -> void:
 	check(pend_kill, "pendulum blade kills a skeleton caught in its sweep (universal hazard)")
 	pend.queue_free()
 
+	# Test isolation: free-roaming enemies from earlier sections (gym
+	# Skeleton/Boneguard, domino spawns) chase the player into the
+	# (0, 2) lane and can body-block the reflected orb or interrupt the
+	# crow-swoop parry below — both checks flaked on that interference.
+	# Every earlier enemy section is complete; retire all strays here.
+	for stray in get_nodes_in_group("enemies"):
+		if is_instance_valid(stray):
+			stray.queue_free()
+	await physics_frame
+	await physics_frame
 	# Parry tennis: guard the orb inside the window, it flies back gold.
 	var spit_t = load("res://src/entities/enemies/grave_spitter.tscn").instantiate()
 	gym.add_child(spit_t)

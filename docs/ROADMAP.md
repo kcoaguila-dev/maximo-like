@@ -43,7 +43,7 @@ this file is the checklist a new session should orient by.
 - [x] **WebGL Pages deploy** — Single-threaded web build, live at
       https://kcoaguila-dev.github.io/maximo-like/, rebuilt by GitHub
       Actions on every push to `main`
-- [x] **Verification at HEAD** — 333 headless checks, 0 failures,
+- [x] **Verification at HEAD** — 345 headless checks, 0 failures,
       across 6 suites (see ARCHITECTURE)
 
 ## Next steps
@@ -53,6 +53,12 @@ this file is the checklist a new session should orient by.
       always-recoverable gold grave (last-safe-ground anchor), haunted
       valley horizon skirt; mixed cliff / vista-fence / archway
       perimeters and off-axis decor so the stage reads as a place
+- [x] **Visual & Camera Overhaul** — Dark murky valley basin (acid
+      shader only in the Z2 pools), sightline cliff ridges masking
+      Zones 4/5, heroic camera (5.3 distance, 1.5 pivot, -0.16 pitch,
+      gentle auto-align), soft-seam flagstone/brick, grass-dominant
+      outdoors, GoldGrave rune ring replacing the 4 m debug beacon,
+      tapered dead trees, grass embankment ramps
 - [x] **Graveyard Sandbox Overhaul** — 5-material biome palette
       (grass/cobble/cliff/crypt/timber) routed by name prefix, valley
       height-mist fog, 12 one-hit BreakableProps (crate/urn/coffin)

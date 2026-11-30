@@ -10,17 +10,18 @@ static func brick_image() -> Image:
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 777
-	var mortar := Color(0.07, 0.07, 0.09)
+	var mortar := Color(0.115, 0.115, 0.135)  # soft seam, never a black grid
 	var row_h: int = 16
 	var brick_w: int = 42
 	for py in SIZE:
 		var row: int = py / row_h
 		var off: int = (brick_w / 2) if row % 2 == 1 else 0
 		for px in SIZE:
-			if py % row_h < 2 or (px + off) % brick_w < 2:
+			if py % row_h < 1 or (px + off) % brick_w < 1:
 				img.set_pixel(px, py, mortar)
 				continue
-			var shade: float = 0.145 + rng.randf_range(-0.02, 0.025)
+			var col_id: int = (px + off) / brick_w
+			var shade: float = 0.15 + float((row * 7 + col_id * 13) % 5) * 0.009 + rng.randf_range(-0.012, 0.012)
 			var c := Color(shade, shade + 0.004, shade + 0.03)
 			if rng.randf() < 0.04:
 				c = c.darkened(0.4)
@@ -45,43 +46,45 @@ static func cliff_image() -> Image:
 			img.set_pixel(px, py, c)
 	return img
 
-static func grass_image() -> Image:  # deep mossy turf + soil speckle
+static func grass_image() -> Image:  # rich graveyard turf + dirt patches
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 90210
 	for py in SIZE:
 		for px in SIZE:
+			var patch: float = sin(float(px) * 0.045 + 1.7) * sin(float(py) * 0.06)
 			var r: float = rng.randf()
 			var c: Color
-			if r < 0.16:
-				c = Color(0.07, 0.09, 0.04)  # bare dark soil
-			elif r < 0.24:
-				c = Color(0.16, 0.26, 0.09)  # pale moss highlight
+			if patch > 0.55 and r < 0.75:
+				c = Color(0.09, 0.075, 0.05)  # worn dirt path through the turf
+			elif r < 0.10:
+				c = Color(0.07, 0.09, 0.04)  # bare dark soil speckle
+			elif r < 0.20:
+				c = Color(0.19, 0.30, 0.10)  # pale moss highlight
 			else:
-				var g: float = 0.13 + rng.randf_range(-0.03, 0.04)
-				c = Color(g * 0.55, g, g * 0.38)
+				var g: float = 0.155 + rng.randf_range(-0.03, 0.05)
+				c = Color(g * 0.52, g, g * 0.36)
 			if (px * 7 + py * 13) % 89 == 0:
-				c = Color(0.23, 0.3, 0.13)  # single lit blade cluster
+				c = Color(0.25, 0.33, 0.14)  # single lit blade cluster
 			img.set_pixel(px, py, c)
 	return img
 
-static func cobble_image() -> Image:  # warm weathered cobbles
+static func cobble_image() -> Image:  # weathered flagstone, soft seams
 	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5150
-	var gap := Color(0.09, 0.08, 0.07)
 	var cell: int = 32
 	for gy in 4:
 		for gx in 4:
-			var warm: float = 0.30 + rng.randf_range(-0.04, 0.04)
+			var warm: float = 0.30 + rng.randf_range(-0.055, 0.055)
 			var base := Color(warm, warm * 0.92, warm * 0.76)
+			var seam: Color = base.darkened(0.30)  # subtle shadow, not black
 			for y in cell:
 				for x in cell:
-					var px: int = gx * cell + x
+					var px: int = (gx * cell + x + (16 if gy % 2 == 1 else 0)) % SIZE
 					var py: int = gy * cell + y
-					var edge: bool = x < 3 or y < 3 or x > cell - 4 or y > cell - 4
-					if edge:
-						img.set_pixel(px, py, gap)
+					if x < 1 or y < 1:
+						img.set_pixel(px, py, seam)
 						continue
 					var c: Color = base
 					var r: float = rng.randf()

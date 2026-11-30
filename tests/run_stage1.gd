@@ -386,13 +386,20 @@ func _run() -> void:
 	var env_res = stage.get_node("WorldEnvironment").environment
 	check(env_res.fog_enabled and env_res.fog_height_density > 0.0, "moonlit depth fog + valley height mist enabled")
 	var m_grass = stage.get_node("GrassMeadowWest").material
-	var m_cobble = stage.get_node("GroundZ1").material
+	var m_cobble = stage.get_node("StoneZ2A").material
+	check(stage.get_node("GroundZ1").material == m_grass, "grass is the dominant outdoor ground (courtyard floor routes to turf)")
 	var m_cliff = stage.get_node("CliffZ1W1").material
 	var m_crypt = stage.get_node("WallZ1N1").material
 	var m_timber = stage.get_node("WoodBridgeDeck").material
 	check(m_grass == stage.get_node("MeadowFloorWest").material and m_cobble != m_grass and m_cliff != m_cobble and m_crypt != m_cliff and m_timber != m_crypt and m_timber != m_grass, "Ps2Materials routes distinct grass/cobble/cliff/crypt/timber across Stage 1")
 	check(stage.get_node("CatacombFloor").material == m_crypt and stage.get_node("BridgeZ3").material == m_timber, "catacombs read as crypt brick, bridge as timber")
 	check(stage.get_node_or_null("GrassOverlookMeadow") != null and stage.get_node_or_null("GrassOverlookCourt") != null, "two tease overlook mounds placed (meadow + courtyard)")
+	var basin_mat = stage.get_node("BasinSurface").get_surface_override_material(0)
+	check(basin_mat is StandardMaterial3D and not basin_mat.emission_enabled and basin_mat.roughness >= 0.99, "basin is a dark non-emissive murky valley floor (no acid shader)")
+	var ridge_e = stage.get_node("CliffSightRidgeE")
+	var ridge_s = stage.get_node("CliffSightRidgeS")
+	check(ridge_e.size.y >= 12.0 and ridge_s.size.y >= 12.0 and ridge_e.material == m_cliff, "tall opaque cliff ridges block sightlines toward zones 4/5")
+	check(stage.get_node_or_null("GrassRampMeadow") != null and stage.get_node_or_null("GrassRampCourt") != null and stage.get_node_or_null("GrassRampTerrace") != null, "sloped grass embankment ramps soften the overlook/terrace steps")
 	var prop_count: int = 0
 	for c in stage.get_children():
 		if c is BreakableProp:

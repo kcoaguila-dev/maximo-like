@@ -43,7 +43,7 @@ static func _material(img: Image, rough: float) -> StandardMaterial3D:
 static func material_for_name(nm: String, mats: Dictionary) -> StandardMaterial3D:
 	if nm.begins_with("Cliff"):
 		return mats["cliff"]
-	if nm.begins_with("Grass") or nm.begins_with("MeadowFloor") or nm.begins_with("MeadowTerrace"):
+	if nm.begins_with("Grass") or nm.begins_with("MeadowFloor") or nm.begins_with("MeadowTerrace") or nm.begins_with("Ground"):
 		return mats["grass"]
 	if nm.begins_with("Wood") or nm.begins_with("Bridge") or nm.begins_with("Catwalk"):
 		return mats["timber"]

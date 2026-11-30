@@ -125,12 +125,12 @@ Run after the one-time `godot --headless --path . --import`:
 | Suite | Scope | Checks |
 |---|---|---|
 | `tests/run_tests.gd` | Pure core: armor, combat math, jump metrics, validator, score | 73 |
-| `tests/run_integration.gd` | Real player in the gym: land, run, jump, double jump, lock-on | 7 |
+| `tests/run_integration.gd` | Real player in the gym: land, run, jump, double jump, lock-on | 10 |
 | `tests/run_combat.gd` | Combat in the gym: poise, combo, parry, boomerang, pogo, dodge/spin/air slash, crow rules | 81 |
-| `tests/run_art.gd` | Armor set toggling, shield mesh, kit prefabs, grave shattering | 14 |
-| `tests/run_stage1.gd` | Stage 1 end-to-end: validator, all 7 zones, ambush/lockdown/trap/secret systems, Warden, scorecard | 119 |
+| `tests/run_art.gd` | Armor set toggling, shield mesh, kit prefabs, grave shattering | 19 |
+| `tests/run_stage1.gd` | Stage 1 end-to-end: validator, all 7 zones, ambush/lockdown/trap/secret systems, Warden, scorecard | 123 |
 | `tests/run_juice.gd` | Feel layer: hitstop, shake, SFX cue signals, VFX hooks, ambience | 39 |
-| **Total at HEAD** | | **333 checks, 0 failures** |
+| **Total at HEAD** | | **345 checks, 0 failures** |
 
 A GDScript runtime error inside a SceneTree suite aborts it silently
 (the process idles) — when a suite "hangs", grep its output for

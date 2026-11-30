@@ -63,6 +63,11 @@ func _run() -> void:
 			landed = true
 			break
 	check(landed, "player lands after double jump")
+	# Heroic PS2 framing defaults (tuning-driven).
+	var rig0 = p.get_node("CameraRig")
+	check(absf(rig0.pitch - p.cfg.camera_default_pitch) < 0.001 and absf(rig0.pitch + 0.16) < 0.001, "camera default pitch is the flat heroic -0.16")
+	check(absf(rig0.get_node("SpringArm3D").spring_length - 5.3) < 0.001, "camera distance tightened to 5.3")
+	check(absf(rig0.position.y - 1.5) < 0.001, "camera pivot at shoulder height 1.5")
 	# Soft lock-on steers the rig yaw toward the dummy.
 	var rig = p.get_node("CameraRig")
 	rig.lock_target = gym.get_node("LockOnDummy")

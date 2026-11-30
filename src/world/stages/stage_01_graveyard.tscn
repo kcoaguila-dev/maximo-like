@@ -1,4 +1,4 @@
-[gd_scene load_steps=54 format=3 uid="uid://grim_stage01"]
+[gd_scene load_steps=53 format=3 uid="uid://grim_stage01"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 [ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
@@ -35,7 +35,6 @@
 [ext_resource type="PackedScene" path="res://src/entities/enemies/belfry_crow.tscn" id="cr"]
 [ext_resource type="Script" path="res://src/world/perimeter_guard.gd" id="pg"]
 [ext_resource type="Script" path="res://src/world/prefabs/hazard_basin.gd" id="hb"]
-[ext_resource type="Shader" path="res://src/world/acid_surface.gdshader" id="as"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/breakable_prop.tscn" id="bp"]
 
 [sub_resource type="BoxShape3D" id="basinshape"]
@@ -44,9 +43,9 @@ size = Vector3(95, 0.6, 118)
 [sub_resource type="PlaneMesh" id="basinmesh"]
 size = Vector2(150, 160)
 
-[sub_resource type="ShaderMaterial" id="basinmat"]
-shader = ExtResource("as")
-shader_parameter/uv_scale = 160.0
+[sub_resource type="StandardMaterial3D" id="basinmat"]
+albedo_color = Color(0.045, 0.055, 0.085, 1)
+roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="bellbronze"]
 albedo_color = Color(0.23, 0.16, 0.08, 1)
@@ -138,8 +137,8 @@ environment = SubResource("env")
 
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 20, 10, 0)
-light_color = Color(0.62, 0.72, 1, 1)
-light_energy = 0.9
+light_color = Color(0.71, 0.75, 1, 1)
+light_energy = 1.05
 shadow_enabled = true
 
 [node name="Moon" type="MeshInstance3D" parent="."]
@@ -2033,3 +2032,33 @@ variant = 2
 
 [node name="PropZ4Crate1" parent="." instance=ExtResource("bp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 4.5, -40)
+
+[node name="CliffSightRidgeE" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 3.4, -33)
+size = Vector3(3.5, 14, 24)
+material = SubResource("mat_wall")
+
+[node name="CliffSightRidgeS" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 3.4, -19)
+size = Vector3(20, 14, 3)
+material = SubResource("mat_wall")
+
+[node name="GrassRampMeadow" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 0.882, -0.47, 0, 0.47, 0.882, 20.5, 0.22, -10.1)
+size = Vector3(3.4, 0.45, 2.4)
+material = SubResource("mat_floor")
+
+[node name="GrassRampCourt" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 0.882, 0.47, 0, -0.47, 0.882, 8.8, 0.22, 3.3)
+size = Vector3(3.4, 0.45, 2.4)
+material = SubResource("mat_floor")
+
+[node name="GrassRampTerrace" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(0.882, -0.47, 0, 0.47, 0.882, 0, 0, 0, 1, 30.2, 0.22, 3)
+size = Vector3(2.4, 0.45, 3.4)
+material = SubResource("mat_floor")

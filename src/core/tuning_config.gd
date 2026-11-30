@@ -41,10 +41,14 @@ extends Resource
 @export var mantle_max_rise: float = 1.1
 @export var plunge_fall_speed: float = 18.0
 
-@export var camera_distance: float = 6.5
+@export var camera_distance: float = 5.3
 @export var camera_pitch_min: float = -0.95
 @export var camera_pitch_max: float = 0.5
 @export var camera_sensitivity: float = 0.0035
+@export var camera_pivot_height: float = 1.5
+@export var camera_default_pitch: float = -0.16
+@export var camera_auto_align_rate: float = 1.8
+@export var camera_auto_align_delay: float = 0.6
 @export var lockon_turn_rate: float = 6.0
 
 @export var sfx_pitch_variance: float = 0.08

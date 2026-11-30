@@ -1,4 +1,4 @@
-[gd_scene load_steps=6 format=3 uid="uid://grim_goldgrave"]
+[gd_scene load_steps=7 format=3 uid="uid://grim_goldgrave"]
 
 [ext_resource type="Script" path="res://src/world/prefabs/gold_grave.gd" id="1"]
 
@@ -13,16 +13,19 @@ emission = Color(1, 0.8, 0.2, 1)
 [sub_resource type="BoxMesh" id="mesh"]
 size = Vector3(0.5, 0.7, 0.15)
 
-[sub_resource type="StandardMaterial3D" id="beacon_mat"]
+[sub_resource type="StandardMaterial3D" id="ring_mat"]
 shading_mode = 0
 transparency = 1
-blend_mode = 1
-albedo_color = Color(1, 0.8, 0.25, 0.3)
+albedo_color = Color(1, 0.8, 0.25, 0.85)
+emission_enabled = true
+emission = Color(1, 0.72, 0.2, 1)
+emission_energy_multiplier = 0.9
 
-[sub_resource type="CylinderMesh" id="beacon_mesh"]
-top_radius = 0.35
-bottom_radius = 0.35
-height = 4.0
+[sub_resource type="TorusMesh" id="ring_mesh"]
+inner_radius = 0.42
+outer_radius = 0.58
+rings = 24
+ring_segments = 8
 
 [node name="GoldGrave" type="Area3D"]
 script = ExtResource("1")
@@ -31,10 +34,16 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0)
 shape = SubResource("shape")
 
-[node name="Beacon" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
-material_override = SubResource("beacon_mat")
-mesh = SubResource("beacon_mesh")
+[node name="RuneRing" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.07, 0)
+material_override = SubResource("ring_mat")
+mesh = SubResource("ring_mesh")
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+light_color = Color(1, 0.78, 0.3, 1)
+light_energy = 0.8
+omni_range = 3.0
 
 [node name="Mesh" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
