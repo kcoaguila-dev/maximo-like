@@ -25,6 +25,19 @@ func _init() -> void:
 	gold_value = 6
 	move_speed = 4.0
 
+## Hover immunity: while hovering / winding up, low ground swings
+## whistle underneath — only air slashes, plunges, heavy hits (the
+## boomerang, spin, parry swat) connect. Swoop and recovery are low
+## enough to be hit by anything.
+func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
+	if not dead and damage > 0 and (state == "hover" or state == "windup") \
+			and not bool(opts.get("heavy", false)) \
+			and not bool(opts.get("plunge", false)) \
+			and not bool(opts.get("air", false)):
+		hit_blocked.emit(global_position, false)
+		return false
+	return super.take_hit(damage, attacker_pos, opts)
+
 func _ready() -> void:
 	super._ready()
 	# The anchor is captured on the first physics frame, not here:

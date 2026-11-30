@@ -72,6 +72,35 @@ def node(header, lines=()):
     NODES.append("\n".join(block))
 
 
+# Solid-prop collision footprints (local units, pre-scale): props in
+# this table get an invisible StaticBody box so the player (and
+# enemies) can no longer walk through trees, graves, rocks, fences,
+# lanterns and shrines. Small ground dressing (tufts, bones, skulls,
+# pebbles at scatter scale) stays walk-over by design.
+COLLIDE = {
+    "hw_tree_dead_medium": (0.55, 3.2, 0.55),
+    "hw_tree_dead_large": (0.7, 4.2, 0.7),
+    "hw_tree_dead_large_decorated": (0.7, 5.0, 0.7),
+    "hw_gravestone": (0.95, 1.15, 0.3),
+    "hw_grave_A": (0.95, 1.15, 0.3),
+    "hw_grave_B": (0.95, 1.15, 0.3),
+    "hw_gravemarker_A": (0.8, 0.9, 0.25),
+    "hw_gravemarker_B": (0.8, 0.9, 0.25),
+    "hw_lantern_standing": (0.3, 1.05, 0.3),
+    "hw_fence": (1.85, 1.1, 0.18),
+    "hw_fence_broken": (1.85, 1.1, 0.18),
+    "hw_fence_pillar": (0.45, 1.35, 0.45),
+    "hw_pumpkin_orange_jackolantern": (0.55, 0.5, 0.55),
+    "hw_pumpkin_orange_small": (0.55, 0.5, 0.55),
+    "hw_bench": (1.6, 0.85, 0.55),
+    "hw_crypt": (4.4, 3.4, 4.8),
+    "dg_pillar": (0.85, 3.2, 0.85),
+    "dg_rubble_half": (1.3, 0.65, 1.3),
+    "dg_rubble_large": (2.1, 1.7, 2.1),
+    "sh": (1.05, 2.3, 1.05),
+}
+
+
 def inst(name, parent, eid, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0,
          roll=0.0, scale=(1.0, 1.0, 1.0), props=()):
     lines = []
@@ -79,6 +108,17 @@ def inst(name, parent, eid, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0,
         lines.append("transform = " + xform(x, y, z, yaw, pitch, roll, scale))
     lines.extend(props)
     node(f'[node name="{name}" parent="{parent}" instance=ExtResource("{eid}")]', lines)
+    if eid == "hw_arch_gate":
+        # Two pillar boxes; the arch opening stays walkable.
+        for sgn in (-1.0, 1.0):
+            ox = math.cos(yaw) * 1.35 * sgn
+            oz = -math.sin(yaw) * 1.35 * sgn
+            body_box(uniq("Blk"), parent, x + ox, y + 1.5, z + oz,
+                     0.6, 3.0, 0.6, yaw)
+    elif eid in COLLIDE:
+        w, h, d = COLLIDE[eid]
+        body_box(uniq("Blk"), parent, x, y + h * scale[1] / 2.0 - 0.05, z,
+                 w * scale[0], h * scale[1], d * scale[2], yaw)
 
 
 def plain(name, parent, ntype, x=0.0, y=0.0, z=0.0, yaw=0.0, props=()):
@@ -316,6 +356,8 @@ def infra_nodes():
     node('[node name="Controls" type="Label" parent="MenuOverlay/Title/VBox"]',
          ['text = "WASD Move · Space Jump · LMB/J Attack · C/Air-Atk Plunge · RMB/K Guard · E/L Shield Throw · Tab Lock-On · Esc Pause"',
           "horizontal_alignment = 1"])
+    node('[node name="PadStatus" type="Label" parent="MenuOverlay/Title/VBox"]',
+         ['text = "GAMEPAD: —"', "horizontal_alignment = 1"])
     node('[node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]',
          ['text = "Click to Play"'])
     node('[node name="SettingsBtn" type="Button" parent="MenuOverlay/Title/VBox"]',

@@ -6,6 +6,7 @@ extends EnemyBase
 
 var shield_durability: float = 20.0
 var shield_broken_guard: bool = false
+var _alt: int = 0
 
 func _init() -> void:
 	hp_max = 45
@@ -16,11 +17,38 @@ func _init() -> void:
 	gold_value = 12
 	telegraph_time = 0.65
 
+func pick_attack() -> int:
+	_alt = 1 - _alt
+	return _alt
+
+func attack_clip(v: int) -> String:
+	return "1H_Melee_Attack_Chop" if v == 1 else "Block_Attack"
+
+func death_clip() -> String:
+	return "Death_C_Skeletons"
+
+func block_advance() -> bool:
+	return true
+
+func has_taunt() -> bool:
+	return true
+
+func _shatter() -> void:
+	shield_durability = 0.0
+	shield_broken_guard = true
+	var sh: Node = get_node_or_null("Visual/Rig/Skeleton3D/BigShield")
+	if sh:
+		sh.hide()  # the broken shield visibly comes off
+	hit_blocked.emit(global_position + Vector3(0, 1.2, 0), true)
+
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if dead or damage <= 0:
 		return false
 	var is_plunge: bool = bool(opts.get("plunge", false))
 	var is_heavy: bool = bool(opts.get("heavy", false))
+	# Downward Plunge shatters the shield outright, then bites.
+	if is_plunge and not shield_broken_guard:
+		_shatter()
 	if not is_plunge and not shield_broken_guard:
 		var to_attacker: Vector3 = attacker_pos - global_position
 		to_attacker.y = 0.0
@@ -30,11 +58,19 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 			if is_heavy:
 				shield_durability -= float(damage)
 				if shield_durability <= 0.0:
-					shield_broken_guard = true
-					var sh: Node = get_node_or_null("Visual/Rig/Skeleton3D/BigShield")
-					if sh:
-						sh.hide()  # the broken shield visibly comes off
+					_shatter()
 				stagger = 0.3
+			else:
+				# CLANG: light frontal hits spark off the shield —
+				# no damage, a metallic ping, and the attacker's
+				# swing recoils.
+				hit_blocked.emit(attacker_pos + Vector3(0, 0.6, 0), false)
+				if bool(opts.get("melee", false)) and player != null \
+						and is_instance_valid(player) and player is CharacterBody3D:
+					var away: Vector3 = player.global_position - global_position
+					away.y = 0.0
+					if away.length() > 0.01:
+						(player as CharacterBody3D).velocity += away.normalized() * 2.2
 			# Non-heavy frontal hits are fully blocked.
 			return false
 	return super.take_hit(damage, attacker_pos, opts)

@@ -711,6 +711,41 @@ func _run() -> void:
 	check(p.shield_durability == dur_before, "parry swat costs 0 shield durability")
 	p.do_guard(false)
 
+	# --- Counter-play clang rules: Boneguard / Warden / Crow ---
+	var bg2 = load("res://src/entities/enemies/shielded_boneguard.tscn").instantiate()
+	gym.add_child(bg2)
+	bg2.global_position = Vector3(60, 0.3, 60)
+	var clang_seen: Array = [false]
+	bg2.hit_blocked.connect(func(_pos: Vector3, _b: bool) -> void: clang_seen[0] = true)
+	var bg_hp: int = bg2.hp
+	bg2.take_hit(10, bg2.global_position + Vector3(0, 0, -2), {"melee": true})
+	check(bg2.hp == bg_hp and clang_seen[0], "boneguard: frontal light hit CLANGS off the shield (0 damage)")
+	bg2.take_hit(10, bg2.global_position + Vector3(0, 2, 0), {"heavy": true, "plunge": true})
+	check(bg2.shield_broken_guard, "boneguard: downward plunge shatters the shield instantly")
+	check(bg2.hp < bg_hp, "boneguard: plunge damage lands after the shatter")
+	bg2.queue_free()
+	var wd2 = load("res://src/entities/enemies/bell_tower_warden.tscn").instantiate()
+	gym.add_child(wd2)
+	wd2.global_position = Vector3(70, 0.3, 60)
+	var wd_hp: int = wd2.hp
+	wd2.take_hit(10, wd2.global_position + Vector3(0, 0, -2), {"melee": true})
+	check(wd2.hp == wd_hp, "warden: frontal light swing CLANGS off the guarded neutral stance")
+	wd2.take_hit(10, wd2.global_position + Vector3(0, 0, 2), {"melee": true})
+	check(wd2.hp == wd_hp - 10, "warden: back-strike lands full damage")
+	wd2.stagger = 1.0
+	wd2.take_hit(10, wd2.global_position + Vector3(0, 0, -2), {"melee": true})
+	check(wd2.hp == wd_hp - 30, "warden: recovery hits deal double, guard down")
+	wd2.queue_free()
+	var cw2 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
+	gym.add_child(cw2)
+	cw2.global_position = Vector3(80, 2.6, 60)
+	var cw_hp: int = cw2.hp
+	cw2.take_hit(10, cw2.global_position + Vector3(0, -1, 0), {"melee": true})
+	check(cw2.hp == cw_hp and not cw2.dead, "crow: low ground swing whistles under the hover")
+	cw2.take_hit(10, cw2.global_position, {"air": true})
+	check(cw2.dead, "crow: mid-air slash connects and kills")
+	cw2.queue_free()
+
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

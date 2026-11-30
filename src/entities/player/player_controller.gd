@@ -308,4 +308,20 @@ func begin_swing_step() -> void: PlayerCombat.begin_swing_step(self)
 func perform_spin_slash() -> void: PlayerCombat.perform_spin_slash(self)
 func perform_air_slash() -> void: PlayerCombat.perform_air_slash(self)
 func plunge_strike() -> bool: return PlayerCombat.plunge_strike(self)
-func take_damage(tiers: int, from_pos: Vector3) -> String: return PlayerCombat.take_damage(self, tiers, from_pos)
+func take_damage(tiers: int, from_pos: Vector3) -> String:
+	var res: String = PlayerCombat.take_damage(self, tiers, from_pos)
+	# Controller rumble: damage thumps, a parry snaps, a block knocks.
+	match res:
+		"hurt":
+			_rumble(0.3, 0.85, 0.30)
+		"dead":
+			_rumble(0.6, 1.0, 0.5)
+		"parried":
+			_rumble(0.55, 0.15, 0.12)
+		"blocked":
+			_rumble(0.25, 0.5, 0.15)
+	return res
+
+func _rumble(weak: float, strong: float, dur: float) -> void:
+	for dev in Input.get_connected_joypads():
+		Input.start_joy_vibration(dev, weak, strong, dur)

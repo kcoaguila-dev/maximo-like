@@ -86,7 +86,7 @@ static func perform_air_slash(p) -> void:
 		if in_arc(p, e.global_position, 2.2, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, false, false)
-			if e.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false}):
+			if e.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false, "air": true}):
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, 2.2, 0.2):
@@ -110,7 +110,7 @@ static func perform_swing_hit(p) -> void:
 		if in_arc(p, e.global_position, range_m, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, heavy, false)
-			if e.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false}):
+			if e.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false, "melee": true}):
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, range_m, 0.2):

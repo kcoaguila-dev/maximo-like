@@ -3,6 +3,8 @@ extends EnemyBase
 ## Stationary skull turret: lobs arcing projectiles at the player.
 
 const ProjectileScene := preload("res://src/entities/enemies/spitter_projectile.tscn")
+## enemy_anim.gd plays the cast clip on this signal.
+signal spat
 var shoot_cooldown: float = 1.5
 
 func _init() -> void:
@@ -30,6 +32,7 @@ func _physics_process(delta: float) -> void:
 	var dist: float = global_position.distance_to(player.global_position)
 	if dist <= aggro_range and shoot_cooldown <= 0.0:
 		shoot_cooldown = 2.6
+		spat.emit()
 		var ball = ProjectileScene.instantiate()
 		get_parent().add_child(ball)
 		ball.launch(global_position + Vector3(0, 1.6, 0), player.global_position + Vector3(0, 0.8, 0), 1.15, 22.0)

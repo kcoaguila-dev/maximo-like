@@ -1,31 +1,77 @@
 class_name PlayerInput
 extends RefCounted
 ## All real input polling, extracted from player_controller.gd.
-## Uses the InputMap actions defined in project.godot (keyboard + mouse +
-## joypad: left stick move, right stick camera, South jump, West attack,
-## North plunge, L1 guard, R1 shield throw, R3 lock-on). Tests bypass this class
-## entirely via the controller's do_* hooks (input_locked_for_test).
+## Two layers are merged every frame: (1) the InputMap actions from
+## project.godot (keyboard + mouse + joypad), and (2) a RAW joypad
+## layer that reads every connected device directly (axes + standard
+## button indices, edge-detected here). The raw layer exists because
+## on some browsers / TV stacks the action-event layer drops or
+## misroutes pad input while the devices themselves read fine —
+## with it, a connected pad always drives the game. Tests bypass
+## this class entirely via the controller's do_* hooks.
+
+const RAW_BUTTONS: Dictionary = {"jump": JOY_BUTTON_A, "attack": JOY_BUTTON_X,
+		"dodge": JOY_BUTTON_B, "plunge": JOY_BUTTON_Y,
+		"guard": JOY_BUTTON_LEFT_SHOULDER, "shield_throw": JOY_BUTTON_RIGHT_SHOULDER,
+		"lock_on": JOY_BUTTON_RIGHT_STICK}
+
+var _prev: Dictionary = {}
+
+func _raw_down(action: String) -> bool:
+	var idx: int = RAW_BUTTONS[action]
+	for dev in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(dev, idx):
+			return true
+	return false
+
+func _down(action: String) -> bool:
+	return Input.is_action_pressed(action) or _raw_down(action)
+
+func _just(action: String) -> bool:
+	var now: bool = _down(action)
+	var was: bool = bool(_prev.get(action, false))
+	_prev[action] = now
+	return now and not was
+
+## Strongest raw left-stick vector across devices (radial deadzone),
+## or ZERO when every stick is at rest.
+func _raw_move() -> Vector2:
+	var best := Vector2.ZERO
+	for dev in Input.get_connected_joypads():
+		var v := Vector2(Input.get_joy_axis(dev, JOY_AXIS_LEFT_X),
+				Input.get_joy_axis(dev, JOY_AXIS_LEFT_Y))
+		if v.length() > 1.0:
+			v = v.normalized()
+		if v.length() > best.length():
+			best = v
+	if best.length() < 0.2:
+		return Vector2.ZERO
+	return best * ((best.length() - 0.2) / 0.8)
 
 func poll(p, delta: float) -> void:
-	p.set_move(Input.get_vector("move_left", "move_right", "move_forward", "move_back"))
-	if Input.is_action_just_pressed("jump"):
+	var mv: Vector2 = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var raw_mv: Vector2 = _raw_move()
+	if raw_mv.length() > mv.length():
+		mv = raw_mv
+	p.set_move(mv)
+	if _just("jump"):
 		p.do_jump_press()
-	if Input.is_action_just_pressed("plunge"):
+	if _just("plunge"):
 		if not p.is_on_floor():
 			p.do_plunge_press()
-	elif Input.is_action_just_pressed("attack"):
+	elif _just("attack"):
 		# Clean plunge: attack while airborne and falling plunges.
 		# No backward/S hold required.
 		if not p.is_on_floor() and p.velocity.y < 0.0:
 			p.do_plunge_press()
 		else:
 			p.do_attack_press()
-	p.do_guard(Input.is_action_pressed("guard"))
-	if Input.is_action_just_pressed("shield_throw"):
+	p.do_guard(_down("guard"))
+	if _just("shield_throw"):
 		p.try_throw_shield()
-	if Input.is_action_just_pressed("dodge"):
+	if _just("dodge"):
 		p.do_dodge_press()
-	if Input.is_action_just_pressed("lock_on"):
+	if _just("lock_on"):
 		p.toggle_lock_on()
 	# Right-stick camera: poll EVERY connected joypad (the old code
 	# hardcoded device 0, so a pad on slot 1+ never moved the camera)

@@ -12,6 +12,9 @@ var pause_shown: bool = false
 var settings_shown: bool = false
 var _active: bool = false
 var _from_title: bool = false
+var _pad_mask_prev: int = 0
+var _pad_poll_t: float = 0.0
+var _pad_status_text: String = ""
 
 @onready var title_panel: PanelContainer = $Title
 @onready var pause_panel: PanelContainer = $Pause
@@ -68,6 +71,52 @@ func _style() -> void:
 	for b in [$Title/VBox/Play, $Title/VBox/SettingsBtn]:
 		b.custom_minimum_size.x = 320.0
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+
+## Raw pad polling fallback (throttled): on stacks where joypad
+## button EVENTS never reach _input (some TV browsers), read the
+## devices directly — Start starts/resumes, any face button presses
+## the focused button. Also drives the title's gamepad status line
+## so a dead pad is visible instead of silent.
+func _process(delta: float) -> void:
+	if not _active:
+		return
+	_pad_poll_t += delta
+	if _pad_poll_t < 0.08:
+		return
+	_pad_poll_t = 0.0
+	var mask: int = 0
+	for dev in Input.get_connected_joypads():
+		for b in 16:
+			if Input.is_joy_button_pressed(dev, b):
+				mask |= 1 << b
+	var edges: int = mask & ~_pad_mask_prev
+	_pad_mask_prev = mask
+	if title_shown:
+		var pads: Array = Input.get_connected_joypads()
+		var txt: String = "GAMEPAD: NONE — PRESS ANY PAD BUTTON TO WAKE IT" \
+				if pads.is_empty() else "GAMEPAD: " + Input.get_joy_name(pads[0])
+		if txt != _pad_status_text:
+			_pad_status_text = txt
+			var lab: Label = get_node_or_null("Title/VBox/PadStatus") as Label
+			if lab != null:
+				lab.text = txt
+				MenuStyle.font_label(lab, 12, MenuStyle.GOLD)
+	if edges == 0:
+		return
+	if edges & ((1 << 6) | (1 << 9)) != 0:
+		if title_shown:
+			_on_play()
+			return
+		if pause_shown:
+			_on_resume()
+			return
+		if not settings_shown:
+			toggle_pause()
+			return
+	if (title_shown or pause_shown or settings_shown) and edges & 0xF != 0:
+		var f := get_viewport().gui_get_focus_owner()
+		if f is BaseButton:
+			(f as BaseButton).pressed.emit()
 
 func _check_skip() -> void:
 	var locked: bool = false

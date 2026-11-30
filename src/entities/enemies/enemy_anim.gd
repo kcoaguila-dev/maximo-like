@@ -1,0 +1,76 @@
+class_name EnemyAnim
+extends Node
+## Animation driver for KayKit-rigged enemies. Created by EnemyBase
+## when the visual carries an AnimationPlayer; plays the parent's
+## attack-pattern clips, hit reactions (Hit_A/Hit_B alternating),
+## Block_Hit on deflections, a first-aggro Taunt, block-advance
+## locomotion, and the death collapse. Visual only: it reads parent
+## state and never mutates gameplay.
+
+var e: Node = null
+var ap: AnimationPlayer = null
+var _oneshot_left: float = 0.0
+var _hit_flip: bool = false
+var _taunted: bool = false
+var _was_broken: bool = false
+
+func _ready() -> void:
+	e = get_parent()
+	ap = e.get_node_or_null("Visual/AnimationPlayer") as AnimationPlayer
+	if ap == null:
+		queue_free()
+		return
+	e.attack_started.connect(func(v: int) -> void: _start_oneshot(e.attack_clip(v)))
+	e.damaged.connect(func(_low: bool) -> void:
+		_hit_flip = not _hit_flip
+		_start_oneshot("Hit_A" if _hit_flip else "Hit_B"))
+	e.hit_blocked.connect(func(_pos: Vector3, broke: bool) -> void:
+		if not broke:
+			_start_oneshot("Block_Hit"))
+	if e.has_signal("spat"):
+		e.spat.connect(func() -> void: _start_oneshot("Spellcast_Shoot"))
+
+func _play(clip: String, blend: float = 0.1) -> bool:
+	if clip == "" or not ap.has_animation(clip):
+		return false
+	ap.play(clip, blend)
+	return true
+
+func _start_oneshot(clip: String) -> void:
+	if _play(clip):
+		_oneshot_left = minf(ap.get_animation(clip).length, 1.1)
+
+func play_death() -> void:
+	_oneshot_left = 0.0
+	_play(e.death_clip(), 0.05)
+
+func _process(delta: float) -> void:
+	if e == null or not is_instance_valid(e) or ap == null or e.dead:
+		return
+	if _oneshot_left > 0.0:
+		_oneshot_left -= delta
+		return
+	# Boneguard shield-break reaction: Hit_B the moment it shatters.
+	var broken = e.get("shield_broken_guard")
+	if broken != null:
+		if bool(broken) and not _was_broken:
+			_was_broken = true
+			_start_oneshot("Hit_B")
+			return
+		_was_broken = bool(broken)
+	# First-aggro taunt (skeletons with the clip + the temperament).
+	if not _taunted and e.has_taunt() and e.player != null \
+			and is_instance_valid(e.player) \
+			and e.global_position.distance_to(e.player.global_position) <= e.aggro_range:
+		_taunted = true
+		_start_oneshot("Taunt")
+		return
+	# Locomotion: block-advance for the Boneguard, walk, or idle.
+	var target := "Idle"
+	var h := Vector2(e.velocity.x, e.velocity.z).length()
+	if e.block_advance() and not bool(broken) and h > 0.3 and e.windup < 0.0:
+		target = "Blocking"
+	elif h > 0.6:
+		target = "Walking_A"
+	if ap.current_animation != target or not ap.is_playing():
+		_play(target, 0.15)

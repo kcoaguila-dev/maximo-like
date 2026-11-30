@@ -14,6 +14,7 @@ signal slam_impacted(world_pos: Vector3)
 @export var show_boss_bar: bool = false
 
 var _spark_t: float = 0.0
+var _cycle: int = 0
 
 func _init() -> void:
 	hp_max = 95
@@ -23,6 +24,25 @@ func _init() -> void:
 	spirit_value = 25
 	gold_value = 100
 	telegraph_time = 0.8
+	attack_variant = 1  # bare on_strike() calls (tests) slam
+
+## Three telegraphed patterns on a fixed cycle: 0 wide Sweep (parry
+## it), 1 heavy Slam + shockwave (plunge the recovery), 2 Whirlwind
+## (roll out or boomerang-punish).
+func pick_attack() -> int:
+	var v: int = _cycle
+	_cycle = (_cycle + 1) % 3
+	return v
+
+func telegraph_scale(v: int) -> float:
+	return [0.6, 1.0, 0.8][v]
+
+func attack_clip(v: int) -> String:
+	return ["1H_Melee_Attack_Slice_Horizontal", "2H_Melee_Attack_Chop",
+			"2H_Melee_Attack_Spin"][v]
+
+func death_clip() -> String:
+	return "Death_C_Skeletons"
 
 func _physics_process(delta: float) -> void:
 	super(delta)
@@ -34,14 +54,44 @@ func _physics_process(delta: float) -> void:
 		get_tree().call_group("combat_vfx", "spawn_wound_sparks", global_position)
 
 func on_strike(_dist: float) -> void:
-	slam_impacted.emit(global_position)
-	var ring = ShockwaveScene.instantiate()
-	get_parent().add_child(ring)
-	ring.global_position = global_position
-	ring.source_pos = global_position
-	stagger = 2.0  # exposed recovery window after the slam
+	match attack_variant:
+		0:
+			# Wide Sweep: a direct lunge hit, short recovery.
+			super.on_strike(_dist)
+			stagger = 0.4
+		2:
+			# Whirlwind Cleave: hits everything still close.
+			if player != null and is_instance_valid(player) \
+					and global_position.distance_to(player.global_position) <= 3.4:
+				player.take_damage(1, global_position)
+			stagger = 0.8
+		_:
+			slam_impacted.emit(global_position)
+			var ring = ShockwaveScene.instantiate()
+			get_parent().add_child(ring)
+			ring.global_position = global_position
+			ring.source_pos = global_position
+			stagger = 2.0  # exposed recovery window after the slam
 
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
+	# Guarded neutral: frontal LIGHT swings CLANG off the bell-guard
+	# for no damage. Heavy finishers, plunges, back-strikes, and any
+	# hit while he is attacking or recovering land normally.
+	if not dead and damage > 0 and stagger <= 0.0 and windup < 0.0 \
+			and not bool(opts.get("heavy", false)) and not bool(opts.get("plunge", false)):
+		var to_attacker: Vector3 = attacker_pos - global_position
+		to_attacker.y = 0.0
+		var fwd: Vector3 = -global_transform.basis.z
+		fwd.y = 0.0
+		if to_attacker.length() > 0.01 and fwd.normalized().dot(to_attacker.normalized()) > 0.3:
+			hit_blocked.emit(attacker_pos + Vector3(0, 0.8, 0), false)
+			if bool(opts.get("melee", false)) and player != null \
+					and is_instance_valid(player) and player is CharacterBody3D:
+				var away: Vector3 = player.global_position - global_position
+				away.y = 0.0
+				if away.length() > 0.01:
+					(player as CharacterBody3D).velocity += away.normalized() * 2.2
+			return false
 	var dmg: int = damage
 	if stagger > 0.3:
 		dmg = damage * 2

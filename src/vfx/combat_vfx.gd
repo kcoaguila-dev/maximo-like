@@ -11,6 +11,7 @@ var _last_tier: int = -1
 var _spark_mesh: BoxMesh
 var _bone_mesh: BoxMesh
 var _reticle: MeshInstance3D
+var _arc_mesh: ArrayMesh = null
 
 func _ready() -> void:
 	add_to_group("combat_vfx")
@@ -32,6 +33,8 @@ func _ready() -> void:
 	_player.armor_changed.connect(_on_armor_changed)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		e.died.connect(_on_enemy_died)
+		if e.has_signal("hit_blocked"):
+			e.hit_blocked.connect(func(pos: Vector3, _b: bool) -> void: spawn_clang(pos))
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if b.has_signal("shattered"):
 			b.shattered.connect(_on_grave_shattered.bind(b))
@@ -54,26 +57,73 @@ func _mat(color: Color) -> StandardMaterial3D:
 	m.albedo_color = color
 	return m
 
+## Curved slash-arc band (built once): a crescent strip in the XY
+## plane, inner r 0.8 / outer r 1.3, spanning ~130 degrees.
+func _get_arc_mesh() -> ArrayMesh:
+	if _arc_mesh != null:
+		return _arc_mesh
+	var verts := PackedVector3Array()
+	var idx := PackedInt32Array()
+	var segs: int = 10
+	for i in segs + 1:
+		var a: float = lerpf(-1.15, 1.15, float(i) / segs)
+		verts.append(Vector3(cos(a) * 0.8, sin(a) * 0.8, 0))
+		verts.append(Vector3(cos(a) * 1.3, sin(a) * 1.3, 0))
+	for i in segs:
+		var b: int = i * 2
+		idx.append_array([b, b + 1, b + 2, b + 1, b + 3, b + 2])
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_INDEX] = idx
+	_arc_mesh = ArrayMesh.new()
+	_arc_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return _arc_mesh
+
 func _on_swing(step: int) -> void:
 	if _player == null:
 		return
+	# Gold armor tints every swing warm gold; the heavy finisher
+	# burns orange in any tier; light swings stay pale steel.
 	var color := Color(0.92, 0.95, 1.0, 0.9)
-	if step == 2 and _player.armor.tier == ArmorState.Tier.GOLD:
+	if _player.armor.tier == ArmorState.Tier.GOLD:
 		color = Color(1.0, 0.8, 0.25, 0.95)
+	elif step == 2:
+		color = Color(1.0, 0.62, 0.3, 0.95)
 	var pivot: Node3D = _player.body_pivot
 	var facing: Vector3 = -pivot.global_transform.basis.z
 	facing.y = 0.0
 	facing = facing.normalized()
 	var mi := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(1.5, 0.32, 0.04)
-	mi.mesh = box
-	mi.material_override = _mat(color)
+	mi.mesh = _get_arc_mesh()
+	var m := _mat(color)
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	mi.material_override = m
 	add_child(mi)
-	mi.global_position = pivot.global_position + Vector3(0, 1.25, 0) + facing * 1.15
+	mi.global_position = pivot.global_position + Vector3(0, 1.25, 0) + facing * 1.0
 	mi.look_at(mi.global_position + facing, Vector3.UP)
-	mi.rotate_object_local(Vector3.FORWARD, -0.7)
-	_fx.append({"node": mi, "vel": Vector3.ZERO, "life": 0.12, "max": 0.12, "kind": "slash", "alpha": color.a})
+	match step:
+		0:
+			mi.rotate_object_local(Vector3.RIGHT, PI * 0.42)  # horizontal sweep
+		1:
+			mi.rotate_object_local(Vector3.FORWARD, -0.65)  # diagonal cross-cut
+		_:
+			mi.rotate_object_local(Vector3.FORWARD, 0.12)  # overhead cleave
+	_fx.append({"node": mi, "vel": Vector3.ZERO, "life": 0.14, "max": 0.14, "kind": "slash", "alpha": color.a})
+
+## Metallic CLANG sparks: a tight burst of pale steel chips when a
+## hit is deflected (Boneguard shield, Warden guard, crow hover).
+func spawn_clang(pos: Vector3) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	for i in 8:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _spark_mesh
+		mi.material_override = _mat(Color(0.78, 0.86, 1.0, 1.0))
+		add_child(mi)
+		mi.global_position = pos
+		var vel := Vector3(rng.randf_range(-3.4, 3.4), rng.randf_range(0.8, 3.6), rng.randf_range(-3.4, 3.4))
+		_fx.append({"node": mi, "vel": vel, "life": 0.2, "max": 0.2, "kind": "spark", "alpha": 1.0})
 
 func _spawn_sparks(pos: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -110,6 +160,8 @@ func _spawn_loot(pos: Vector3, ground_y: float, n_gold: int, n_spirit: int) -> v
 func hook_enemy(e) -> void:
 	if e.has_signal("died"):
 		e.died.connect(_on_enemy_died)
+	if e.has_signal("hit_blocked"):
+		e.hit_blocked.connect(func(pos: Vector3, _b: bool) -> void: spawn_clang(pos))
 
 func _spawn_parry_burst(pos: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -190,7 +242,7 @@ func _process(delta: float) -> void:
 			_fx.remove_at(i)
 			continue
 		if fx["kind"] == "slash":
-			node.rotate_y(11.0 * delta)
+			node.scale = node.scale * (1.0 + 1.4 * delta)  # arc blooms, then fades
 		else:
 			var vel: Vector3 = fx["vel"]
 			vel.y -= 16.0 * delta

@@ -1,11 +1,14 @@
 extends Node
-## KayKit Knight driver: FSM -> clip mapping with crossfades, 3-tier
+## KayKit Knight driver: FSM -> clip mapping with crossfades, a
+## one-shot "forced clip" channel for event moves (spin slash, shield
+## throw, parry/block reactions, air slash, landing, death), 3-tier
 ## armor tints on armor_changed, sword/shield/core bone-follow, Ember
 ## Core pulse at 1 HP. Visual only — never mutates gameplay.
 
 const HIDE_ATTACH: Array = ["1H_Sword", "2H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Round_Shield", "Spike_Shield", "Rectangle_Shield"]
 const BODY_MESHES: Array = ["Knight_Body", "Knight_Head", "Knight_ArmLeft", "Knight_ArmRight", "Knight_LegLeft", "Knight_LegRight"]
-const ONE_SHOTS: Array = ["melee", "dodge", "hurt", "plunge"]
+const COMBO_CLIPS: Array = ["1H_Melee_Attack_Slice_Horizontal",
+		"1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop"]
 
 var player: PlayerController
 var ap: AnimationPlayer
@@ -23,6 +26,12 @@ var current: String = ""
 var last_state: String = ""
 var last_combo: int = -1
 var time: float = 0.0
+var forced: String = ""
+var forced_left: float = 0.0
+var dodge_clip: String = "Dodge_Forward"
+var hurt_clip: String = "Hit_A"
+var _hurt_flip: bool = false
+var _fall_min: float = 0.0
 
 func _ready() -> void:
 	player = get_parent() as PlayerController
@@ -47,6 +56,15 @@ func _ready() -> void:
 	if helm != null and helm.get_child_count() > 0:
 		tinted.append(helm.get_child(0))
 	player.armor_changed.connect(func(_t: int, _h: int) -> void: _apply_tier())
+	# Event one-shots: signals up, visuals only.
+	player.spin_slash_performed.connect(func(_p: Vector3) -> void: _force("2H_Melee_Attack_Spin", 0.55))
+	player.shield_thrown.connect(func() -> void: _force("Throw", 0.4))
+	player.parry_landed.connect(func(_p: Vector3) -> void: _force("Block_Attack", 0.35))
+	player.shield_blocked.connect(func(_p: Vector3, _b: bool) -> void: _force("Block_Hit", 0.25))
+	player.swing_performed.connect(func(_s: int) -> void:
+		if not player.is_on_floor():
+			_force("1H_Melee_Attack_Slice_Diagonal", 0.35))
+	player.died.connect(func() -> void: _force("Death_A", 0.9))
 	_apply_tier()
 	_play("Idle")
 
@@ -83,17 +101,38 @@ func _play(clip: String) -> void:
 	ap.play(clip, 0.12)
 	current = clip
 
+func _force(clip: String, dur: float) -> void:
+	if ap != null and ap.has_animation(clip):
+		forced = clip
+		forced_left = dur
+
 func _state() -> String:
 	return player.fsm.current_name if player.fsm != null else "locomotion"
+
+## Dodge direction from the wish input relative to the hero's facing.
+func _dodge_dir_clip() -> String:
+	var wish: Vector3 = player.rig.wish_direction(player.move_input) if player.rig else Vector3.ZERO
+	if wish.length() < 0.2:
+		return "Dodge_Forward"
+	var fwd: Vector3 = -player.body_pivot.global_transform.basis.z
+	fwd.y = 0.0
+	fwd = fwd.normalized()
+	var side: float = fwd.cross(wish).y
+	var along: float = fwd.dot(wish)
+	if along > 0.5:
+		return "Dodge_Forward"
+	if along < -0.5:
+		return "Dodge_Backward"
+	return "Dodge_Right" if side < 0.0 else "Dodge_Left"
 
 func _desired() -> String:
 	match _state():
 		"hurt":
-			return "Hit_A"
+			return hurt_clip
 		"dodge":
-			return "Dodge_Forward"
+			return dodge_clip
 		"melee":
-			return "1H_Melee_Attack_Chop" if player.combo_step <= 1 else "1H_Melee_Attack_Slice_Diagonal"
+			return COMBO_CLIPS[clampi(player.combo_step, 0, 2)]
 		"plunge":
 			return "1H_Melee_Attack_Stab"
 		"guard":
@@ -112,11 +151,26 @@ func _process(delta: float) -> void:
 	if player.armor != null and player.armor.tier == ArmorState.Tier.BOXERS:
 		core_mat.emission_energy_multiplier = 2.5 + sin(time * 5.0) * 1.2
 	var st: String = _state()
+	if st != last_state:
+		if st == "dodge":
+			dodge_clip = _dodge_dir_clip()
+		elif st == "hurt":
+			_hurt_flip = not _hurt_flip
+			hurt_clip = "Hit_A" if _hurt_flip else "Hit_B"
+		elif last_state == "aerial" and st == "locomotion" and _fall_min < -5.0:
+			_force("Jump_Land", 0.22)
+		last_state = st
+	if not player.is_on_floor():
+		_fall_min = minf(_fall_min, player.velocity.y)
+	elif st != "aerial":
+		_fall_min = 0.0
+	if forced_left > 0.0:
+		forced_left -= delta
+		if current != forced:
+			_play(forced)
+		return
 	var want := _desired()
-	var restart: bool = st != last_state and st in ONE_SHOTS
-	if st == "melee" and player.combo_step != last_combo:
-		restart = true
+	var restart: bool = st == "melee" and player.combo_step != last_combo
 	if want != current or restart:
 		_play(want)
-	last_state = st
 	last_combo = player.combo_step

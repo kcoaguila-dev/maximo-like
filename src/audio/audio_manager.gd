@@ -36,6 +36,9 @@ func _ready() -> void:
 			e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
 		if e.has_signal("damaged"):
 			e.damaged.connect(_on_enemy_damaged)
+		if e.has_signal("hit_blocked"):
+			e.hit_blocked.connect(func(_pos: Vector3, broke: bool) -> void:
+				play("shield_break" if broke else "shield_clang"))
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if b.has_signal("shattered"):
 			b.shattered.connect(func() -> void: play("grave_break"))
@@ -46,6 +49,9 @@ func hook_enemy(e) -> void:
 		e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
 	if e.has_signal("damaged"):
 		e.damaged.connect(_on_enemy_damaged)
+	if e.has_signal("hit_blocked"):
+		e.hit_blocked.connect(func(_pos: Vector3, broke: bool) -> void:
+			play("shield_break" if broke else "shield_clang"))
 
 func _load_or_synth(cue: String) -> AudioStream:
 	for ext in ["wav", "ogg"]:

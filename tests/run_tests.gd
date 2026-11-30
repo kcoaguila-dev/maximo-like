@@ -257,4 +257,49 @@ func _scene_checks() -> void:
 	check(not mo.title_shown and not paused, "menu: gamepad A activates the focused Play button")
 	mo.queue_free()
 
+	# --- Animation tables: hero combo steps + enemy pattern clips ---
+	check(PlayerInputScript.RAW_BUTTONS["jump"] == JOY_BUTTON_A
+			and PlayerInputScript.RAW_BUTTONS["attack"] == JOY_BUTTON_X,
+			"raw pad layer: face buttons use the standard indices")
+	var hero_p = load("res://src/entities/player/player.tscn").instantiate()
+	root.add_child(hero_p)
+	var ha = hero_p.get_node("HeroAnim")
+	hero_p.fsm.current_name = "melee"
+	var combo_clips: Array = []
+	for step in 3:
+		hero_p.combo_step = step
+		combo_clips.append(ha._desired())
+	check(combo_clips == ["1H_Melee_Attack_Slice_Horizontal",
+			"1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop"],
+			"hero combo: steps 1/2/3 = horizontal / diagonal / heavy chop")
+	var knight_ap: AnimationPlayer = hero_p.get_node("BodyPivot/Visual/Knight/AnimationPlayer")
+	var hero_missing: Array = []
+	for c in ["2H_Melee_Attack_Spin", "Throw", "Block_Attack", "Block_Hit",
+			"Dodge_Backward", "Dodge_Left", "Dodge_Right", "Jump_Land",
+			"Hit_A", "Hit_B", "Death_A", "1H_Melee_Attack_Stab"]:
+		if not knight_ap.has_animation(c):
+			hero_missing.append(c)
+	check(hero_missing.is_empty(), "hero: all event clips exist in Knight.glb")
+	hero_p.queue_free()
+	var tables: Dictionary = {"crypt_skeleton": [0, 1], "shielded_boneguard": [0, 1],
+			"bell_tower_warden": [0, 1, 2], "grave_spitter": [0]}
+	for scene_name in tables:
+		var en = load("res://src/entities/enemies/" + scene_name + ".tscn").instantiate()
+		root.add_child(en)
+		var eap: AnimationPlayer = en.get_node("Visual/AnimationPlayer")
+		var clips: Array = []
+		for v in tables[scene_name]:
+			clips.append(en.attack_clip(v))
+		var distinct: bool = true
+		for c in clips:
+			if clips.count(c) > 1:
+				distinct = false
+		check(distinct, scene_name + ": attack pattern clips are distinct")
+		var miss: Array = []
+		for c in clips + [en.death_clip(), "Hit_A", "Hit_B"]:
+			if not eap.has_animation(c):
+				miss.append(c)
+		check(miss.is_empty(), scene_name + ": attack/hit/death clips exist in its GLB")
+		en.queue_free()
+
 	_finish()

@@ -9,6 +9,11 @@ signal died(enemy)
 ## Emitted on every landed hit; low_hp is the diegetic wound tell
 ## (true at <= 50% HP) — regular mobs never get floating HP bars.
 signal damaged(low_hp: bool)
+## A windup began; enemy_anim.gd plays attack_clip(variant).
+signal attack_started(variant: int)
+## A frontal hit was deflected (shield / guard / hover): clang
+## sparks + metallic ping subscribe; no HP was lost.
+signal hit_blocked(world_pos: Vector3, broke: bool)
 
 var hp_max: int = 30
 var hp: int = 30
@@ -20,6 +25,9 @@ var gold_value: int = 5
 var telegraph_time: float = 0.5
 
 var player: Node3D = null
+var attack_variant: int = 0
+var cur_telegraph: float = 0.5
+var _anim_driver: Node = null
 var _telegraph_meshes: Array = []
 var _telegraph_on: bool = false
 var cooldown: float = 0.0
@@ -54,6 +62,10 @@ func _ready() -> void:
 	# KayKit-rigged visuals expose an AnimationPlayer under Visual/;
 	# primitive greybox visuals have none and skip locomotion playback.
 	_anim_player = get_node_or_null("Visual/AnimationPlayer") as AnimationPlayer
+	cur_telegraph = telegraph_time
+	if _anim_player != null:
+		_anim_driver = EnemyAnim.new()
+		add_child(_anim_driver)
 
 func _physics_process(delta: float) -> void:
 	if launched_timer > 0.0 and not dead:
@@ -84,8 +96,8 @@ func _physics_process(delta: float) -> void:
 		windup += delta
 		velocity.x = 0.0
 		velocity.z = 0.0
-		_apply_telegraph(clampf(windup / telegraph_time, 0.0, 1.0))
-		if windup >= telegraph_time:
+		_apply_telegraph(clampf(windup / cur_telegraph, 0.0, 1.0))
+		if windup >= cur_telegraph:
 			windup = -1.0
 			_clear_telegraph()
 			cooldown = attack_cooldown
@@ -104,15 +116,28 @@ func _physics_process(delta: float) -> void:
 		_face(dir)
 	elif dist <= attack_range and cooldown <= 0.0:
 		windup = 0.0
+		attack_variant = pick_attack()
+		cur_telegraph = telegraph_time * telegraph_scale(attack_variant)
+		attack_started.emit(attack_variant)
 		_face(to_p.normalized())
 	else:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	move_and_slide()
 
+## Attack-pattern hooks: enemy_anim.gd plays the clips; subclasses
+## override the tables. The variant is picked when a windup starts.
+func pick_attack() -> int: return 0
+func telegraph_scale(_v: int) -> float: return 1.0
+func attack_clip(_v: int) -> String: return "1H_Melee_Attack_Chop"
+func death_clip() -> String: return "Death_A"
+func block_advance() -> bool: return false
+func has_taunt() -> bool: return false
+
 ## Rigged visuals play their walk cycle while moving, idle otherwise.
+## (When an EnemyAnim driver exists it owns all clip selection.)
 func _update_locomotion() -> void:
-	if _anim_player == null:
+	if _anim_player == null or _anim_driver != null:
 		return
 	var target: String = "Walking_A" if Vector2(velocity.x, velocity.z).length() > 0.6 else "Idle"
 	if _anim_player.has_animation(target) and (_anim_player.current_animation != target or not _anim_player.is_playing()):
@@ -212,13 +237,24 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	if hp <= 0:
 		dead = true
 		died.emit(self)
-		queue_free()
+		if _anim_player != null:
+			# Animated death: the rig plays its collapse clip while
+			# the corpse lies inert; freed once the clip has landed.
+			remove_from_group("enemies")
+			collision_layer = 0
+			collision_mask = 0
+			set_physics_process(false)
+			if _anim_driver != null:
+				_anim_driver.play_death()
+			get_tree().create_timer(0.65).timeout.connect(queue_free)
+		else:
+			queue_free()
 		return true
 	# Committed-swing poise: past 45% of the windup, only heavy or plunge
 	# hits interrupt — a light hit lands (damage + flash) but the swing
 	# still comes out. Early windup stays interruptible, so spacing and
 	# reactions still feel fair. Applies uniformly, Warden included.
-	var committed: bool = windup >= telegraph_time * 0.45
+	var committed: bool = windup >= cur_telegraph * 0.45
 	if committed and not bool(opts.get("heavy", false)) and not bool(opts.get("plunge", false)):
 		return false
 	# Never shorten an existing longer window (Warden slam recovery = 2.0s).
