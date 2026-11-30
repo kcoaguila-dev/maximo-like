@@ -82,6 +82,18 @@ func _run() -> void:
 	for i in 30:
 		await process_frame
 	check(absf(wrapf(rig.yaw - before, -PI, PI)) > 0.05, "lock-on steers camera yaw")
+	# Close-quarters fade: compress the spring hard and the
+	# knight ghosts instead of filling the screen with the
+	# inside of his helmet; restore the boom and he returns.
+	rig.lock_target = null
+	rig.spring.spring_length = 0.4
+	for i in 10:
+		await process_frame
+	check(rig._hero_faded, "camera: knight fades when the spring is fully compressed")
+	rig.spring.spring_length = p.cfg.camera_distance
+	for i in 10:
+		await process_frame
+	check(not rig._hero_faded, "camera: knight restores at normal boom distance")
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

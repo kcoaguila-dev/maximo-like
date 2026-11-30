@@ -12,6 +12,9 @@ var _last_armor_tier: int = -1
 var _manual_look_left: float = 0.0
 var _smooth_y: float = 0.0
 var _smooth_init: bool = false
+var _hero_faded: bool = false
+var _hero_hidden: bool = false
+var _hero_meshes: Array = []
 
 @onready var spring: SpringArm3D = $SpringArm3D
 @onready var cam: Camera3D = $SpringArm3D/Shake/Camera3D
@@ -19,6 +22,12 @@ var _smooth_init: bool = false
 func _ready() -> void:
 	cfg = load("res://config/tuning.tres")
 	spring.spring_length = cfg.camera_distance
+	# A swept sphere catches thin geometry (fence rails, gravestone
+	# edges) that the default ray cast slips past — the camera used
+	# to exit through fences before the arm ever shortened.
+	var ball := SphereShape3D.new()
+	ball.radius = 0.28
+	spring.shape = ball
 	pitch = cfg.camera_default_pitch
 	position.y = cfg.camera_pivot_height
 	_connect_shake_sources()
@@ -114,6 +123,7 @@ func _process(delta: float) -> void:
 	elif _manual_look_left <= 0.0:
 		_auto_align(delta)
 	rotation = Vector3(pitch, yaw, 0.0)
+	_update_hero_fade(parent_node)
 	if trauma > 0.0:
 		trauma = maxf(trauma - cfg.shake_decay * delta, 0.0)
 	if cam:
@@ -122,6 +132,44 @@ func _process(delta: float) -> void:
 			cam.position = Vector3(randf_range(-m, m), randf_range(-m, m), randf_range(-m, m))
 		elif cam.position != Vector3.ZERO:
 			cam.position = Vector3.ZERO
+
+## Close-quarters fade: when a wall or prop compresses the spring
+## until the camera sits within ~1 m of the knight, the knight
+## ghosts to a faint silhouette instead of filling the screen
+## (the live-playtest defect: full compression put the camera
+## inside his helmet). The sphere cast now bottoms the boom out
+## around 1.4 m, so the fade engages below 1.6 m of head
+## distance and restores past 2.1 m — hysteresis keeps the
+## boundary from flickering.
+func _update_hero_fade(parent_node: Node3D) -> void:
+	if cam == null or parent_node == null:
+		return
+	var head: Vector3 = parent_node.global_position + Vector3(0, 1.2, 0)
+	var d: float = cam.global_position.distance_to(head)
+	if _hero_meshes.is_empty():
+		var visual := parent_node.get_node_or_null("BodyPivot/Visual")
+		if visual != null:
+			_collect_meshes(visual)
+	var want: bool = d < 1.6 if not _hero_faded else d < 2.1
+	if want != _hero_faded:
+		_hero_faded = want
+		for mi in _hero_meshes:
+			(mi as GeometryInstance3D).transparency = 0.85 if want else 0.0
+	# Stage two: truly jammed (camera inside the knight's space)
+	# the fresnel rim pass ignores instance transparency, so a
+	# ghost still reads as a helmet filling the screen — hide
+	# the hero outright until the boom breathes again.
+	var hide: bool = d < 0.9 if not _hero_hidden else d < 1.15
+	if hide != _hero_hidden:
+		_hero_hidden = hide
+		for mi in _hero_meshes:
+			(mi as MeshInstance3D).visible = not hide
+
+func _collect_meshes(n: Node) -> void:
+	if n is MeshInstance3D:
+		_hero_meshes.append(n)
+	for c in n.get_children():
+		_collect_meshes(c)
 
 ## Gentle heroic follow: while the player runs with no manual look and
 ## no lock-on, ease yaw behind their movement heading. Any mouse/stick

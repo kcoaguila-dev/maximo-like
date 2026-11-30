@@ -1,13 +1,7 @@
-[gd_scene load_steps=6 format=3 uid="uid://grim_trap_floor"]
+[gd_scene load_steps=4 format=3 uid="uid://grim_trap_floor"]
 
 [ext_resource type="Script" path="res://src/world/prefabs/trap_floor.gd" id="1"]
-
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.45, 0.44, 0.42, 1)
-roughness = 1.0
-
-[sub_resource type="BoxMesh" id="mesh"]
-size = Vector3(3.4, 0.14, 3.4)
+[ext_resource type="PackedScene" path="res://assets/packs/dungeon/floor_tile_large.gltf.glb" id="2"]
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(3.4, 0.14, 3.4)
@@ -19,7 +13,5 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)
 shape = SubResource("shape")
 
-[node name="Slab" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)
-material_override = SubResource("mat")
-mesh = SubResource("mesh")
+[node name="Slab" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.85, 0, 0, 0, 1, 0, 0, 0, 0.85, 0, -0.05, 0)

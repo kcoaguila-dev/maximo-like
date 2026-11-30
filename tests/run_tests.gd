@@ -36,6 +36,14 @@ func _initialize() -> void:
 	check(approx(cfg.hurt_stun_seconds, 0.28) and approx(cfg.post_hit_invuln_seconds, 0.75), "tuning hurt stun + post-hit invuln values")
 	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "shield_throw", "lock_on"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size() >= 2, "InputMap action bound: " + action)
+	# Controller regression guard: every gameplay action must
+	# carry at least one joypad event, or the pad silently dies.
+	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "shield_throw", "lock_on", "dodge", "interact"]:
+		var has_joy := false
+		for e in InputMap.action_get_events(action):
+			if e is InputEventJoypadButton or e is InputEventJoypadMotion:
+				has_joy = true
+		check(has_joy, "InputMap joypad bound: " + action)
 
 	# --- ArmorState ---
 	var a = ArmorStateScript.new(ArmorStateScript.Tier.GOLD)
@@ -103,7 +111,7 @@ func _initialize() -> void:
 	# --- JumpMetrics ---
 	var h: float = JumpMetricsScript.max_jump_height(cfg.jump_velocity, cfg.gravity)
 	check(approx(h, 1.4415, 0.01), "max jump height ~1.44m")
-	check(approx(JumpMetricsScript.max_gap_distance(cfg.move_speed, cfg.jump_velocity, cfg.gravity), 4.836, 0.02), "max gap ~4.84m")
+	check(approx(JumpMetricsScript.max_gap_distance(cfg.move_speed, cfg.jump_velocity, cfg.gravity), 3.968, 0.02), "max gap ~3.97m at the 6.4 run speed")
 	check(JumpMetricsScript.max_jump_height(7.42, 0.0) == 0.0, "zero gravity fail-closed")
 	check(JumpMetricsScript.double_jump_height(cfg.jump_velocity, cfg.double_jump_scale, cfg.gravity) > h, "double jump higher")
 
@@ -129,7 +137,7 @@ func _initialize() -> void:
 	check(not MovementMathScript.can_jump(0, true, 0.0, -1.0, cfg), "no buffer, no jump")
 	check(MovementMathScript.can_mantle(0.9, cfg) and not MovementMathScript.can_mantle(1.5, cfg) and not MovementMathScript.can_mantle(0.1, cfg), "mantle rise window")
 	var av: Vector3 = MovementMathScript.approach_horizontal(Vector3.ZERO, Vector3.FORWARD, cfg.move_speed, cfg.acceleration, 0.5)
-	check(approx(av.z, -7.8), "approach reaches target speed")
+	check(approx(av.z, -cfg.move_speed), "approach reaches target speed")
 	check(approx(CameraMathScript.clamp_pitch(2.0, cfg), cfg.camera_pitch_max), "pitch clamped")
 	check(approx(CameraMathScript.yaw_toward_point(Vector3.ZERO, Vector3(0, 0, -5)), 0.0), "lock-on yaw forward")
 	check(approx(CameraMathScript.step_yaw(0.0, 1.0, 0.1), 0.1), "lock-on yaw steps at turn rate")

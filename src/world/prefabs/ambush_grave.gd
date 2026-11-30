@@ -20,8 +20,8 @@ var _t: float = 0.0
 var _player: Node3D = null
 var _dirt: CPUParticles3D
 
-@onready var slab: MeshInstance3D = $Slab
-@onready var top: MeshInstance3D = $Top
+@onready var slab: Node3D = $Slab
+@onready var top: Node3D = $Top
 @onready var collision: CollisionShape3D = $Collision
 
 func _ready() -> void:

@@ -46,6 +46,15 @@ func _run() -> void:
 			tall_found = true
 	check(not tall_found, "gold grave has no translucent cylinder taller than 1.2 m")
 	grave_scene.free()
+	# Enemy rigs must face the way they move: KayKit character
+	# GLBs face +Z natively, so each enemy's Visual instance
+	# carries a 180-degree flip aligning the mesh with the
+	# root's logical forward. Without it, they moonwalk.
+	for ep in ["crypt_skeleton", "shielded_boneguard", "grave_spitter", "bell_tower_warden"]:
+		var en: Node = load("res://src/entities/enemies/" + ep + ".tscn").instantiate()
+		var ev: Node3D = en.get_node("Visual")
+		check(ev.transform.basis.z.normalized().dot(Vector3.FORWARD) > 0.99, "enemy visual faces its logical forward: " + ep)
+		en.free()
 	# Dead tree: tapered cylinder trunk (top thinner than base).
 	var tree_scene: Node = load("res://src/world/prefabs/dead_tree.tscn").instantiate()
 	var trunk_mesh = tree_scene.get_node("Trunk").mesh

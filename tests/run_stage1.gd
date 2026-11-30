@@ -80,6 +80,12 @@ func _run() -> void:
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
+	# Audio wiring regression: the AudioManager readies BEFORE
+	# the player in tree order — its world hookup must still
+	# land (deferred), or the stage plays BGM with every
+	# signal-driven cue (swings, barks, hits) unconnected.
+	var stage_am = stage.get_node("AudioManager")
+	check(stage_am._player != null, "stage audio: manager connected to the player after ready")
 
 	# Menu overlay must never block automated runs.
 	var overlay = stage.get_node("MenuOverlay")

@@ -46,9 +46,23 @@ func _ready() -> void:
 	if bgm_player.stream != null:
 		bgm_player.play()
 	_apply_volumes()
+	# World hookup is DEFERRED (and retried in _process): this
+	# node readies before the Player and the enemies in tree
+	# order, and their groups only fill in their own _ready —
+	# scanning here found an empty world, and the shipped stage
+	# played BGM with every signal-driven cue unconnected.
+	_connect_world.call_deferred()
+
+var _world_connected: bool = false
+
+func _connect_world() -> void:
+	if _world_connected:
+		return
 	var players: Array = get_tree().get_nodes_in_group("player")
-	if players.size() > 0:
-		AudioHooks.connect_player(self, players[0])
+	if players.is_empty():
+		return
+	_world_connected = true
+	AudioHooks.connect_player(self, players[0])
 	for e in get_tree().get_nodes_in_group("enemies"):
 		AudioHooks.connect_enemy(self, e)
 	for b in get_tree().get_nodes_in_group("breakable"):
@@ -91,6 +105,8 @@ func _input(_event: InputEvent) -> void:
 		bgm_player.play()
 
 func _process(delta: float) -> void:
+	if not _world_connected:
+		_connect_world()
 	if GameSettings.bgm_volume != _vol_bgm or GameSettings.sfx_volume != _vol_sfx:
 		_apply_volumes()
 	var duck_target: float = -6.0 if get_tree().paused else 0.0

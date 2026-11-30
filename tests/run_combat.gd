@@ -846,6 +846,60 @@ func _run() -> void:
 	p.global_position = Vector3(0, 0.3, 0)
 	p.velocity = Vector3.ZERO
 	await physics_frame
+	# Separation (crowding fix): three skeletons spawned stacked
+	# hunt as a spread pack, never a single column of bones.
+	var pack: Array = []
+	for off in [Vector3(0, 0, 3.5), Vector3(0.4, 0, 3.8), Vector3(-0.4, 0, 3.8)]:
+		var m = SkelScene.instantiate()
+		root.add_child(m)
+		m.global_position = Vector3(0, 0.3, 8) + off
+		pack.append(m)
+	p.global_position = Vector3(0, 0.3, 8)
+	p.velocity = Vector3.ZERO
+	for i in 100:
+		await physics_frame
+	var min_pair: float = 99.0
+	for a in 3:
+		for b in range(a + 1, 3):
+			var dd: float = pack[a].global_position.distance_to(pack[b].global_position)
+			min_pair = minf(min_pair, dd)
+	check(min_pair > 0.55, "separation: hunting pack spreads (min pairwise > 0.55m)")
+	for m in pack:
+		m.queue_free()
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	# Attack direction: pushing forward must swing FORWARD even
+	# with the model facing away and a bystander at the flank —
+	# input wins, and the tightened snap cone cannot hijack.
+	var dir_front = SkelScene.instantiate()
+	root.add_child(dir_front)
+	dir_front.global_position = Vector3(-6, 0.3, -6.0)
+	dir_front.move_speed = 0.0
+	dir_front.cooldown = 999.0
+	var dir_flank = SkelScene.instantiate()
+	root.add_child(dir_flank)
+	dir_flank.global_position = Vector3(-3.4, 0.3, -3.2)
+	dir_flank.move_speed = 0.0
+	dir_flank.cooldown = 999.0
+	p.global_position = Vector3(-6, 0.3, -4.0)
+	p.velocity = Vector3.ZERO
+	p.rig.yaw = 0.0
+	p.body_pivot.rotation.y = 2.2
+	p.set_move(Vector2(0, -1))
+	await physics_frame
+	p.do_attack_press()
+	for i in 24:
+		await physics_frame
+	check(dir_front.hp < dir_front.hp_max, "attack direction: forward swing hits the enemy in front")
+	check(dir_flank.hp == dir_flank.hp_max, "attack direction: flank bystander NOT snapped to (no sideways hijack)")
+	check(PlayerCombat.facing_dir(p).dot(Vector3(0, 0, -1)) > 0.9, "attack direction: knight faces the pushed direction after the swing")
+	p.set_move(Vector2.ZERO)
+	dir_front.queue_free()
+	dir_flank.queue_free()
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	await physics_frame
 	# Flameblade: a light swing burns for exactly x1.5 (10 -> 15).
 	var fs1 = SkelScene.instantiate()
 	root.add_child(fs1)

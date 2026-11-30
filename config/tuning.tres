@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 gravity = 30.0
-move_speed = 7.8
+move_speed = 6.4
 acceleration = 65.0
 jump_velocity = 9.3
 double_jump_scale = 0.85
@@ -60,7 +60,7 @@ hurt_stun_seconds = 0.28
 post_hit_invuln_seconds = 0.75
 parry_window_seconds = 0.2
 combo_step_impulses = [2.5, 2.8, 5.2]
-dodge_speed = 9.5
+dodge_speed = 8.6
 dodge_duration = 0.28
 dodge_iframes = 0.22
 dodge_cooldown = 0.45

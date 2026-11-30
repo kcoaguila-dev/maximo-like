@@ -25,7 +25,7 @@ func _init() -> void:
 	telegraph_time = 0.55
 	spirit_value = 3
 	gold_value = 6
-	move_speed = 4.0
+	move_speed = 4.4
 
 ## Hover immunity: while hovering / winding up, low ground swings
 ## whistle underneath — only air slashes, plunges, heavy hits (the

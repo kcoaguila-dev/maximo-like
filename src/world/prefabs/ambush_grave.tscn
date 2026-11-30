@@ -1,16 +1,8 @@
-[gd_scene load_steps=8 format=3 uid="uid://grim_ambush_grave"]
+[gd_scene load_steps=5 format=3 uid="uid://grim_ambush_grave"]
 
 [ext_resource type="Script" path="res://src/world/prefabs/ambush_grave.gd" id="1"]
-
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.42, 0.43, 0.47, 1)
-roughness = 1.0
-
-[sub_resource type="BoxMesh" id="mesh"]
-size = Vector3(0.9, 1.3, 0.22)
-
-[sub_resource type="BoxMesh" id="mesh_top"]
-size = Vector3(0.9, 0.3, 0.24)
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/gravestone.gltf" id="2"]
+[ext_resource type="PackedScene" path="res://assets/packs/dungeon/rubble_half.gltf.glb" id="3"]
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(0.9, 1.4, 0.3)
@@ -22,12 +14,8 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
 shape = SubResource("shape")
 
-[node name="Slab" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
-material_override = SubResource("mat")
-mesh = SubResource("mesh")
+[node name="Slab" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.75, 0, 0, 0, 0.75, 0, 0, 0, 0.75, 0, 0, 0)
 
-[node name="Top" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0)
-material_override = SubResource("mat")
-mesh = SubResource("mesh_top")
+[node name="Top" parent="." instance=ExtResource("3")]
+transform = Transform3D(0.3, 0, 0, 0, 0.18, 0, 0, 0, 0.3, -0.6, 0, 0)

@@ -229,6 +229,8 @@ func _on_boss_died() -> void:
 
 func _process(delta: float) -> void:
 	_tick_overlays(delta)
+	if boss != null and not is_instance_valid(boss):
+		boss = null  # freed (boss killed / scene changed): stop polling it
 	if boss == null:
 		_find_boss()
 	# Zone 5 proximity also raises the boss bar (before first blood).

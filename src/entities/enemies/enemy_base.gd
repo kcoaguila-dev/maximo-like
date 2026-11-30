@@ -126,6 +126,9 @@ func _physics_process(delta: float) -> void:
 			# Deterministic flank bias: packs spread instead of stacking.
 			var side: float = 1.0 if get_instance_id() % 2 == 0 else -1.0
 			dir = (dir + Vector3(-dir.z, 0, dir.x) * side * 0.35).normalized()
+		var push: Vector3 = _separation_push()
+		if push.length() > 0.01:
+			dir = (dir + push * 1.4).normalized()
 		velocity.x = dir.x * move_speed
 		velocity.z = dir.z * move_speed
 		_face(dir)
@@ -136,9 +139,31 @@ func _physics_process(delta: float) -> void:
 		attack_started.emit(attack_variant)
 		_face(to_p.normalized())
 	else:
-		velocity.x = 0.0
-		velocity.z = 0.0
+		# Even at rest, packmates shuffle apart instead of
+		# standing stacked inside each other.
+		var rest_push: Vector3 = _separation_push()
+		if rest_push.length() > 0.05:
+			velocity.x = rest_push.x * move_speed * 0.6
+			velocity.z = rest_push.z * move_speed * 0.6
+		else:
+			velocity.x = 0.0
+			velocity.z = 0.0
 	move_and_slide()
+
+## Boids-lite separation: packmates inside ~1.15 m push apart,
+## so a hunting pack rings the player instead of stacking into
+## one camera-blocking column of bones on the same spot.
+func _separation_push() -> Vector3:
+	var push := Vector3.ZERO
+	for o in get_tree().get_nodes_in_group("enemies"):
+		if o == self or not is_instance_valid(o):
+			continue
+		var away: Vector3 = global_position - (o as Node3D).global_position
+		away.y = 0.0
+		var d: float = away.length()
+		if d > 0.01 and d < 1.15:
+			push += away / d * (1.15 - d)
+	return push
 
 ## Attack-pattern hooks: enemy_anim.gd plays the clips; subclasses
 ## override the tables. The variant is picked when a windup starts.

@@ -3,7 +3,7 @@ extends Resource
 ## Single source of truth for gameplay numbers. Instance: config/tuning.tres.
 
 @export var gravity: float = 30.0
-@export var move_speed: float = 7.8
+@export var move_speed: float = 6.4
 @export var acceleration: float = 65.0
 @export var jump_velocity: float = 9.3
 @export var double_jump_scale: float = 0.85
@@ -81,7 +81,7 @@ extends Resource
 @export var post_hit_invuln_seconds: float = 0.75
 @export var parry_window_seconds: float = 0.20
 @export var combo_step_impulses: Array[float] = [2.5, 2.8, 5.2]
-@export var dodge_speed: float = 9.5
+@export var dodge_speed: float = 8.6
 @export var dodge_duration: float = 0.28
 @export var dodge_iframes: float = 0.22
 @export var dodge_cooldown: float = 0.45

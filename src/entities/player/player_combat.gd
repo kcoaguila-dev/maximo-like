@@ -27,19 +27,30 @@ static func reward_kill(p, e, spirit_mult: float = 1.0) -> void:
 	p.add_spirits(int(round(float(e.spirit_value) * p.armor.spirit_multiplier(p.cfg) * spirit_mult)))
 	p.add_gold(e.gold_value)
 
+## Attack intent first: if the player is actively pushing a
+## direction, the knight faces THAT way instantly at swing
+## start — an attack always goes where you push, never toward
+## wherever the model's turn lag or a bystander enemy points.
+static func face_input(p) -> void:
+	if p.move_input.length() > 0.3 and p.rig:
+		var w: Vector3 = p.rig.wish_direction(p.move_input)
+		if w.length() > 0.01:
+			p.body_pivot.rotation.y = atan2(-w.x, -w.z)
+
 ## Shared swing-start facing snap: lock-on target, else the
-## nearest living enemy in front.
+## nearest living enemy in a TIGHT frontal cone (magnetism
+## refines an attack; it must never hijack one sideways).
 static func snap_to_target(p) -> void:
 	var target: Node3D = null
 	if p.rig and p.rig.lock_target and is_instance_valid(p.rig.lock_target):
 		target = p.rig.lock_target
 	else:
-		var best_d: float = 3.5
+		var best_d: float = 3.0
 		for e in p.get_tree().get_nodes_in_group("enemies"):
 			if e.dead:
 				continue
 			var d: float = p.global_position.distance_to(e.global_position)
-			if d < best_d and in_arc(p, e.global_position, 3.5, 0.0):
+			if d < best_d and in_arc(p, e.global_position, 3.0, 0.5):
 				best_d = d
 				target = e
 	if target != null:
@@ -51,6 +62,7 @@ static func snap_to_target(p) -> void:
 ## Swing start (combo enter + every chain): snap the facing and
 ## step INTO the swing with the per-step forward impulse.
 static func begin_swing_step(p) -> void:
+	face_input(p)
 	snap_to_target(p)
 	var idx: int = mini(p.combo_step, p.cfg.combo_step_impulses.size() - 1)
 	var f: Vector3 = facing_dir(p)
@@ -59,6 +71,7 @@ static func begin_swing_step(p) -> void:
 
 ## Heavy Chop start: same snap, one strong committed lunge.
 static func begin_heavy_step(p) -> void:
+	face_input(p)
 	snap_to_target(p)
 	var f: Vector3 = facing_dir(p)
 	p.velocity.x += f.x * p.cfg.heavy_chop_impulse

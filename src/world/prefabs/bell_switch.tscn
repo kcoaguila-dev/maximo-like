@@ -1,6 +1,7 @@
 [gd_scene load_steps=5 format=3 uid="uid://grim_bell"]
 
 [ext_resource type="Script" path="res://src/world/prefabs/bell_switch.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/fence_pillar.gltf" id="2"]
 
 [sub_resource type="StandardMaterial3D" id="bronze"]
 albedo_color = Color(0.55, 0.42, 0.2, 1)
@@ -13,8 +14,6 @@ bottom_radius = 0.32
 height = 0.48
 radial_segments = 12
 
-[sub_resource type="BoxMesh" id="mountmesh"]
-size = Vector3(0.16, 0.5, 0.16)
 
 [sub_resource type="SphereShape3D" id="shape"]
 radius = 0.45
@@ -29,7 +28,5 @@ shape = SubResource("shape")
 material_override = SubResource("bronze")
 mesh = SubResource("bellmesh")
 
-[node name="Mount" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
-material_override = SubResource("bronze")
-mesh = SubResource("mountmesh")
+[node name="Mount" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.7, 0, 0, 0, 0.23, 0, 0, 0, 0.7, 0, 0.2, 0)

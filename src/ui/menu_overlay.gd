@@ -155,6 +155,12 @@ func _process(delta: float) -> void:
 			if lab != null:
 				lab.text = txt
 				MenuStyle.font_label(lab, 12, MenuStyle.GOLD)
+			# The big bottom line carries the same diagnosis in
+			# plain words: no pad seen vs pad ready.
+			var pst2 := get_node_or_null("PressStart") as Label
+			if pst2 != null:
+				pst2.text = "NO GAMEPAD SEEN — PRESS ANY PAD BUTTON TO WAKE IT · ENTER ALSO STARTS" \
+						if pads.is_empty() else "PRESS START ON YOUR GAMEPAD — OR ENTER"
 	_handle_pad_edges(edges)
 
 ## One tick of raw pad edges (bit b = joy button b). Extracted
@@ -233,8 +239,14 @@ func _on_play() -> void:
 	var hud := _hud()
 	if hud != null:
 		hud.visible = true
-		hud.modulate.a = 0.0
-		create_tween().tween_property(hud, "modulate:a", 1.0, 0.35)
+		# CanvasLayer has no modulate of its own — fade the
+		# Control children in instead (the old code threw a
+		# script error on every Play press).
+		var tw := create_tween()
+		for c in hud.get_children():
+			if c is CanvasItem:
+				(c as CanvasItem).modulate.a = 0.0
+				tw.parallel().tween_property(c, "modulate:a", 1.0, 0.35)
 
 func _input(event: InputEvent) -> void:
 	if not _active:
