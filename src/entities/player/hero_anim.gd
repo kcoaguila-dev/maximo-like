@@ -13,6 +13,7 @@ const COMBO_CLIPS: Array = ["1H_Melee_Attack_Slice_Horizontal",
 var player: PlayerController
 var ap: AnimationPlayer
 var skel: Skeleton3D
+var knight: Node3D
 var sword_mesh: Node3D
 var shield_mesh: Node3D
 var core: MeshInstance3D
@@ -28,6 +29,7 @@ var last_combo: int = -1
 var time: float = 0.0
 var forced: String = ""
 var forced_left: float = 0.0
+var forced_speed: float = 1.0
 var dodge_clip: String = "Dodge_Forward"
 var hurt_clip: String = "Hit_A"
 var _hurt_flip: bool = false
@@ -35,7 +37,7 @@ var _fall_min: float = 0.0
 
 func _ready() -> void:
 	player = get_parent() as PlayerController
-	var knight: Node3D = player.get_node("BodyPivot/Visual/Knight")
+	knight = player.get_node("BodyPivot/Visual/Knight") as Node3D
 	ap = knight.get_node("AnimationPlayer") as AnimationPlayer
 	skel = knight.get_node("Rig/Skeleton3D") as Skeleton3D
 	for n in HIDE_ATTACH:
@@ -57,13 +59,13 @@ func _ready() -> void:
 		tinted.append(helm.get_child(0))
 	player.armor_changed.connect(func(_t: int, _h: int) -> void: _apply_tier())
 	# Event one-shots: signals up, visuals only.
-	player.spin_slash_performed.connect(func(_p: Vector3) -> void: _force("2H_Melee_Attack_Spin", 0.55))
-	player.shield_thrown.connect(func() -> void: _force("Throw", 0.4))
-	player.parry_landed.connect(func(_p: Vector3) -> void: _force("Block_Attack", 0.35))
-	player.shield_blocked.connect(func(_p: Vector3, _b: bool) -> void: _force("Block_Hit", 0.25))
+	player.spin_slash_performed.connect(func(_p: Vector3) -> void: _force("2H_Melee_Attack_Spin", 0.55, 2.5))
+	player.shield_thrown.connect(func() -> void: _force("Throw", 0.4, 2.2))
+	player.parry_landed.connect(func(_p: Vector3) -> void: _force("Block_Attack", 0.35, 2.5))
+	player.shield_blocked.connect(func(_p: Vector3, _b: bool) -> void: _force("Block_Hit", 0.25, 2.0))
 	player.swing_performed.connect(func(_s: int) -> void:
 		if not player.is_on_floor():
-			_force("1H_Melee_Attack_Slice_Diagonal", 0.35))
+			_force("1H_Melee_Attack_Slice_Diagonal", 0.35, 2.2))
 	player.died.connect(func() -> void: _force("Death_A", 0.9))
 	_apply_tier()
 	_play("Idle")
@@ -99,12 +101,33 @@ func _play(clip: String) -> void:
 	if clip == "" or not ap.has_animation(clip):
 		return
 	ap.play(clip, 0.12)
+	ap.speed_scale = 1.0
 	current = clip
 
-func _force(clip: String, dur: float) -> void:
+## Timed play (0.04 s blend): the WHOLE clip is squeezed into
+## `duration` seconds, so a 1.0-1.4 s KayKit swing completes its
+## full arc (windup -> apex at the hit frame -> follow-through)
+## inside the gameplay window instead of dying mid-windup at 1.0x.
+func _play_timed(clip: String, duration: float, sp_min: float, sp_max: float) -> void:
+	if clip == "" or not ap.has_animation(clip):
+		return
+	ap.play(clip, 0.04)
+	ap.speed_scale = clampf(ap.get_animation(clip).length / duration, sp_min, sp_max)
+	current = clip
+
+## Fixed-speed one-shot (spin / throw / parry / block): razor-sharp.
+func _play_fast(clip: String, speed: float) -> void:
+	if clip == "" or not ap.has_animation(clip):
+		return
+	ap.play(clip, 0.04)
+	ap.speed_scale = speed
+	current = clip
+
+func _force(clip: String, dur: float, speed: float = 1.0) -> void:
 	if ap != null and ap.has_animation(clip):
 		forced = clip
 		forced_left = dur
+		forced_speed = speed
 
 func _state() -> String:
 	return player.fsm.current_name if player.fsm != null else "locomotion"
@@ -145,12 +168,16 @@ func _desired() -> String:
 
 func _process(delta: float) -> void:
 	time += delta
+	var st: String = _state()
+	# Plunge pose: pitch the whole rig so the blade points straight
+	# down at the ground (Maximo's down-strike); eases back on exit.
+	var target_pitch: float = -1.15 if st == "plunge" else 0.0
+	knight.rotation.x = move_toward(knight.rotation.x, target_pitch, delta * 9.0)
 	_follow(sword_mesh, bone_sword, Transform3D.IDENTITY)
 	_follow(shield_mesh, bone_shield, Transform3D.IDENTITY)
 	_follow(core, bone_chest, Transform3D(Basis.IDENTITY, Vector3(0, 0.10, 0.21)))
 	if player.armor != null and player.armor.tier == ArmorState.Tier.BOXERS:
 		core_mat.emission_energy_multiplier = 2.5 + sin(time * 5.0) * 1.2
-	var st: String = _state()
 	if st != last_state:
 		if st == "dodge":
 			dodge_clip = _dodge_dir_clip()
@@ -158,7 +185,7 @@ func _process(delta: float) -> void:
 			_hurt_flip = not _hurt_flip
 			hurt_clip = "Hit_A" if _hurt_flip else "Hit_B"
 		elif last_state == "aerial" and st == "locomotion" and _fall_min < -5.0:
-			_force("Jump_Land", 0.22)
+			_force("Jump_Land", 0.22, 1.6)
 		last_state = st
 	if not player.is_on_floor():
 		_fall_min = minf(_fall_min, player.velocity.y)
@@ -167,10 +194,16 @@ func _process(delta: float) -> void:
 	if forced_left > 0.0:
 		forced_left -= delta
 		if current != forced:
-			_play(forced)
+			_play_fast(forced, forced_speed)
 		return
 	var want := _desired()
 	var restart: bool = st == "melee" and player.combo_step != last_combo
 	if want != current or restart:
-		_play(want)
+		if st == "melee":
+			# Sync the clip to the 0.34 s combo window (apex ~hit frame).
+			_play_timed(want, MeleeComboState.DURATION, 1.8, 4.2)
+		elif st == "dodge":
+			_play_timed(want, player.cfg.dodge_duration, 1.0, 5.0)
+		else:
+			_play(want)
 	last_combo = player.combo_step

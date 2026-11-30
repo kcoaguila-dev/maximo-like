@@ -104,6 +104,11 @@ func _process(delta: float) -> void:
 			if lab != null:
 				lab.text = txt
 				MenuStyle.font_label(lab, 12, MenuStyle.GOLD)
+	_handle_pad_edges(edges)
+
+## One tick of raw pad edges (bit b = joy button b). Extracted
+## from _process so headless checks drive the exact same logic.
+func _handle_pad_edges(edges: int) -> void:
 	if edges == 0:
 		return
 	# Start only: no other button may pause/resume from the poll

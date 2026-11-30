@@ -255,6 +255,21 @@ func _scene_checks() -> void:
 	ev_a.pressed = true
 	mo._input(ev_a)
 	check(not mo.title_shown and not paused, "menu: gamepad A activates the focused Play button")
+	# Raw poll path: button 9 (R3) must never pause; Start must;
+	# A yields to _input on frames it already handled a press.
+	mo._handle_pad_edges(1 << 9)
+	check(not mo.pause_shown and not paused, "menu poll: button 9 (R3) never pauses the game")
+	mo._handle_pad_edges(1 << JOY_BUTTON_START)
+	check(mo.pause_shown and paused, "menu poll: Start pauses")
+	mo._on_resume()
+	mo._show_title()
+	play.grab_focus()
+	mo._joy_input_frame = Engine.get_process_frames()
+	mo._handle_pad_edges(1 << JOY_BUTTON_A)
+	check(mo.title_shown and paused, "menu poll: A suppressed when _input handled this frame")
+	mo._joy_input_frame = -1
+	mo._handle_pad_edges(1 << JOY_BUTTON_A)
+	check(not mo.title_shown and not paused, "menu poll: A presses focused Play when _input is silent")
 	mo.queue_free()
 
 	# --- Animation tables: hero combo steps + enemy pattern clips ---
@@ -280,6 +295,17 @@ func _scene_checks() -> void:
 		if not knight_ap.has_animation(c):
 			hero_missing.append(c)
 	check(hero_missing.is_empty(), "hero: all event clips exist in Knight.glb")
+	# Swing timing sync: melee clips squeeze into the 0.34 s combo
+	# window (speed_scale > 1.5); locomotion resets to 1.0.
+	hero_p.fsm.current_name = "melee"
+	hero_p.combo_step = 0
+	ha._process(0.016)
+	check(ha.ap.speed_scale > 1.5, "hero anim: melee swing speed-synced to the combo window")
+	hero_p.fsm.current_name = "locomotion"
+	hero_p.velocity = Vector3.ZERO
+	ha._process(0.016)
+	check(ha.ap.current_animation == "Idle" and ha.ap.speed_scale == 1.0,
+			"hero anim: locomotion resets speed_scale to 1.0")
 	hero_p.queue_free()
 	var tables: Dictionary = {"crypt_skeleton": [0, 1], "shielded_boneguard": [0, 1],
 			"bell_tower_warden": [0, 1, 2], "grave_spitter": [0]}
@@ -301,5 +327,22 @@ func _scene_checks() -> void:
 				miss.append(c)
 		check(miss.is_empty(), scene_name + ": attack/hit/death clips exist in its GLB")
 		en.queue_free()
+
+	# Enemy attack sync: clip speed follows cur_telegraph (apex at
+	# the hit frame), then locomotion resets speed_scale to 1.0.
+	var sk_a = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	root.add_child(sk_a)
+	var ea = sk_a._anim_driver
+	sk_a.cur_telegraph = 0.42
+	sk_a.attack_started.emit(0)
+	var sp1: float = ea.ap.speed_scale
+	check(sp1 > 1.15, "enemy anim: attack clip sped up so its apex meets the telegraph")
+	sk_a.cur_telegraph = 0.84
+	sk_a.attack_started.emit(0)
+	check(ea.ap.speed_scale < sp1 * 0.75, "enemy anim: doubling the telegraph slows the clip proportionally")
+	ea._oneshot_left = 0.0
+	ea._process(0.016)
+	check(ea.ap.speed_scale == 1.0, "enemy anim: locomotion resets speed_scale to 1.0")
+	sk_a.queue_free()
 
 	_finish()

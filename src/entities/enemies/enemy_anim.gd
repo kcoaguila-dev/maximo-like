@@ -20,7 +20,7 @@ func _ready() -> void:
 	if ap == null:
 		queue_free()
 		return
-	e.attack_started.connect(func(v: int) -> void: _start_oneshot(e.attack_clip(v)))
+	e.attack_started.connect(_on_attack)
 	e.damaged.connect(func(_low: bool) -> void:
 		_hit_flip = not _hit_flip
 		_start_oneshot("Hit_A" if _hit_flip else "Hit_B"))
@@ -34,11 +34,25 @@ func _play(clip: String, blend: float = 0.1) -> bool:
 	if clip == "" or not ap.has_animation(clip):
 		return false
 	ap.play(clip, blend)
+	ap.speed_scale = 1.0
 	return true
 
 func _start_oneshot(clip: String) -> void:
 	if _play(clip):
 		_oneshot_left = minf(ap.get_animation(clip).length, 1.1)
+
+## Attack sync: scale the clip so its strike apex (~60% through a
+## KayKit attack) lands exactly when the gameplay hit fires — at
+## e.cur_telegraph. _oneshot_left tracks the SCALED duration so
+## the pose neither freezes after the swing nor cuts it early.
+func _on_attack(v: int) -> void:
+	var clip: String = e.attack_clip(v)
+	if clip == "" or not ap.has_animation(clip):
+		return
+	ap.play(clip, 0.06)
+	var len: float = ap.get_animation(clip).length
+	ap.speed_scale = clampf((len * 0.60) / maxf(e.cur_telegraph, 0.2), 0.9, 3.0)
+	_oneshot_left = len / ap.speed_scale
 
 func play_death() -> void:
 	_oneshot_left = 0.0
