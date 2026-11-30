@@ -187,8 +187,8 @@ def blend_weights(x, z, h):
         d = math.hypot(x - cx, z - cz)
         cobble = max(cobble, _smoothstep(r, r - 3.0, d))
     bog = _smoothstep(9.0, 6.0, math.hypot(x + 4.0, z + 20.0))
+    dirt *= (1.0 - cobble) * (1.0 - bog)  # no dirt stripe across the bog
     grass = max(0.0, 1.0 - dirt - cobble)
-    dirt *= (1.0 - cobble)
     return (grass, dirt, cobble, bog)
 
 

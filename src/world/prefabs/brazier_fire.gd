@@ -14,19 +14,29 @@ func _ready() -> void:
 	_configure_flame($Flame as CPUParticles3D)
 	_configure_embers($Embers as CPUParticles3D)
 
-func _flame_quad(size: float, energy: float) -> QuadMesh:
+func _flame_quad(size: float) -> QuadMesh:
+	# Soft additive sprite: radial teardrop texture, no depth write —
+	# overlapping particles melt into one flame instead of stacking
+	# into the hard orange blocks the flat quads produced.
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.albedo_color = Color(1.0, 0.62, 0.18, 0.9)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.5, 0.1)
-	mat.emission_energy_multiplier = energy
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = load("res://assets/textures/flame_soft.png")
+	mat.albedo_color = Color(1.0, 1.0, 1.0, 0.85)
 	var quad := QuadMesh.new()
 	quad.size = Vector2(size, size)
 	quad.material = mat
 	return quad
+
+func _taper_curve() -> Curve:
+	var c := Curve.new()
+	c.add_point(Vector2(0.0, 0.5))
+	c.add_point(Vector2(0.35, 1.0))
+	c.add_point(Vector2(1.0, 0.12))
+	return c
 
 func _ramp(points: Array) -> Gradient:
 	var grad := Gradient.new()
@@ -54,12 +64,13 @@ func _configure_flame(p: CPUParticles3D) -> void:
 	p.damping_max = 0.6
 	p.scale_amount_min = 0.7
 	p.scale_amount_max = 1.15
+	p.scale_amount_curve = _taper_curve()
 	p.color_ramp = _ramp([
-		[0.0, Color(1.0, 0.78, 0.30, 0.95)],
-		[0.45, Color(1.0, 0.50, 0.12, 0.85)],
+		[0.0, Color(1.0, 0.80, 0.34, 0.95)],
+		[0.45, Color(1.0, 0.50, 0.12, 0.8)],
 		[1.0, Color(0.85, 0.18, 0.02, 0.0)],
 	])
-	p.mesh = _flame_quad(0.42 * s, 2.6)
+	p.mesh = _flame_quad(0.40 * s)
 
 func _configure_embers(p: CPUParticles3D) -> void:
 	var s := flame_scale
@@ -78,4 +89,4 @@ func _configure_embers(p: CPUParticles3D) -> void:
 		[0.0, Color(1.0, 0.66, 0.24, 1.0)],
 		[1.0, Color(1.0, 0.4, 0.08, 0.0)],
 	])
-	p.mesh = _flame_quad(0.07 * s, 3.2)
+	p.mesh = _flame_quad(0.06 * s)

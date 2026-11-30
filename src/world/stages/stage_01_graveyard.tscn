@@ -1,4 +1,4 @@
-[gd_scene load_steps=110 format=3 uid="uid://grim_stage01_v2"]
+[gd_scene load_steps=114 format=3 uid="uid://grim_stage01_v2"]
 
 
 
@@ -106,6 +106,12 @@
 
 [ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/pillar.gltf" id="hw_pillar"]
 
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/bone_A.gltf" id="hw_bone_A"]
+
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/bone_B.gltf" id="hw_bone_B"]
+
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/bone_C.gltf" id="hw_bone_C"]
+
 [ext_resource type="PackedScene" path="res://assets/packs/dungeon/wall.gltf.glb" id="dg_wall"]
 
 [ext_resource type="PackedScene" path="res://assets/packs/dungeon/wall_arched.gltf.glb" id="dg_wall_arched"]
@@ -143,6 +149,8 @@
 [ext_resource type="PackedScene" path="res://assets/packs/dungeon/wall_doorway.glb" id="dg_wall_doorway"]
 
 [ext_resource type="PackedScene" path="res://assets/packs/dungeon/chest_gold.glb" id="dg_chest_gold"]
+
+[ext_resource type="PackedScene" path="res://assets/models/grass_tuft.glb" id="tuft"]
 
 [ext_resource type="Texture2D" path="res://assets/textures/moon_glow.png" id="glowtex"]
 
@@ -607,19 +615,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23.2, 0.673, 7.4)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, -0.042, 21)
 
 [node name="TorchFire1" parent="Zone1/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 1.128, 21)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29, 0.748, 21)
+flame_scale = 0.55
 
 [node name="Torch2" parent="Zone1/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, -0.039, 11)
 
 [node name="TorchFire2" parent="Zone1/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 1.131, 11)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -39, 0.751, 11)
+flame_scale = 0.55
 
 [node name="Torch3" parent="Zone1/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, -0.015, 15.5)
 
 [node name="TorchFire3" parent="Zone1/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 1.155, 15.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 0.775, 15.5)
+flame_scale = 0.55
 
 [node name="Grave1" parent="Zone1/Dressing" instance=ExtResource("hw_gravestone")]
 transform = Transform3D(0.921, 0, 0.389, 0, 1, 0, -0.389, 0, 0.921, -43, -0.127, 24)
@@ -650,6 +661,54 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.8, -0.086, 13)
 
 [node name="Skull1" parent="Zone1/Dressing" instance=ExtResource("hw_skull")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, -0.142, 18.5)
+
+[node name="Tuft1" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.223, 0, 0.283, 0, 1.307, 0, -0.283, 0, 1.223, -35.996, -0.013, 19.99)
+
+[node name="Tuft2" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.147, 0, 0.136, 0, 1.15, 0, -0.136, 0, 1.147, -36.49, -0.008, 18.8)
+
+[node name="Tuft3" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.938, 0, 0.569, 0, 0.939, 0, -0.569, 0, -0.938, -30.38, -0.015, 17.699)
+
+[node name="Tuft4" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.35, 0, 1.421, 0, 1.432, 0, -1.421, 0, -0.35, -32.639, -0.024, 24.017)
+
+[node name="Tuft5" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.861, 0, 1.105, 0, 1.212, 0, -1.105, 0, 0.861, -30.382, 0.053, 15.456)
+
+[node name="Tuft6" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.156, 0, 0.737, 0, 1.456, 0, -0.737, 0, 1.156, -29.809, -0.022, 19.827)
+
+[node name="Tuft7" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.16, 0, 0.232, 0, 0.978, 0, -0.232, 0, 1.16, -37.964, -0.019, 11.275)
+
+[node name="Tuft8" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.606, 0, 0.917, 0, 1.169, 0, -0.917, 0, 0.606, -31.667, -0.023, 24.214)
+
+[node name="Tuft9" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.792, 0, 1.1, 0, 1.234, 0, -1.1, 0, -0.792, -39.367, -0.021, 17.626)
+
+[node name="Tuft10" parent="Zone1/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.931, 0, 1.062, 0, 1.313, 0, -1.062, 0, -0.931, -40.556, -0.02, 12.69)
+
+[node name="Pebble1" parent="Zone1/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.108, 0, 0.104, 0, 0.105, 0, -0.104, 0, -0.108, -29.824, -0.032, 15.476)
+
+[node name="Pebble2" parent="Zone1/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.053, 0, 0.09, 0, 0.073, 0, -0.09, 0, -0.053, -29.919, -0.093, 21.767)
+
+[node name="Pebble3" parent="Zone1/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.113, 0, 0.171, 0, 0.144, 0, -0.171, 0, 0.113, -33.296, -0.09, 8.32)
+
+[node name="Pebble4" parent="Zone1/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.023, 0, 0.168, 0, 0.119, 0, -0.168, 0, 0.023, -36.655, -0.089, 8.584)
+
+[node name="Bones1" parent="Zone1/Dressing" instance=ExtResource("hw_bone_A")]
+transform = Transform3D(0.082, 0, 0.997, 0, 1, 0, -0.997, 0, 0.082, -28.337, 0.253, 7.07)
+
+[node name="Bones2" parent="Zone1/Dressing" instance=ExtResource("hw_bone_B")]
+transform = Transform3D(-0.591, 0, 0.807, 0, 1, 0, -0.807, 0, -0.591, -35.935, -0.05, 12.768)
 
 [node name="ChestPlaza" parent="Zone1" instance=ExtResource("bc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -31, 0.007, 24)
@@ -709,8 +768,8 @@ shape = SubResource("shape_3p6_1p5_1p6")
 [node name="SpringboardBase" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_large")]
 transform = Transform3D(-0.227, 0, 0.796, 0, 0.45, 0, -0.225, 0, -0.802, -19.5, 3.077, -25.5)
 
-[node name="Springboard" parent="Zone2/Dressing" instance=ExtResource("dg_floor_tile_small_broken_A")]
-transform = Transform3D(-0.887, 0, 1.162, 0, 1, 0, -0.881, 0, -1.171, -19.5, 4.597, -25.5)
+[node name="Springboard" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.461, 0, 0.845, 0, 0.3, 0, -0.458, 0, -0.852, -19.5, 3.622, -25.5)
 
 [node name="SpringboardBody" type="StaticBody3D" parent="Zone2/Dressing"]
 transform = Transform3D(-0.71, 0, 0.704, 0, 1, 0, -0.704, 0, -0.71, -19.5, 4.497, -25.5)
@@ -731,16 +790,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.5, 5.107, -27.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12.5, 4.845, -32)
 
 [node name="Tree1" parent="Zone2/Dressing" instance=ExtResource("hw_tree_dead_large")]
-transform = Transform3D(-0.323, 0, 0.946, 0, 1, 0, -0.946, 0, -0.323, -41, 1.04, -4)
+transform = Transform3D(-0.372, 0, 1.088, 0, 1.15, 0, -1.088, 0, -0.372, -41, 1.04, -4)
 
 [node name="Tree2" parent="Zone2/Dressing" instance=ExtResource("hw_tree_dead_medium")]
-transform = Transform3D(0.955, 0, 0.296, 0, 1, 0, -0.296, 0, 0.955, -17, 1.889, -16)
+transform = Transform3D(1.194, 0, 0.369, 0, 1.25, 0, -0.369, 0, 1.194, -17, 1.889, -16)
 
 [node name="Tree3" parent="Zone2/Dressing" instance=ExtResource("hw_tree_dead_medium")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -38, 1.732, -26)
+transform = Transform3D(0.344, 0, 0.885, 0, 0.95, 0, -0.885, 0, 0.344, -38, 1.732, -26)
 
-[node name="Tree4" parent="Zone2/Dressing" instance=ExtResource("hw_tree_dead_small")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -23, 1.966, -3)
+[node name="Tree4" parent="Zone2/Dressing" instance=ExtResource("hw_tree_dead_medium")]
+transform = Transform3D(-0.989, 0, 0.352, 0, 1.05, 0, -0.352, 0, -0.989, -23, 1.966, -3)
 
 [node name="Grave6" parent="Zone2/Dressing" instance=ExtResource("hw_gravestone")]
 transform = Transform3D(0.878, 0, 0.479, 0, 1, 0, -0.479, 0, 0.878, -33, 1.695, -19)
@@ -777,6 +836,84 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -37, 1.838, -9)
 
 [node name="Weeds6" parent="Zone2/Dressing" instance=ExtResource("dg_floor_tile_small_weeds_A")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -26, 1.434, -29)
+
+[node name="Tuft11" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.862, 0, 1.072, 0, 1.339, 0, -1.072, 0, 0.862, -37.793, 1.785, -26.327)
+
+[node name="Tuft12" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.97, 0, 0.566, 0, 0.958, 0, -0.566, 0, 0.97, -32.009, 1.76, -19.58)
+
+[node name="Tuft13" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.635, 0, 0.625, 0, 0.869, 0, -0.625, 0, 0.635, -19.848, 2.007, -12.058)
+
+[node name="Tuft14" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.171, 0, 1.101, 0, 1.335, 0, -1.101, 0, -0.171, -26.799, 1.515, -19.35)
+
+[node name="Tuft15" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.262, 0, 0.96, 0, 0.957, 0, -0.96, 0, 0.262, -25.042, 1.886, -26.666)
+
+[node name="Tuft16" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.771, 0, 0.476, 0, 0.819, 0, -0.476, 0, 0.771, -20.581, 2.019, -24.392)
+
+[node name="Tuft17" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.823, 0, 0.891, 0, 0.972, 0, -0.891, 0, 0.823, -29.131, 1.999, -7.732)
+
+[node name="Tuft18" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-1.183, 0, 0.177, 0, 1.329, 0, -0.177, 0, -1.183, -36.339, 1.965, -12.46)
+
+[node name="Tuft19" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.255, 0, 0.215, 0, 1.534, 0, -0.215, 0, 1.255, -39.475, 2.305, -16.924)
+
+[node name="Tuft20" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.451, 0, 1.281, 0, 1.331, 0, -1.281, 0, 0.451, -27.782, 2.019, -27.649)
+
+[node name="Tuft21" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.825, 0, 0.177, 0, 0.754, 0, -0.177, 0, 0.825, -22.303, 1.672, -10.143)
+
+[node name="Tuft22" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.837, 0, 0.001, 0, 0.726, 0, -0.001, 0, 0.837, -26.338, 1.571, -10.041)
+
+[node name="Tuft23" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.754, 0, 0.316, 0, 0.88, 0, -0.316, 0, -0.754, -24.207, 1.412, -11.709)
+
+[node name="Tuft24" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.432, 0, 0.949, 0, 0.892, 0, -0.949, 0, 0.432, -26.313, 1.49, -11.021)
+
+[node name="Tuft25" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.058, 0, 1.125, 0, 0.944, 0, -1.125, 0, 0.058, -22.467, 1.785, -26.518)
+
+[node name="Tuft26" parent="Zone2/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.846, 0, 0.506, 0, 0.86, 0, -0.506, 0, -0.846, -24.379, 1.398, -11.797)
+
+[node name="Pebble5" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.146, 0, 0.073, 0, 0.114, 0, -0.073, 0, 0.146, -17.578, 2.052, -14.185)
+
+[node name="Pebble6" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.163, 0, 0.011, 0, 0.114, 0, -0.011, 0, -0.163, -33.995, 1.772, -17.111)
+
+[node name="Pebble7" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.053, 0, 0.12, 0, 0.092, 0, -0.12, 0, 0.053, -23.314, 2.076, -23.75)
+
+[node name="Pebble8" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.126, 0, 0.105, 0, 0.115, 0, -0.105, 0, -0.126, -24.56, 1.851, -6.526)
+
+[node name="Pebble9" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.197, 0, 0.01, 0, 0.138, 0, -0.01, 0, -0.197, -32.845, 1.513, -10.798)
+
+[node name="Pebble10" parent="Zone2/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.135, 0, 0.145, 0, 0.139, 0, -0.145, 0, -0.135, -23.248, 2.016, -24.98)
+
+[node name="Bones3" parent="Zone2/Dressing" instance=ExtResource("hw_bone_A")]
+transform = Transform3D(0.439, 0, 0.899, 0, 1, 0, -0.899, 0, 0.439, -28.746, 1.944, -7.481)
+
+[node name="Bones4" parent="Zone2/Dressing" instance=ExtResource("hw_bone_B")]
+transform = Transform3D(0.639, 0, 0.769, 0, 1, 0, -0.769, 0, 0.639, -25.914, 1.912, -15.248)
+
+[node name="Bones5" parent="Zone2/Dressing" instance=ExtResource("hw_bone_C")]
+transform = Transform3D(-0.99, 0, 0.138, 0, 1, 0, -0.138, 0, -0.99, -30.587, 1.924, -5.815)
+
+[node name="SkullProp1" parent="Zone2/Dressing" instance=ExtResource("hw_skull")]
+transform = Transform3D(-0.999, 0, 0.039, 0, 1, 0, -0.039, 0, -0.999, -41.75, 2.121, -11.954)
 
 [node name="Breakable4" parent="Zone2" instance=ExtResource("bp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28.5, 1.469, -17.5)
@@ -817,14 +954,35 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -27, 2.064, -27)
 
 [node name="Dressing" type="Node3D" parent="Zone3"]
 
-[node name="Acid1" parent="Zone3" instance=ExtResource("ac")]
-transform = Transform3D(0.55, 0, 0, 0, 1, 0, 0, 0, 0.55, -6, -1.25, -15.5)
+[node name="AcidBog" parent="Zone3" instance=ExtResource("ac")]
+transform = Transform3D(1.58, 0, 0, 0, 1, 0, 0, 0, 1.58, -4, -1.25, -20)
 
-[node name="Acid2" parent="Zone3" instance=ExtResource("ac")]
-transform = Transform3D(0.5, 0, 0, 0, 1, 0, 0, 0, 0.5, 1, -1.25, -25.5)
+[node name="ShoreRock1" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.364, 0, 0.21, 0, 0.315, 0, -0.21, 0, 0.364, 4.983, -1.643, -17.593)
 
-[node name="Acid3" parent="Zone3" instance=ExtResource("ac")]
-transform = Transform3D(0.45, 0, 0, 0, 1, 0, 0, 0, 0.45, -11, -1.25, -23)
+[node name="ShoreRock2" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.103, 0, 0.282, 0, 0.225, 0, -0.282, 0, -0.103, 1.105, -1.792, -12.71)
+
+[node name="ShoreRock3" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.473, 0, -0.083, 0, 0.36, 0, 0.083, 0, -0.473, -4.828, -1.717, -10.536)
+
+[node name="ShoreRock4" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.059, 0, -0.335, 0, 0.255, 0, 0.335, 0, 0.059, -10.894, -1.773, -14.215)
+
+[node name="ShoreRock5" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.433, 0, 0.076, 0, 0.33, 0, -0.076, 0, 0.433, -13.364, -1.102, -20.819)
+
+[node name="ShoreRock6" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0, 0, 0.28, 0, 0.21, 0, -0.28, 0, 0, -10.223, -1.568, -26.223)
+
+[node name="ShoreRock7" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.394, 0, 0.069, 0, 0.3, 0, -0.069, 0, -0.394, -4.802, -1.117, -29.165)
+
+[node name="ShoreRock8" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.109, 0, -0.301, 0, 0.24, 0, 0.301, 0, -0.109, 1.162, -1.731, -27.372)
+
+[node name="ShoreRock9" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.352, 0, -0.296, 0, 0.345, 0, 0.296, 0, 0.352, 4.927, -0.94, -23.249)
 
 [node name="Stone1" parent="Zone3/Dressing" instance=ExtResource("dg_floor_tile_small")]
 transform = Transform3D(0.454, 0, 0.891, 0, 1, 0, -0.891, 0, 0.454, -13, -0.56, -18)
@@ -908,7 +1066,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0.6, -28)
 shape = SubResource("shape_1p7_0p55_1p7")
 
 [node name="StoneBase7" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
-transform = Transform3D(0.438, 0, 0.333, 0, 0.757, 0, -0.333, 0, 0.438, -8.5, -1.868, -28)
+transform = Transform3D(0.637, 0, 0.484, 0, 0.928, 0, -0.484, 0, 0.637, -8.5, -2.468, -28)
 
 [node name="Stone8" parent="Zone3/Dressing" instance=ExtResource("dg_floor_tile_small")]
 transform = Transform3D(0.969, 0, 0.247, 0, 1, 0, -0.247, 0, 0.969, -9.5, 1.79, -29.5)
@@ -920,7 +1078,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.5, 1.55, -29.5)
 shape = SubResource("shape_1p7_0p55_1p7")
 
 [node name="StoneBase8" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
-transform = Transform3D(0.469, 0, 0.287, 0, 0.114, 0, -0.287, 0, 0.469, -9.5, 1.454, -29.5)
+transform = Transform3D(0.682, 0, 0.418, 0, 0.25, 0, -0.418, 0, 0.682, -9.5, 0.854, -29.5)
 
 [node name="Stone9" parent="Zone3/Dressing" instance=ExtResource("dg_floor_tile_small")]
 transform = Transform3D(0.917, 0, 0.399, 0, 1, 0, -0.399, 0, 0.917, -10.3, 2.74, -31)
@@ -932,7 +1090,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.3, 2.5, -31)
 shape = SubResource("shape_1p7_0p55_1p7")
 
 [node name="StoneBase9" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
-transform = Transform3D(0.264, 0, 0.482, 0, 0.114, 0, -0.482, 0, 0.264, -10.3, 4.191, -31)
+transform = Transform3D(0.384, 0, 0.702, 0, 0.114, 0, -0.702, 0, 0.384, -10.3, 3.591, -31)
 
 [node name="Stone10" parent="Zone3/Dressing" instance=ExtResource("dg_floor_tile_small")]
 transform = Transform3D(0.936, 0, 0.352, 0, 1, 0, -0.352, 0, 0.936, -10.8, 3.69, -32.2)
@@ -944,7 +1102,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 3.45, -32.2)
 shape = SubResource("shape_1p7_0p55_1p7")
 
 [node name="StoneBase10" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
-transform = Transform3D(0.288, 0, 0.469, 0, 0.114, 0, -0.469, 0, 0.288, -10.8, 4.536, -32.2)
+transform = Transform3D(0.419, 0, 0.682, 0, 0.114, 0, -0.682, 0, 0.419, -10.8, 3.936, -32.2)
 
 [node name="ChestAlcove" parent="Zone3" instance=ExtResource("bc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.5, 4.941, -33.5)
@@ -970,14 +1128,38 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -1.742, -12.5)
 [node name="Ribcage1" parent="Zone3/Dressing" instance=ExtResource("hw_ribcage")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, -1.68, -27.5)
 
-[node name="Tree5" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_small")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -13, -2.466, -14)
+[node name="Tuft27" parent="Zone3/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.722, 0, 0.624, 0, 0.848, 0, -0.624, 0, 0.722, 0.666, -1.552, -12.775)
 
-[node name="Tree6" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_small")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1, -2.744, -28)
+[node name="Tuft28" parent="Zone3/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-1.253, 0, 0.689, 0, 1.453, 0, -0.689, 0, -1.253, -0.958, -0.712, -8.466)
+
+[node name="Tuft29" parent="Zone3/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.415, 0, 0.753, 0, 1.039, 0, -0.753, 0, -0.415, -4.462, -1.65, -15.524)
+
+[node name="Tuft30" parent="Zone3/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.961, 0, 0.603, 0, 1.311, 0, -0.603, 0, 0.961, -1.169, -1.65, -16.041)
+
+[node name="Pebble11" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.07, 0, 0.205, 0, 0.152, 0, -0.205, 0, 0.07, -4.132, -0.789, -8.262)
+
+[node name="Pebble12" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.161, 0, 0.095, 0, 0.131, 0, -0.095, 0, 0.161, -5.919, -1.32, -9.204)
+
+[node name="Pebble13" parent="Zone3/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.171, 0, 0.119, 0, 0.146, 0, -0.119, 0, -0.171, -0.584, -1.447, -10.547)
+
+[node name="Bones6" parent="Zone3/Dressing" instance=ExtResource("hw_bone_A")]
+transform = Transform3D(-0.998, 0, 0.063, 0, 1, 0, -0.063, 0, -0.998, 0.667, -0.23, -8.509)
+
+[node name="Tree5" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_medium")]
+transform = Transform3D(0.697, 0, 0.717, 0, 1, 0, -0.717, 0, 0.697, -13, -1.516, -14)
+
+[node name="Tree6" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_large")]
+transform = Transform3D(-0.375, 0, 0.818, 0, 0.9, 0, -0.818, 0, -0.375, -1, -1.844, -28)
 
 [node name="Spitter2" parent="Zone3" instance=ExtResource("sp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -1.191, -14.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, -0.641, -13.5)
 
 [node name="Crow3" parent="Zone3" instance=ExtResource("cr")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 1.88, -20)
@@ -1060,10 +1242,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 9.909, -35.2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 10.207, -35.2)
 
 [node name="RimTree1" parent="Zone4/Dressing" instance=ExtResource("hw_tree_dead_medium")]
-transform = Transform3D(0.454, 0, 0.891, 0, 1, 0, -0.891, 0, 0.454, 18, 10.226, -36.5)
+transform = Transform3D(0.59, 0, 1.159, 0, 1.3, 0, -1.159, 0, 0.59, 18, 10.226, -36.5)
 
-[node name="RimTree2" parent="Zone4/Dressing" instance=ExtResource("hw_tree_dead_small")]
-transform = Transform3D(-0.589, 0, 0.808, 0, 1, 0, -0.808, 0, -0.589, -8, 8.865, -36)
+[node name="RimTree2" parent="Zone4/Dressing" instance=ExtResource("hw_tree_dead_medium")]
+transform = Transform3D(-0.706, 0, 0.97, 0, 1.2, 0, -0.97, 0, -0.706, -8, 8.865, -36)
 
 [node name="ChestUndercroft" parent="Zone4" instance=ExtResource("bc")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, -1.458, -7.5)
@@ -1107,7 +1289,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.6, 0.45, -6)
 [node name="Collision" type="CollisionShape3D" parent="Zone4/Dressing/PitStepBody3"]
 shape = SubResource("shape_1p6_0p55_2p2")
 
-[node name="Bones1" parent="Zone4/Dressing" instance=ExtResource("hw_ribcage")]
+[node name="Bones7" parent="Zone4/Dressing" instance=ExtResource("hw_ribcage")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13, -1.597, -4)
 
 [node name="Grave12" parent="Zone4/Dressing" instance=ExtResource("hw_gravestone")]
@@ -1120,7 +1302,58 @@ transform = Transform3D(0.878, 0, -0.479, 0, 1, 0, 0.479, 0, 0.878, 24.5, 4.017,
 transform = Transform3D(0.17, 0, 0.985, 0, 1, 0, -0.985, 0, 0.17, 30, 4.447, -24.5)
 
 [node name="Tree7" parent="Zone4/Dressing" instance=ExtResource("hw_tree_dead_medium")]
-transform = Transform3D(-0.737, 0, 0.675, 0, 1, 0, -0.675, 0, -0.737, 20, 3.286, -27.5)
+transform = Transform3D(-0.885, 0, 0.811, 0, 1.2, 0, -0.811, 0, -0.885, 20, 3.286, -27.5)
+
+[node name="Tuft31" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.085, 0, 0.473, 0, 0.955, 0, -0.473, 0, 1.085, 17.999, 3.067, -25.553)
+
+[node name="Tuft32" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-1.143, 0, 0.244, 0, 1.163, 0, -0.244, 0, -1.143, 28.422, 3.213, -22.374)
+
+[node name="Tuft33" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.667, 0, 0.674, 0, 0.883, 0, -0.674, 0, 0.667, 27.081, 4.517, -27.337)
+
+[node name="Tuft34" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.248, 0, 0.95, 0, 0.843, 0, -0.95, 0, 0.248, 21.422, 1.262, -13.908)
+
+[node name="Tuft35" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.289, 0, 1.083, 0, 1.353, 0, -1.083, 0, -0.289, 25.624, 3.7, -23.935)
+
+[node name="Tuft36" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.114, 0, 1.146, 0, 1.192, 0, -1.146, 0, -0.114, 12.724, 1.938, -16.492)
+
+[node name="Tuft37" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(0.928, 0, 0.011, 0, 1.076, 0, -0.011, 0, 0.928, 27.039, 3.189, -20.287)
+
+[node name="Tuft38" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.23, 0, 1.287, 0, 1.238, 0, -1.287, 0, -0.23, 23.96, 1.142, -15.422)
+
+[node name="Tuft39" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(1.275, 0, 0.441, 0, 1.419, 0, -0.441, 0, 1.275, 14.158, 1.933, -21.792)
+
+[node name="Tuft40" parent="Zone4/Dressing" instance=ExtResource("tuft")]
+transform = Transform3D(-0.031, 0, 1.34, 0, 1.411, 0, -1.34, 0, -0.031, 21.047, 1.314, -16.062)
+
+[node name="Pebble14" parent="Zone4/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.053, 0, 0.144, 0, 0.107, 0, -0.144, 0, -0.053, 21.588, 6.082, -30.369)
+
+[node name="Pebble15" parent="Zone4/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.027, 0, 0.181, 0, 0.128, 0, -0.181, 0, 0.027, 14.419, 1.978, -21.229)
+
+[node name="Pebble16" parent="Zone4/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.125, 0, 0.173, 0, 0.149, 0, -0.173, 0, -0.125, 14.792, 2.015, -22.317)
+
+[node name="Pebble17" parent="Zone4/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(-0.024, 0, 0.129, 0, 0.092, 0, -0.129, 0, -0.024, 27.849, 4.608, -27.72)
+
+[node name="Pebble18" parent="Zone4/Dressing" instance=ExtResource("dg_rubble_half")]
+transform = Transform3D(0.108, 0, 0.043, 0, 0.082, 0, -0.043, 0, 0.108, 29.321, 4.132, -24.1)
+
+[node name="Bones8" parent="Zone4/Dressing" instance=ExtResource("hw_bone_A")]
+transform = Transform3D(0.728, 0, 0.686, 0, 1, 0, -0.686, 0, 0.728, 17.722, 2.369, -19.752)
+
+[node name="Bones9" parent="Zone4/Dressing" instance=ExtResource("hw_bone_B")]
+transform = Transform3D(-0.778, 0, 0.629, 0, 1, 0, -0.629, 0, -0.778, 27.889, 0.995, -17.592)
 
 [node name="Breakable6" parent="Zone4" instance=ExtResource("bp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 3.395, -21)
@@ -1998,22 +2231,22 @@ pause_seconds = 3.0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 7.97, -53.6)
 
 [node name="DeckFire1" parent="Zone6/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 9.12, -53.6)
-flame_scale = 0.7
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 8.74, -53.6)
+flame_scale = 0.55
 
 [node name="DeckLantern2" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.4, 8.72, -68.8)
 
 [node name="DeckFire2" parent="Zone6/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.4, 9.87, -68.8)
-flame_scale = 0.7
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.4, 9.49, -68.8)
+flame_scale = 0.55
 
 [node name="DeckLantern3" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 9.47, -71.6)
 
 [node name="DeckFire3" parent="Zone6/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 10.62, -71.6)
-flame_scale = 0.7
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 10.24, -71.6)
+flame_scale = 0.55
 
 [node name="SpitterPillar1" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1.4, 0, 0, 0, 0.55, 0, 0, 0, 1.4, 48.5, 1.917, -62)
@@ -2195,27 +2428,29 @@ shape = SubResource("shape_5p2_12p5_5p2")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 9.765, -73.5)
 
 [node name="TorchFire8" parent="Zone7/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 10.935, -73.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 10.555, -73.5)
+flame_scale = 0.55
 
 [node name="Torch9" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 9.763, -78.5)
 
 [node name="TorchFire9" parent="Zone7/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 10.933, -78.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 10.553, -78.5)
+flame_scale = 0.55
 
 [node name="TowerLantern1" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.3, 9.762, -83)
 
 [node name="TowerLampFire1" parent="Zone7/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.3, 10.932, -83)
-flame_scale = 0.8
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.3, 10.552, -83)
+flame_scale = 0.55
 
 [node name="TowerLantern2" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.7, 9.763, -83)
 
 [node name="TowerLampFire2" parent="Zone7/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.7, 10.933, -83)
-flame_scale = 0.8
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.7, 10.553, -83)
+flame_scale = 0.55
 
 [node name="Grave15" parent="Zone7/Dressing" instance=ExtResource("hw_gravestone")]
 transform = Transform3D(0.697, 0, 0.717, 0, 1, 0, -0.717, 0, 0.697, 54, 9.652, -79)
@@ -2235,10 +2470,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 66.5, 9.81, -71)
 variant = 1
 
 [node name="RimTree3" parent="Zone7/Dressing" instance=ExtResource("hw_tree_dead_medium")]
-transform = Transform3D(0.825, 0, 0.565, 0, 1, 0, -0.565, 0, 0.825, 51.5, 6.736, -83)
+transform = Transform3D(0.99, 0, 0.678, 0, 1.2, 0, -0.678, 0, 0.99, 51.5, 6.736, -83)
 
-[node name="RimTree4" parent="Zone7/Dressing" instance=ExtResource("hw_tree_dead_small")]
-transform = Transform3D(-0.942, 0, 0.335, 0, 1, 0, -0.335, 0, -0.942, 72.5, 7.15, -69)
+[node name="RimTree4" parent="Zone7/Dressing" instance=ExtResource("hw_tree_dead_medium")]
+transform = Transform3D(-0.989, 0, 0.352, 0, 1.05, 0, -0.352, 0, -0.989, 72.5, 7.15, -69)
 
 [node name="RimRock4" parent="Zone7/Dressing" instance=ExtResource("dg_rubble_half")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, -2.125, -67.5)

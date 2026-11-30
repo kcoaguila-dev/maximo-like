@@ -55,6 +55,9 @@ func _run() -> void:
 	# Hero front close-up (player at the courtyard, camera in front).
 	p.global_position = Vector3(-34, 1.2, 16)
 	p.get_node("BodyPivot").rotation.y = 2.6
+	p.armor.tier = 1  # BOXERS/Ember: charcoal tint + pulsing core shot
+	p._refresh_visual()
+	p.get_node("HeroAnim")._apply_tier()
 	for i in 20:
 		await physics_frame
 	await view(Vector3(-35.8, 2.1, 18.9), Vector3(-34, 1.7, 16))

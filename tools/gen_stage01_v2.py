@@ -11,6 +11,7 @@ gameplay objects are the existing prefabs. Run:
 """
 import math
 import os
+import random
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -118,6 +119,36 @@ def seat(name, parent, eid, x, z, yaw=0.0, sink=0.15, scale=(1.0, 1.0, 1.0), pro
     inst(name, parent, eid, x, H(x, z) - sink, z, yaw=yaw, scale=scale, props=props)
 
 
+_RNG = random.Random(7)
+
+
+def scatter(parent, cx, cz, radius, tufts=0, pebbles=0, bones=0, skulls=0):
+    """Deterministic ground dressing: grass tufts, pebble clusters,
+    fallen bones and the odd skull, seated on the terrain mesh."""
+    def ring():
+        a = _RNG.uniform(0, 6.283)
+        r = radius * (0.3 + 0.7 * _RNG.random())
+        return cx + math.cos(a) * r, cz + math.sin(a) * r
+    for _ in range(tufts):
+        x, z = ring()
+        s = _RNG.uniform(0.8, 1.5)
+        seat(uniq("Tuft"), parent, "tuft", x, z, yaw=_RNG.uniform(0, 3.14),
+             sink=0.03, scale=(s, s * _RNG.uniform(0.8, 1.25), s))
+    for _ in range(pebbles):
+        x, z = ring()
+        s = _RNG.uniform(0.10, 0.22)
+        seat(uniq("Pebble"), parent, "dg_rubble_half", x, z,
+             yaw=_RNG.uniform(0, 3.14), sink=0.10, scale=(s, s * 0.7, s))
+    for i in range(bones):
+        x, z = ring()
+        seat(uniq("Bones"), parent, "hw_bone_" + "ABC"[i % 3], x, z,
+             yaw=_RNG.uniform(0, 3.14), sink=0.06)
+    for _ in range(skulls):
+        x, z = ring()
+        seat(uniq("SkullProp"), parent, "hw_skull", x, z,
+             yaw=_RNG.uniform(0, 3.14), sink=0.05)
+
+
 # ---------------------------------------------------------------- resources
 def register_resources():
     P = "res://src/world/prefabs/"
@@ -157,7 +188,8 @@ def register_resources():
                  "tree_pine_orange_small", "gravestone", "grave_A", "grave_B",
                  "gravemarker_A", "gravemarker_B", "coffin", "lantern_standing",
                  "pumpkin_orange_jackolantern", "pumpkin_orange_small",
-                 "skull", "ribcage", "bench", "pillar"):
+                 "skull", "ribcage", "bench", "pillar",
+                 "bone_A", "bone_B", "bone_C"):
         ext("hw_" + name, "PackedScene", HW + name + ".gltf")
     DG = "res://assets/packs/dungeon/"
     for name in ("wall", "wall_arched", "wall_broken",
@@ -170,6 +202,7 @@ def register_resources():
     # A few dungeon models ship as plain .glb (no .gltf infix).
     ext("dg_wall_doorway", "PackedScene", DG + "wall_doorway.glb")
     ext("dg_chest_gold", "PackedScene", DG + "chest_gold.glb")
+    ext("tuft", "PackedScene", "res://assets/models/grass_tuft.glb")
 
 
 # ---------------------------------------------------------------- infra
@@ -333,7 +366,8 @@ def zone1():
     # model's built-in flat flame quad is retired — fire is particles).
     for i, (x, z) in enumerate(((-29, 21), (-39, 11), (-28.5, 15.5))):
         inst(uniq("Torch"), D, "hw_lantern_standing", x, H(x, z) - 0.05, z)
-        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.12, z)
+        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 0.74, z,
+             props=["flame_scale = 0.55"])
     # Plaza dressing: graves, coffin, bench, pumpkins, breakables.
     seat(uniq("Grave"), D, "hw_gravestone", -43, 24, yaw=0.4)
     seat(uniq("Grave"), D, "hw_grave_A", -25, 24.5, yaw=-0.3)
@@ -345,6 +379,7 @@ def zone1():
     seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_jackolantern", -36.5, 24.5)
     seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_small", -25.8, 13)
     seat(uniq("Skull"), D, "hw_skull", -30, 18.5)
+    scatter(D, -34, 16, 11, tufts=10, pebbles=4, bones=2)
     inst("ChestPlaza", P, "bc", -31, H(-31, 24), 24)
     for i, (x, z, v) in enumerate(((-36, 9, 0), (-29.5, 26, 1), (-41, 13.5, 0))):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
@@ -378,8 +413,11 @@ def zone2():
     base_y = H(sx, sz)
     inst("SpringboardBase", D, "dg_rubble_large", sx, base_y - 0.62, sz,
          yaw=2.36, scale=(0.32, 0.45, 1.13))
-    inst("Springboard", D, "dg_floor_tile_small_broken_A", sx, base_y + 0.9, sz,
-         yaw=2.36, scale=(1.25, 1.0, 1.65))
+    # The tread itself is a sculpted rock ledge now (no flat tile plank):
+    # its footprint matches the collision box and it overlaps the base
+    # mass, so the ledge reads as one grounded stone terrace.
+    inst("Springboard", D, "dg_rubble_half", sx, base_y - 0.075, sz,
+         yaw=2.36, scale=(0.65, 0.30, 1.2))
     body_box("SpringboardBody", D, sx, base_y + 0.8, sz, 2.6, 0.35, 3.6, yaw=2.36)
     # Overlook ledge: golden chest + lantern + fence posts.
     inst("ChestOverlook", P, "bc", -15, H(-15, -30), -30)
@@ -387,15 +425,16 @@ def zone2():
     seat(uniq("Post"), D, "hw_fence_pillar", -17.5, -27.5)
     seat(uniq("Post"), D, "hw_fence_pillar", -12.5, -32)
     # Trees, graves, weeds, breakables.
-    seat(uniq("Tree"), D, "hw_tree_dead_large", -41, -4, yaw=1.9)
-    seat(uniq("Tree"), D, "hw_tree_dead_medium", -17, -16, yaw=0.3)
-    seat(uniq("Tree"), D, "hw_tree_dead_medium", -38, -26, yaw=0.0)
-    seat(uniq("Tree"), D, "hw_tree_dead_small", -23, -3, yaw=0.0)
+    seat(uniq("Tree"), D, "hw_tree_dead_large", -41, -4, yaw=1.9, scale=(1.15, 1.15, 1.15))
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", -17, -16, yaw=0.3, scale=(1.25, 1.25, 1.25))
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", -38, -26, yaw=1.2, scale=(0.95, 0.95, 0.95))
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", -23, -3, yaw=2.8, scale=(1.05, 1.05, 1.05))
     for x, z, yw in ((-33, -19, 0.5), (-27, -8, -0.4), (-36, -13, 1.2),
                      (-22, -26, 0.1), (-40, -19, -0.9), (-25, -12, 2.0)):
         seat(uniq("Grave"), D, "hw_gravestone", x, z, yaw=yw)
     for x, z in ((-28, -6), (-34, -22), (-21, -13), (-30, -27), (-37, -9), (-26, -29)):
         seat(uniq("Weeds"), D, "dg_floor_tile_small_weeds_A", x, z, sink=0.02)
+    scatter(D, -30, -16, 13, tufts=16, pebbles=6, bones=3, skulls=1)
     for x, z, v in ((-28.5, -17.5, 1), (-33.5, -5.5, 0)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
     # Enemies: 3 skeletons + spitter + 2 crows + 3 ambush graves = 9.
@@ -416,10 +455,11 @@ def _stone(parent, x, z, top, size=2.0):
     # just under the tile down into the ground, so no stone ever reads
     # as a paper-thin plate floating on the hillside or the bog.
     ground = min(H(x, z), -1.62) if top < 0.5 else H(x, z)
-    base = ground - 0.6
+    base = ground - (0.6 if top < 0.5 else 1.2)
     sy = max((top - 0.12) - base, 0.4) / 3.5
+    w = 0.55 if top < 0.5 else 0.8
     inst(uniq("StoneBase"), parent, "dg_rubble_half", x, base, z,
-         yaw=(x * 3.1) % 1.5, scale=(0.55, sy, 0.55))
+         yaw=(x * 3.1) % 1.5, scale=(w, sy, w))
 
 
 def zone3():
@@ -427,9 +467,19 @@ def zone3():
     plain("Zone3", ".", "Node3D")
     D = "Zone3/Dressing"
     plain("Dressing", P, "Node3D")
-    # Acid pools — ONLY in the bog.
-    for x, z, sc in ((-6, -15.5, 0.55), (1, -25.5, 0.5), (-11, -23, 0.45)):
-        inst(uniq("Acid"), P, "ac", x, -1.25, z, scale=(sc, 1.0, sc))
+    # Acid — ONLY in the bog, as ONE continuous pocket: a single disc
+    # surface whose rim dives under the carved bowl's banks (no square
+    # carpet edges, no dirt ridge slicing across the green).
+    inst("AcidBog", P, "ac", -4, -1.25, -20, scale=(1.58, 1.0, 1.58))
+    # Shoreline rocks ring the bog, breaking the rim line where the
+    # acid dives under the banks.
+    for a_deg, rr, s in ((15, 9.3, 0.42), (55, 8.9, 0.30), (95, 9.5, 0.48),
+                         (140, 9.0, 0.34), (185, 9.4, 0.44), (225, 8.8, 0.28),
+                         (265, 9.2, 0.40), (305, 9.0, 0.32), (340, 9.5, 0.46)):
+        a = math.radians(a_deg)
+        x, z = -4 + math.cos(a) * rr, -20 + math.sin(a) * rr
+        seat(uniq("ShoreRock"), D, "dg_rubble_half", x, z, yaw=a * 2.0,
+             sink=0.30, scale=(s, s * 0.75, s))
     # Main stepping-stone crossing (tops at -0.5).
     for x, z in ((-13, -18), (-9.5, -20.5), (-6, -19), (-2.5, -21.5), (1.5, -22.5)):
         _stone(D, x, z, -0.5)
@@ -446,10 +496,14 @@ def zone3():
     seat(uniq("Coffin"), D, "hw_coffin", 3.5, -13, yaw=0.8)
     seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_jackolantern", -1.5, -12.5)
     seat(uniq("Ribcage"), D, "hw_ribcage", -8, -27.5)
-    seat(uniq("Tree"), D, "hw_tree_dead_small", -13, -14, sink=1.2)
-    seat(uniq("Tree"), D, "hw_tree_dead_small", -1, -28, sink=1.2)
-    # Enemies: 1 spitter (south shore) + 1 crow = 2.
-    inst(uniq("Spitter"), P, "sp", 3, H(3, -14.5) + 0.3, -14.5)
+    scatter(D, -2, -12, 5, tufts=4, pebbles=3, bones=1)
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", -13, -14, yaw=0.8, sink=0.25)
+    seat(uniq("Tree"), D, "hw_tree_dead_large", -1, -28, yaw=2.0, sink=0.3,
+         scale=(0.9, 0.9, 0.9))
+    # Enemies: 1 spitter (south-east shore, clear of the acid disc —
+    # at (3,-14.5) its capsule rim dipped into the bog and it melted
+    # at spawn) + 1 crow = 2.
+    inst(uniq("Spitter"), P, "sp", 5.5, H(5.5, -13.5) + 0.3, -13.5)
     inst(uniq("Crow"), P, "cr", -4, H(-4, -20) + 3.5, -20)
 
 
@@ -479,8 +533,8 @@ def zone4():
     # crest (visual only — the crest is unclimbable by design).
     for x in (-4.0, 0.5, 5.0, 9.5, 14.0):
         seat(uniq("RimFence"), D, "hw_fence", x, -35.2, sink=0.18)
-    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 18, -36.5, yaw=1.1)
-    seat(uniq("RimTree"), D, "hw_tree_dead_small", -8, -36, yaw=2.2)
+    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 18, -36.5, yaw=1.1, scale=(1.3, 1.3, 1.3))
+    seat(uniq("RimTree"), D, "hw_tree_dead_medium", -8, -36, yaw=2.2, scale=(1.2, 1.2, 1.2))
     # Undercroft pit: chest, ambush, entry pillars, exit steps east.
     inst("ChestUndercroft", P, "bc", 14.5, H(14.5, -7.5), -7.5)
     inst(uniq("Ambush"), P, "ag", 18, H(18, -4.5), -4.5)
@@ -495,7 +549,8 @@ def zone4():
     seat(uniq("Grave"), D, "hw_gravestone", 12, -23, yaw=0.6)
     seat(uniq("Grave"), D, "hw_grave_A", 24.5, -27, yaw=-0.5)
     seat(uniq("Grave"), D, "hw_gravemarker_B", 30, -24.5, yaw=1.4)
-    seat(uniq("Tree"), D, "hw_tree_dead_medium", 20, -27.5, yaw=2.4)
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", 20, -27.5, yaw=2.4, scale=(1.2, 1.2, 1.2))
+    scatter(D, 21, -21, 10, tufts=10, pebbles=5, bones=2)
     for x, z, v in ((26, -21, 0), (16.5, -26.5, 1)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
     inst("Shrine2", P, "sh", 22, H(22, -21.5), -21.5)
@@ -663,8 +718,8 @@ def zone6():
     # Lantern pools at the deck corners: the gauntlet glows goal-ward.
     for x, z, top in ((51.8, -53.6, 8.0), (56.4, -68.8, 8.75), (61.5, -71.6, 9.5)):
         inst(uniq("DeckLantern"), D, "hw_lantern_standing", x, top - 0.03, z)
-        inst(uniq("DeckFire"), D, "bf", x, top + 1.12, z,
-             props=["flame_scale = 0.7"])
+        inst(uniq("DeckFire"), D, "bf", x, top + 0.74, z,
+             props=["flame_scale = 0.55"])
     # Spitter pillar west of S1.
     py = H(48.5, -62)
     inst(uniq("SpitterPillar"), D, "dg_pillar", 48.5, py - 0.2, -62,
@@ -714,20 +769,21 @@ def zone7():
     # Portal lanterns, graves, breakables.
     for x, z in ((69.5, -73.5), (69.5, -78.5)):
         inst(uniq("Torch"), D, "hw_lantern_standing", x, H(x, z) - 0.05, z)
-        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.12, z)
+        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 0.74, z,
+             props=["flame_scale = 0.55"])
     # Lanterns flanking the belfry tower door.
     for x, z in ((59.3, -83.0), (64.7, -83.0)):
         inst(uniq("TowerLantern"), D, "hw_lantern_standing", x, H(x, z) - 0.05, z)
-        inst(uniq("TowerLampFire"), D, "bf", x, H(x, z) + 1.12, z,
-             props=["flame_scale = 0.8"])
+        inst(uniq("TowerLampFire"), D, "bf", x, H(x, z) + 0.74, z,
+             props=["flame_scale = 0.55"])
     seat(uniq("Grave"), D, "hw_gravestone", 54, -79, yaw=0.8)
     seat(uniq("Grave"), D, "hw_grave_B", 55.5, -71.5, yaw=-0.4)
     seat(uniq("Grave"), D, "hw_gravemarker_A", 68, -69.5, yaw=1.9)
     for x, z, v in ((58, -82, 0), (66.5, -71, 1)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
     # Outer rim dressing: dead trees + rubble on the arena's cliff lip.
-    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 51.5, -83, yaw=0.6)
-    seat(uniq("RimTree"), D, "hw_tree_dead_small", 72.5, -69, yaw=2.8)
+    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 51.5, -83, yaw=0.6, scale=(1.2, 1.2, 1.2))
+    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 72.5, -69, yaw=2.8, scale=(1.05, 1.05, 1.05))
     seat(uniq("RimRock"), D, "dg_rubble_half", 50.5, -67.5, sink=0.7)
     inst("ChestSummit", P, "bc", 56.5, H(56.5, -81.5), -81.5)
     inst("Shrine3", P, "sh", 58.5, H(58.5, -70.5), -70.5)
