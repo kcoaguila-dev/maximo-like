@@ -79,6 +79,12 @@ static func connect_player(am, p) -> void:
 		am._last_tier = tier)
 
 static func connect_enemy(am, e) -> void:
+	# Lambda-heavy wiring cannot is_connected its way out of a
+	# double hook - a meta flag does it instead (stage lockdown
+	# and ambush graves can offer the same enemy twice).
+	if e.has_meta("audio_hooked"):
+		return
+	e.set_meta("audio_hooked", true)
 	if e.has_signal("slam_impacted"):
 		e.slam_impacted.connect(func(_pos: Vector3) -> void: am.play("warden_slam"))
 	if e.has_signal("damaged"):

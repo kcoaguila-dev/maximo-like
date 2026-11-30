@@ -62,6 +62,11 @@ func _on_enemy_died(_e) -> void:
 func _on_ambush_spawned(e) -> void:
 	if e.has_signal("died"):
 		e.died.connect(_on_enemy_died)
+	# Lockdown-spawned enemies get the same VFX/audio wiring as
+	# placed ones (loot fountains, hit cues) - grave ambushes
+	# already had it via ambush_grave.gd, lockdown waves did not.
+	get_tree().call_group("combat_vfx", "hook_enemy", e)
+	get_tree().call_group("audio_manager", "hook_enemy", e)
 
 func _on_secret_found() -> void:
 	secrets_found += 1

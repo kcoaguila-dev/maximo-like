@@ -368,6 +368,12 @@ func _run() -> void:
 	p.throw_charges = 1.0
 	p.hurt_left = 0.0
 	p.invuln_left = 0.0
+	# Phase A physical shield: the throw segment's second disc
+	# may still be out, and guard is impossible until it lands.
+	for i in 240:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
 	p.do_guard(true)
 	for i in 8:
 		await physics_frame
@@ -750,6 +756,14 @@ func _run() -> void:
 			crow3_dead = true
 			break
 	check(crow3_dead, "one shield boomerang kills a crow")
+	# Phase A physical shield: the crow3 disc is still flying
+	# home, and a parry is impossible until it lands - in play
+	# that race is the throw's real tradeoff; here the parry
+	# segment starts once the arm is whole again.
+	for i in 240:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
 
 	# Parry swat: guard the swoop inside the window and the crow dies.
 	var crow4 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
@@ -775,7 +789,10 @@ func _run() -> void:
 			crow4_dead = true
 			break
 		face(p, crow4.global_position)
-		if not guarding and crow4.state == "swoop" and crow4.global_position.distance_to(p.global_position + Vector3(0, 0.7, 0)) < 1.45:
+		# Phase A: the crow3 disc may still be out - no guard
+		# until it lands, so only latch the guard once the arm
+		# is whole again.
+		if not guarding and not p.shield_in_flight and crow4.state == "swoop" and crow4.global_position.distance_to(p.global_position + Vector3(0, 0.7, 0)) < 1.45:
 			p.do_guard(true)
 			guarding = true
 		if guarding and p.fsm.current_name == "guard":
@@ -1061,10 +1078,51 @@ func _run() -> void:
 	await physics_frame
 	p.global_position = qk_a.global_position + Vector3(0, 0.1, 0)
 	p.plunge_strike()
-	check(qk_a.hp == 100 - p.cfg.plunge_damage, "quake: struck enemy takes only the plunge hit (no double-dip)")
+	# Phase A: plunge_strike now applies the Flameblade multiplier
+	# (owned since the relic segment above), so the struck enemy
+	# takes plunge x1.5 - and still no quake double-dip on top.
+	check(qk_a.hp == 100 - int(round(p.cfg.plunge_damage * p.cfg.relic_flameblade_mult)), "quake: struck enemy takes only the plunge hit (no double-dip)")
 	check(qk_b.hp == qk_b.hp_max - 14, "quake: shockwave deals 14 in Silver armor")
 	qk_a.queue_free()
 	qk_b.queue_free()
+	# --- Phase A: flameblade multiplies spin + air slash too ---
+	var fs3 = SkelScene.instantiate()
+	root.add_child(fs3)
+	fs3.global_position = p.global_position + Vector3(1.5, 0, 0)
+	fs3.hp = 100
+	await physics_frame
+	p.perform_spin_slash()
+	check(fs3.hp == 100 - int(round(p.cfg.spin_slash_damage * p.cfg.relic_flameblade_mult)), "flameblade: spin slash deals x1.5")
+	fs3.hp = 100
+	face(p, fs3.global_position)
+	p.perform_air_slash()
+	check(fs3.hp == 100 - int(round(p.cfg.air_slash_damage * p.cfg.relic_flameblade_mult)), "flameblade: air slash deals x1.5")
+	fs3.queue_free()
+	# --- Phase A: the thrown shield is physically gone ---
+	p.rig.lock_target = null
+	p.repair_shield()
+	p.throw_charges = 2.0
+	face(p, p.global_position + Vector3(5, 0, 0))
+	check(p.try_throw_shield(), "throw launches while charges allow")
+	check(p.shield_in_flight, "shield_in_flight set on throw")
+	check(not p.get_node("BodyPivot/Visual/ShieldMesh").visible, "ShieldMesh hidden while the disc is out")
+	p.do_guard(true)
+	check(not p.guard_held, "guard input refused while shield is in flight")
+	p.fsm.transition("guard", p)
+	p.guard_age = 1.0  # outside the parry window: plain block path
+	p.invuln_left = 0.0
+	p.hurt_left = 0.0
+	var tier_flight: int = p.armor.tier
+	var res_flight: String = p.take_damage(1, p.global_position + Vector3(5, 0, 0))
+	check(res_flight == "hurt" and p.armor.tier == tier_flight - 1, "no blocking while the shield is away (hit lands)")
+	p.fsm.transition("locomotion", p)
+	var returned: bool = false
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			returned = true
+			break
+	check(returned and p.get_node("BodyPivot/Visual/ShieldMesh").visible, "shield returns: state + mesh restored")
 	# Bone-burst debris: a skeleton death scatters real bones.
 	var vfx = gym.get_node("CombatVfx")
 	var bs = SkelScene.instantiate()

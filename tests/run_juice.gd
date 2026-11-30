@@ -206,12 +206,23 @@ func _run() -> void:
 	var leg_l: MeshInstance3D = PlayerRelics._find_mesh(p.body_pivot.get_node("Visual"), "Knight_LegLeft")
 	check(leg_l != null and (leg_l.get_active_material(0) as StandardMaterial3D).emission_enabled, "relic visual: quake gilds the legs")
 	p.grant_relic("flameblade")
-	var sword_j: MeshInstance3D = PlayerRelics._find_mesh(p.body_pivot.get_node("Visual"), "1H_Sword")
-	check(sword_j != null and (sword_j.get_active_material(0) as StandardMaterial3D).emission_enabled, "relic visual: flameblade fires the sword")
-	check(sword_j.get_parent().get_node_or_null("FlameEmbers") != null, "relic visual: flameblade sheds embers")
+	# Phase A: relic visuals target the VISIBLE bone-follow
+	# meshes (SwordMesh / ShieldMesh), not the hidden KayKit
+	# weapons hero_anim hides - the old lookups read dead gear.
+	var sword_j: MeshInstance3D = null
+	for n in p.body_pivot.get_node("Visual/SwordMesh").find_children("", "MeshInstance3D", true, false):
+		sword_j = n
+		break
+	var sword_mat = sword_j.get_active_material(0) as StandardMaterial3D if sword_j != null else null
+	check(sword_mat != null and sword_mat.emission_enabled, "relic visual: flameblade fires the sword")
+	check(p.body_pivot.get_node("Visual/SwordMesh").get_node_or_null("FlameEmbers") != null, "relic visual: flameblade sheds embers")
 	p.grant_relic("storm_boomerang")
-	var shield_j: MeshInstance3D = PlayerRelics._find_mesh(p.body_pivot.get_node("Visual"), "Rectangle_Shield")
-	check(shield_j != null and (shield_j.get_active_material(0) as StandardMaterial3D).emission_enabled, "relic visual: storm charges the shield")
+	var shield_j: MeshInstance3D = null
+	for n in p.body_pivot.get_node("Visual/ShieldMesh").find_children("", "MeshInstance3D", true, false):
+		shield_j = n
+		break
+	var shield_mat = shield_j.get_active_material(0) as StandardMaterial3D if shield_j != null else null
+	check(shield_mat != null and shield_mat.emission_enabled, "relic visual: storm charges the shield")
 	check(hud_j.art.lives == p.lives, "hud art: lives mirror the player")
 	am.cue_log.clear()
 	p.spin_slash_performed.emit(p.global_position)

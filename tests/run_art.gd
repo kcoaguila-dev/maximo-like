@@ -78,6 +78,34 @@ func _run() -> void:
 	p._refresh_visual()
 	check(not vis.get_node("ShieldMesh").visible, "shield mesh hides when broken")
 	p.shield_broken = false
+	# --- Phase A: hero one-shot animations are wired from spawn,
+	# not gated behind the Flameblade drop (they lived inside
+	# _ignite_sword and never connected without the relic). ---
+	var ha = p.get_node("HeroAnim")
+	check(p.relics == null or not p.relics.has("flameblade"), "art gym player starts without flameblade")
+	p.spin_slash_performed.emit(p.global_position)
+	check(ha.forced == "2H_Melee_Attack_Spin", "spin slash one-shot plays without flameblade")
+	p.shield_thrown.emit()
+	check(ha.forced == "Throw", "shield throw one-shot plays without flameblade")
+	p.parry_landed.emit(p.global_position)
+	check(ha.forced == "Block_Attack", "parry one-shot plays without flameblade")
+	# --- Phase A: armor tier changes keep the Fresnel rim and
+	# re-apply relic tints the fresh tier material would erase. ---
+	p.grant_relic("quake_plunge")
+	p.armor.tier = 3  # GOLD
+	p.armor_changed.emit(3, p.armor.hp(p.cfg))
+	var leg = vis.find_child("Knight_LegLeft", true, false)
+	var leg_mat = leg.material_override as StandardMaterial3D
+	check(leg_mat != null and leg_mat.next_pass != null, "tier change preserves the Fresnel rim next_pass")
+	check(leg_mat.emission_enabled and leg_mat.emission.is_equal_approx(Color(0.9, 0.58, 0.14)), "quake leg glow re-applied after tier change")
+	# --- Phase A: storm tint lands on the VISIBLE ShieldMesh,
+	# not the hidden KayKit shields. ---
+	p.grant_relic("storm_boomerang")
+	var shield_mi: MeshInstance3D = null
+	for n in vis.get_node("ShieldMesh").find_children("", "MeshInstance3D", true, false):
+		shield_mi = n
+		break
+	check(shield_mi != null and (shield_mi.material_override as StandardMaterial3D) != null and (shield_mi.material_override as StandardMaterial3D).emission_enabled, "storm boomerang tints the visible ShieldMesh")
 	# Breakable grave: two sword hits (10+10) shatter the 20 HP gravestone.
 	var grave = gym.get_node("Gravestone")
 	var spirits_before: int = p.spirits

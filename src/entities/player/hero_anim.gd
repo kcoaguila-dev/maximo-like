@@ -5,6 +5,7 @@ extends Node
 ## armor tints on armor_changed, sword/shield/core bone-follow, Ember
 ## Core pulse at 1 HP. Visual only — never mutates gameplay.
 
+const RIM := preload("res://assets/rim_material.tres")
 const HIDE_ATTACH: Array = ["1H_Sword", "2H_Sword", "1H_Sword_Offhand", "Badge_Shield", "Round_Shield", "Spike_Shield", "Rectangle_Shield"]
 const BODY_MESHES: Array = ["Knight_Body", "Knight_Head", "Knight_ArmLeft", "Knight_ArmRight", "Knight_LegLeft", "Knight_LegRight"]
 const COMBO_CLIPS: Array = ["1H_Melee_Attack_Slice_Horizontal",
@@ -59,6 +60,20 @@ func _ready() -> void:
 	if helm != null and helm.get_child_count() > 0:
 		tinted.append(helm.get_child(0))
 	player.armor_changed.connect(func(_t: int, _h: int) -> void: _apply_tier())
+	# Event one-shots: signals up, visuals only. These used to
+	# live inside _ignite_sword(), so every one of them (spin,
+	# throw, parry, block, air slash, death) was silently
+	# unwired until the Flameblade dropped - Phase A fix.
+	player.spin_slash_performed.connect(func(_p: Vector3) -> void: _force("2H_Melee_Attack_Spin", 0.55, 2.5))
+	player.shield_thrown.connect(func() -> void: _force("Throw", 0.4, 2.2))
+	player.parry_landed.connect(func(_p: Vector3) -> void: _force("Block_Attack", 0.35, 2.5))
+	player.shield_blocked.connect(func(_p: Vector3, _b: bool) -> void: _force("Block_Hit", 0.25, 2.0))
+	player.swing_performed.connect(func(_s: int) -> void:
+		if not player.is_on_floor():
+			_force("1H_Melee_Attack_Slice_Diagonal", 0.35, 2.2))
+	player.died.connect(func() -> void: _force("Death_A", 0.9))
+	_apply_tier()
+	_play("Idle")
 	player.relic_acquired.connect(func(id: String) -> void:
 		if id == RelicState.FLAMEBLADE:
 			_ignite_sword())
@@ -79,6 +94,11 @@ func _ignite_sword() -> void:
 			dup.emission = Color(1.0, 0.45, 0.10)
 			dup.emission_energy_multiplier = 1.5
 			mi.material_override = dup
+	# PlayerRelics may already have hung its FlameEmbers on the
+	# SwordMesh - one particle system per sword, never two.
+	for c in sword_mesh.get_children():
+		if c is CPUParticles3D:
+			return
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
@@ -91,6 +111,9 @@ func _ignite_sword() -> void:
 	quad.size = Vector2(0.13, 0.13)
 	quad.material = mat
 	_flame = CPUParticles3D.new()
+	# One name for the sword flame, whoever hangs it: PlayerRelics
+	# looks for "FlameEmbers" before adding its own (Phase A).
+	_flame.name = "FlameEmbers"
 	_flame.amount = 12
 	_flame.lifetime = 0.38
 	_flame.local_coords = true
@@ -104,17 +127,6 @@ func _ignite_sword() -> void:
 	_flame.mesh = quad
 	sword_mesh.add_child(_flame)
 	_flame.position = Vector3(0, 0.38, 0)
-	# Event one-shots: signals up, visuals only.
-	player.spin_slash_performed.connect(func(_p: Vector3) -> void: _force("2H_Melee_Attack_Spin", 0.55, 2.5))
-	player.shield_thrown.connect(func() -> void: _force("Throw", 0.4, 2.2))
-	player.parry_landed.connect(func(_p: Vector3) -> void: _force("Block_Attack", 0.35, 2.5))
-	player.shield_blocked.connect(func(_p: Vector3, _b: bool) -> void: _force("Block_Hit", 0.25, 2.0))
-	player.swing_performed.connect(func(_s: int) -> void:
-		if not player.is_on_floor():
-			_force("1H_Melee_Attack_Slice_Diagonal", 0.35, 2.2))
-	player.died.connect(func() -> void: _force("Death_A", 0.9))
-	_apply_tier()
-	_play("Idle")
 
 func _apply_tier() -> void:
 	if player.armor == null:
@@ -136,8 +148,14 @@ func _apply_tier() -> void:
 	m.albedo_color = tint
 	m.metallic = metal
 	m.roughness = 0.42
+	# Preserve the Fresnel rim overlay - replacing the override
+	# with a bare material used to strip it on every tier change.
+	m.next_pass = RIM
 	for mi in tinted:
 		(mi as MeshInstance3D).material_override = m
+	# The fresh tier material also erases relic tints living on
+	# tinted meshes (Quake legs above all) - re-apply them.
+	PlayerRelics.apply_visuals(player)
 
 func _follow(node: Node3D, bone: int, offset: Transform3D) -> void:
 	if bone >= 0:

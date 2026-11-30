@@ -1,6 +1,19 @@
 class_name EnemyBase
 ## (launch magnitudes live in TuningConfig: heavy_knockback_*)
 extends CharacterBody3D
+
+## Cached once, loaded lazily at runtime - take_hit used to
+## load() this from disk on the hot path (Phase A). It MUST
+## stay a runtime load, not a const preload: a preload of the
+## .tres here poisons any script that statically references a
+## class in the enemy chain (run_stage1's AmbushLockdown broke
+## its own TuningConfig annotation and the suite hung at line
+## 59 - Godot 4.3 compile-order quirk, reproduced 2026-12-01).
+static var _tuning_cache: TuningConfig = null
+static func tuning_cfg() -> TuningConfig:
+	if _tuning_cache == null:
+		_tuning_cache = load("res://config/tuning.tres")
+	return _tuning_cache
 ## Greybox enemy brain: idle -> chase -> telegraphed strike. Subclasses set
 ## stats. take_hit() is the single damage entry point (fail-closed: dead
 ## enemies and non-positive damage do nothing).
@@ -317,9 +330,8 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 			away_c.y = 0.0
 			if bool(opts.get("heavy", false)) and not has_signal("boss_died") \
 					and away_c.length() > 0.01:
-				var tcfg2: TuningConfig = load("res://config/tuning.tres")
-				velocity = away_c.normalized() * tcfg2.heavy_knockback_horizontal \
-					+ Vector3(0, tcfg2.heavy_knockback_upward, 0)
+				velocity = away_c.normalized() * tuning_cfg().heavy_knockback_horizontal \
+					+ Vector3(0, tuning_cfg().heavy_knockback_upward, 0)
 				corpse_flight = true
 			else:
 				collision_mask = 0
@@ -347,8 +359,7 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 		if bool(opts.get("heavy", false)) and not has_signal("boss_died"):
 			# Heavy launch: non-boss enemies leave the ground — knock
 			# them off ledges and into hazards.
-			var tcfg: TuningConfig = load("res://config/tuning.tres")
-			velocity = away.normalized() * tcfg.heavy_knockback_horizontal + Vector3(0, tcfg.heavy_knockback_upward, 0)
+			velocity = away.normalized() * tuning_cfg().heavy_knockback_horizontal + Vector3(0, tuning_cfg().heavy_knockback_upward, 0)
 			launched_timer = 0.45
 			_domino_hit.clear()
 		else:

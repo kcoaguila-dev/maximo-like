@@ -264,13 +264,18 @@ func _spawn_loot(pos: Vector3, ground_y: float, n_gold: int, n_spirit: int) -> v
 		orb2.setup("spirit", pos, ground_y, _player)
 
 ## Late-spawned enemies (Ambush Graves) hook their death fountain here.
+## Guarded: stage_01's lockdown path and ambush_grave can both
+## offer the same enemy - a double hook would double the loot.
 func hook_enemy(e) -> void:
-	if e.has_signal("died"):
+	if e.has_signal("died") and not e.died.is_connected(_on_enemy_died):
 		e.died.connect(_on_enemy_died)
-	if e.has_signal("hit_blocked"):
-		e.hit_blocked.connect(func(pos: Vector3, _b: bool) -> void: spawn_clang(pos))
-	if e.has_signal("struck"):
+	if e.has_signal("hit_blocked") and not e.hit_blocked.is_connected(_on_enemy_hit_blocked):
+		e.hit_blocked.connect(_on_enemy_hit_blocked)
+	if e.has_signal("struck") and not e.struck.is_connected(_on_enemy_struck.bind(e)):
 		e.struck.connect(_on_enemy_struck.bind(e))
+
+func _on_enemy_hit_blocked(pos: Vector3, _b: bool) -> void:
+	spawn_clang(pos)
 
 func _spawn_parry_burst(pos: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()

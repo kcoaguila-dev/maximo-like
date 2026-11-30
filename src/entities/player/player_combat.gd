@@ -118,6 +118,7 @@ static func perform_heavy_chop(p) -> void:
 ## enemy and breakable inside spin_slash_radius, facing irrelevant.
 static func perform_spin_slash(p) -> void:
 	p.swing_performed.emit(2)
+	var damage: int = PlayerRelics.apply_flame(p, p.cfg.spin_slash_damage)
 	var hit_any: bool = false
 	var killed: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
@@ -126,7 +127,7 @@ static func perform_spin_slash(p) -> void:
 		if d.length() <= p.cfg.spin_slash_radius:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, true, false)
-			if e.take_hit(p.cfg.spin_slash_damage, p.global_position, {"heavy": true, "plunge": false}):
+			if e.take_hit(damage, p.global_position, {"heavy": true, "plunge": false}):
 				killed = true
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
@@ -135,7 +136,7 @@ static func perform_spin_slash(p) -> void:
 		if d2.length() <= p.cfg.spin_slash_radius:
 			hit_any = true
 			p.hit_landed.emit(b.global_position, true, false)
-			b.take_hit(p.cfg.spin_slash_damage, p.global_position, {"heavy": true, "plunge": false})
+			b.take_hit(damage, p.global_position, {"heavy": true, "plunge": false})
 	if hit_any:
 		p.hitstop_left = p.cfg.hitstop_seconds * (1.5 if killed else 1.0)
 	p.spin_slash_performed.emit(p.global_position)
@@ -144,20 +145,21 @@ static func perform_spin_slash(p) -> void:
 ## arc at air_slash_damage; hang-time is granted by the aerial state.
 static func perform_air_slash(p) -> void:
 	p.swing_performed.emit(0)
+	var damage: int = PlayerRelics.apply_flame(p, p.cfg.air_slash_damage)
 	var hit_any: bool = false
 	var killed: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		if in_arc(p, e.global_position, 2.2, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, false, false)
-			if e.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false, "air": true}):
+			if e.take_hit(damage, p.global_position, {"heavy": false, "plunge": false, "air": true}):
 				killed = true
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, 2.2, 0.2):
 			hit_any = true
 			p.hit_landed.emit(b.global_position, false, false)
-			b.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false})
+			b.take_hit(damage, p.global_position, {"heavy": false, "plunge": false})
 	if hit_any:
 		p.hitstop_left = p.cfg.hitstop_seconds * (1.5 if killed else 1.0)
 
@@ -195,7 +197,7 @@ static func plunge_strike(p) -> bool:
 			# Pogo chain: consecutive bounces escalate damage + spirit reward.
 			p.pogo_chain += 1
 			var mult: float = CombatMath.pogo_multiplier(p.pogo_chain, p.cfg)
-			var dmg: int = int(round(float(p.cfg.plunge_damage) * mult))
+			var dmg: int = PlayerRelics.apply_flame(p, int(round(float(p.cfg.plunge_damage) * mult)))
 			p.hit_landed.emit(e.global_position, true, true)
 			var killed_p: bool = e.take_hit(dmg, p.global_position, {"heavy": true, "plunge": true})
 			if killed_p:
@@ -210,7 +212,7 @@ static func plunge_strike(p) -> bool:
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		var d2: Vector3 = b.global_position - p.global_position
 		if Vector2(d2.x, d2.z).length() < 1.15 and d2.y < 0.2 and d2.y > -2.4:
-			b.take_hit(p.cfg.plunge_damage, p.global_position, {"heavy": true, "plunge": true})
+			b.take_hit(PlayerRelics.apply_flame(p, p.cfg.plunge_damage), p.global_position, {"heavy": true, "plunge": true})
 			p.velocity.y = p.cfg.plunge_bounce_velocity
 			PlayerGold.gold_shockwave(p, b)
 			PlayerRelics.quake_shockwave(p, b)
@@ -221,7 +223,7 @@ static func plunge_strike(p) -> bool:
 static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
 	if p.armor.is_dead() or p.invuln_left > 0.0 or tiers <= 0:
 		return "immune"
-	if p.fsm.current_name == "guard" and not p.shield_broken:
+	if p.fsm.current_name == "guard" and not p.shield_broken and not p.shield_in_flight:
 		var to_atk: Vector3 = from_pos - p.global_position
 		to_atk.y = 0.0
 		if to_atk.length() > 0.01 and facing_dir(p).dot(to_atk.normalized()) > 0.3:
@@ -263,6 +265,9 @@ static func take_damage(p, tiers: int, from_pos: Vector3) -> String:
 ## Shield Boomerang launch: spends one full charge, aims at the lock-on
 ## target when one is active, else straight along the player's facing.
 static func try_throw_shield(p) -> bool:
+	# Charges gate the throw (the headless contract allows a
+	# second disc out while the first is still flying); the
+	# physical state below tracks discs, not permission.
 	if not CombatMath.can_throw_shield(p.throw_charges, p.shield_broken):
 		return false
 	p.throw_charges -= 1.0
@@ -277,6 +282,18 @@ static func try_throw_shield(p) -> bool:
 	p.get_parent().add_child(b)
 	b.global_position = p.global_position + Vector3(0, 1.2, 0) + dir * 0.6
 	b.launch(p, dir)
+	# The shield physically leaves the arm until the disc comes
+	# home - every exit path (catch, lifetime, scene teardown)
+	# funnels through tree_exited. With two discs out, the arm
+	# stays empty until the LAST one returns.
+	p.shield_discs_out += 1
+	p.shield_in_flight = true
+	var sm: Node3D = p.get_node_or_null("BodyPivot/Visual/ShieldMesh") as Node3D
+	if sm != null:
+		sm.visible = false
+	b.tree_exited.connect(func() -> void:
+		if is_instance_valid(p):
+			p.notify_shield_returned())
 	p.shield_thrown.emit()
 	return true
 
@@ -336,6 +353,13 @@ static func respawn(p) -> void:
 	# (a stale peak once killed a knight on his first landing
 	# after respawning - the fall tests caught it).
 	p.fall_peak_y = p.checkpoint_position.y
+	# A shield thrown by the previous life never comes home to
+	# this one - the arm is whole again at the checkpoint.
+	p.shield_discs_out = 0
+	p.shield_in_flight = false
+	var sm: Node3D = p.get_node_or_null("BodyPivot/Visual/ShieldMesh") as Node3D
+	if sm != null:
+		sm.visible = true
 	p.armor.respawn()
 	p.armor_changed.emit(p.armor.tier, p.armor.hp(p.cfg))
 	p.invuln_left = p.cfg.post_hit_invuln_seconds

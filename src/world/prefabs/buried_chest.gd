@@ -1,5 +1,14 @@
 class_name BuriedChest
 extends StaticBody3D
+
+## Cached once, loaded lazily at runtime (same compile-order
+## quirk as EnemyBase - a const preload of tuning.tres here
+## breaks static references to this class's chain).
+static var _tuning_cache: TuningConfig = null
+static func tuning_cfg() -> TuningConfig:
+	if _tuning_cache == null:
+		_tuning_cache = load("res://config/tuning.tres")
+	return _tuning_cache
 signal secret_found
 ## A Maximo-style buried chest: a cracked rune seal flush with the
 ## flagstones. ONLY a downward plunge opens it — sword swings and the
@@ -54,8 +63,7 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	chest_node.visible = true
 	# Celebratory physical fountain: bouncing LootOrbs burst from the
 	# chest itself (counts from tuning), not just a silent increment.
-	var cfg: TuningConfig = load("res://config/tuning.tres")
-	LootFountain.burst(self, cfg.chest_gold_orbs, cfg.chest_spirit_orbs)
+	LootFountain.burst(self, tuning_cfg().chest_gold_orbs, tuning_cfg().chest_spirit_orbs)
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
 		ps[0].add_gold(gold_value)

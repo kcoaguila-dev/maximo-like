@@ -7,6 +7,7 @@ extends CharacterBody3D
 signal armor_changed(tier: int, hp: int)
 signal throw_charges_changed(charges: float, max_charges: int)
 signal shield_thrown
+signal shield_returned
 signal shield_changed(durability: float, broken: bool)
 signal spirits_changed(total: int)
 signal gold_changed(unbanked: int)
@@ -59,6 +60,12 @@ var time_since_grounded: float = 99.0
 var jump_buffer_age: float = -1.0
 var shield_durability: float = 0.0
 var shield_broken: bool = false
+## Physical shield state: while the boomerang is out, the shield
+## is NOT on the knight's arm - no guard, no blocking, no mesh.
+var shield_in_flight: bool = false
+## Live ShieldBoomerang count: shield_in_flight holds until the
+## last disc comes home.
+var shield_discs_out: int = 0
 var shield_time_since_hit: float = 99.0
 var throw_charges: float = 0.0
 var pogo_chain: int = 0
@@ -139,7 +146,7 @@ func _refresh_visual() -> void:
 	vis.get_node("GoldSet").visible = armor.tier == ArmorState.Tier.GOLD
 	vis.get_node("SilverSet").visible = armor.tier == ArmorState.Tier.SILVER
 	vis.get_node("BoxersSet").visible = armor.tier == ArmorState.Tier.BOXERS or armor.tier == ArmorState.Tier.DEAD
-	vis.get_node("ShieldMesh").visible = not shield_broken
+	vis.get_node("ShieldMesh").visible = not shield_broken and not shield_in_flight
 
 func set_move(v: Vector2) -> void: move_input = v
 func do_jump_press() -> void: jump_buffer_age = 0.0
@@ -162,7 +169,23 @@ func do_heavy_attack_press() -> void:
 	heavy_buffered = true
 	heavy_buffer_age = 0.0
 func do_plunge_press() -> void: plunge_requested = true
-func do_guard(held: bool) -> void: guard_held = held
+func do_guard(held: bool) -> void:
+	# No shield on the arm, no guard stance (Phase A).
+	guard_held = held and not shield_in_flight
+
+## ShieldBoomerang calls home: one disc has returned or died.
+## The arm is whole again only when the LAST disc lands;
+## idempotent against respawn having already restored it.
+func notify_shield_returned() -> void:
+	if shield_discs_out > 0:
+		shield_discs_out -= 1
+	if shield_discs_out > 0 or not shield_in_flight:
+		return
+	shield_in_flight = false
+	var sm: Node3D = get_node_or_null("BodyPivot/Visual/ShieldMesh") as Node3D
+	if sm != null:
+		sm.visible = true
+	shield_returned.emit()
 func do_dodge_press() -> void:
 	dodge_buffered = true
 	dodge_buffer_age = 0.0

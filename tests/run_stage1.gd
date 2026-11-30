@@ -378,6 +378,11 @@ func _run() -> void:
 			break
 	check(lk_on, "stepping into the catacomb heart drops the lockdown bars")
 	check(lk.wave_enemies.size() == 2, "lockdown wave 1: 2 skeletons")
+	# Phase A: lockdown spawns get the same VFX/audio hooks as
+	# placed enemies (loot fountain + hit cues on death).
+	var vfx_node = stage.get_node_or_null("CombatVfx")
+	check(vfx_node != null and lk.wave_enemies[0].died.is_connected(vfx_node._on_enemy_died), "lockdown enemies are hooked into CombatVfx")
+	check(lk.wave_enemies[0].has_meta("audio_hooked"), "lockdown enemies are hooked into the AudioManager")
 	# Kill from BEHIND each enemy: the wave-2 boneguard turns toward the
 	# player on spawn, and a frontal test hit races its shield arc
 	# (dot 0.326 vs the 0.3 block threshold on 2026-11-30). Shield
