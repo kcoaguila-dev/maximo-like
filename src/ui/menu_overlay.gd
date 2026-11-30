@@ -15,6 +15,7 @@ var _from_title: bool = false
 var _pad_mask_prev: int = 0
 var _pad_poll_t: float = 0.0
 var _pad_status_text: String = ""
+var _joy_input_frame: int = -1
 
 @onready var title_panel: PanelContainer = $Title
 @onready var pause_panel: PanelContainer = $Pause
@@ -74,9 +75,11 @@ func _style() -> void:
 
 ## Raw pad polling fallback (throttled): on stacks where joypad
 ## button EVENTS never reach _input (some TV browsers), read the
-## devices directly — Start starts/resumes, any face button presses
-## the focused button. Also drives the title's gamepad status line
-## so a dead pad is visible instead of silent.
+## devices directly — Start (and only Start) starts/resumes, A
+## presses the focused button, B backs out. The face buttons yield
+## to _input: when it already handled a joypad button this frame,
+## the fallback stays silent so nothing double-fires. Also drives
+## the title's gamepad status line so a dead pad is visible.
 func _process(delta: float) -> void:
 	if not _active:
 		return
@@ -103,7 +106,9 @@ func _process(delta: float) -> void:
 				MenuStyle.font_label(lab, 12, MenuStyle.GOLD)
 	if edges == 0:
 		return
-	if edges & ((1 << 6) | (1 << 9)) != 0:
+	# Start only: no other button may pause/resume from the poll
+	# (R3 is Lock-On in gameplay — it must never reach this branch).
+	if edges & (1 << JOY_BUTTON_START) != 0:
 		if title_shown:
 			_on_play()
 			return
@@ -113,7 +118,18 @@ func _process(delta: float) -> void:
 		if not settings_shown:
 			toggle_pause()
 			return
-	if (title_shown or pause_shown or settings_shown) and edges & 0xF != 0:
+	# Face buttons: only when _input did not already handle a
+	# joypad button this frame. B is strictly back/resume; only A
+	# confirms, and only A presses the focused button.
+	if Engine.get_process_frames() == _joy_input_frame:
+		return
+	if edges & (1 << JOY_BUTTON_B) != 0:
+		if settings_shown:
+			_close_settings()
+		elif pause_shown:
+			_on_resume()
+		return
+	if (title_shown or pause_shown or settings_shown) and edges & (1 << JOY_BUTTON_A) != 0:
 		var f := get_viewport().gui_get_focus_owner()
 		if f is BaseButton:
 			(f as BaseButton).pressed.emit()
@@ -146,6 +162,7 @@ func _input(event: InputEvent) -> void:
 	if not _active:
 		return
 	if event is InputEventJoypadButton and event.pressed:
+		_joy_input_frame = Engine.get_process_frames()
 		if event.button_index == JOY_BUTTON_START:
 			if title_shown:
 				_on_play()
