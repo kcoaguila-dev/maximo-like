@@ -23,6 +23,7 @@ signal spin_slash_performed(world_pos: Vector3)
 const LocomotionStateScript := preload("res://src/entities/player/states/locomotion_state.gd")
 const AerialStateScript := preload("res://src/entities/player/states/aerial_state.gd")
 const MeleeStateScript := preload("res://src/entities/player/states/melee_combo_state.gd")
+const HeavyChopStateScript := preload("res://src/entities/player/states/heavy_chop_state.gd")
 const PlungeStateScript := preload("res://src/entities/player/states/plunge_state.gd")
 const GuardStateScript := preload("res://src/entities/player/states/shield_guard_state.gd")
 const DodgeStateScript := preload("res://src/entities/player/states/dodge_state.gd")
@@ -36,6 +37,7 @@ var input_handler: PlayerInput = PlayerInput.new()
 var move_input: Vector2 = Vector2.ZERO
 var guard_held: bool = false
 var attack_buffered: bool = false
+var heavy_buffered: bool = false
 var plunge_requested: bool = false
 var jumps_used: int = 0
 var time_since_grounded: float = 99.0
@@ -78,6 +80,7 @@ func _ready() -> void:
 	fsm.add("locomotion", LocomotionStateScript.new())
 	fsm.add("aerial", AerialStateScript.new())
 	fsm.add("melee", MeleeStateScript.new())
+	fsm.add("heavy_chop", HeavyChopStateScript.new())
 	fsm.add("plunge", PlungeStateScript.new())
 	fsm.add("guard", GuardStateScript.new())
 	fsm.add("dodge", DodgeStateScript.new())
@@ -100,6 +103,7 @@ func _refresh_visual() -> void:
 func set_move(v: Vector2) -> void: move_input = v
 func do_jump_press() -> void: jump_buffer_age = 0.0
 func do_attack_press() -> void: attack_buffered = true
+func do_heavy_attack_press() -> void: heavy_buffered = true
 func do_plunge_press() -> void: plunge_requested = true
 func do_guard(held: bool) -> void: guard_held = held
 func do_dodge_press() -> void: dodge_buffered = true
@@ -305,6 +309,8 @@ func repair_shield() -> void:
 # Combat delegators (implementation: player_combat.gd).
 func perform_swing_hit() -> void: PlayerCombat.perform_swing_hit(self)
 func begin_swing_step() -> void: PlayerCombat.begin_swing_step(self)
+func perform_heavy_chop() -> void: PlayerCombat.perform_heavy_chop(self)
+func begin_heavy_step() -> void: PlayerCombat.begin_heavy_step(self)
 func perform_spin_slash() -> void: PlayerCombat.perform_spin_slash(self)
 func perform_air_slash() -> void: PlayerCombat.perform_air_slash(self)
 func plunge_strike() -> bool: return PlayerCombat.plunge_strike(self)

@@ -57,8 +57,12 @@ func poll(p, delta: float) -> void:
 	if _just("jump"):
 		p.do_jump_press()
 	if _just("plunge"):
+		# Triangle / C: Air Plunge in mid-air, Heavy Overhead
+		# Chop while grounded — one button, floor decides.
 		if not p.is_on_floor():
 			p.do_plunge_press()
+		else:
+			p.do_heavy_attack_press()
 	elif _just("attack"):
 		# Clean plunge: attack while airborne and falling plunges.
 		# No backward/S hold required.

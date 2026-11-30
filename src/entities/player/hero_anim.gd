@@ -108,10 +108,10 @@ func _play(clip: String) -> void:
 ## `duration` seconds, so a 1.0-1.4 s KayKit swing completes its
 ## full arc (windup -> apex at the hit frame -> follow-through)
 ## inside the gameplay window instead of dying mid-windup at 1.0x.
-func _play_timed(clip: String, duration: float, sp_min: float, sp_max: float) -> void:
+func _play_timed(clip: String, duration: float, sp_min: float, sp_max: float, blend: float = 0.04) -> void:
 	if clip == "" or not ap.has_animation(clip):
 		return
-	ap.play(clip, 0.04)
+	ap.play(clip, blend)
 	ap.speed_scale = clampf(ap.get_animation(clip).length / duration, sp_min, sp_max)
 	current = clip
 
@@ -156,6 +156,8 @@ func _desired() -> String:
 			return dodge_clip
 		"melee":
 			return COMBO_CLIPS[clampi(player.combo_step, 0, 2)]
+		"heavy_chop":
+			return "2H_Melee_Attack_Chop"
 		"plunge":
 			return "1H_Melee_Attack_Stab"
 		"guard":
@@ -202,6 +204,10 @@ func _process(delta: float) -> void:
 		if st == "melee":
 			# Sync the clip to the 0.34 s combo window (apex ~hit frame).
 			_play_timed(want, MeleeComboState.DURATION, 1.8, 4.2)
+		elif st == "heavy_chop":
+			# The full overhead windup + slam inside the 0.52 s
+			# window, apex aligned to heavy_chop_active_at.
+			_play_timed(want, player.cfg.heavy_chop_duration, 1.4, 3.2, 0.05)
 		elif st == "dodge":
 			_play_timed(want, player.cfg.dodge_duration, 1.0, 5.0)
 		else:

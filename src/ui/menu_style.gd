@@ -78,7 +78,7 @@ static func build_controls(grid: GridContainer) -> void:
 	for c in grid.get_children():
 		c.queue_free()
 	var rows: Array = [
-		[["W", "A", "S", "D"], "MOVE"], [["C"], "AIR PLUNGE"],
+		[["W", "A", "S", "D"], "MOVE"], [["C"], "HEAVY CHOP / AIR PLUNGE"],
 		[["SPACE"], "JUMP ×2"], [["E"], "SHIELD THROW"],
 		[["LMB"], "3-HIT COMBO"], [["SHIFT"], "DODGE ROLL"],
 		[["RMB"], "GUARD / PARRY"], [["TAB"], "LOCK-ON"]]

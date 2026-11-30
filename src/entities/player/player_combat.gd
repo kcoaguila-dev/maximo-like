@@ -27,10 +27,9 @@ static func reward_kill(p, e, spirit_mult: float = 1.0) -> void:
 	p.add_spirits(int(round(float(e.spirit_value) * p.armor.spirit_multiplier(p.cfg) * spirit_mult)))
 	p.add_gold(e.gold_value)
 
-## Swing start (combo enter + every chain): snap the facing to the
-## lock-on target (or the nearest enemy in front) and step INTO the
-## swing with the per-step forward impulse, so combos advance.
-static func begin_swing_step(p) -> void:
+## Shared swing-start facing snap: lock-on target, else the
+## nearest living enemy in front.
+static func snap_to_target(p) -> void:
 	var target: Node3D = null
 	if p.rig and p.rig.lock_target and is_instance_valid(p.rig.lock_target):
 		target = p.rig.lock_target
@@ -48,10 +47,47 @@ static func begin_swing_step(p) -> void:
 		to_t.y = 0.0
 		if to_t.length() > 0.01:
 			p.body_pivot.rotation.y = atan2(-to_t.x, -to_t.z)
+
+## Swing start (combo enter + every chain): snap the facing and
+## step INTO the swing with the per-step forward impulse.
+static func begin_swing_step(p) -> void:
+	snap_to_target(p)
 	var idx: int = mini(p.combo_step, p.cfg.combo_step_impulses.size() - 1)
 	var f: Vector3 = facing_dir(p)
 	p.velocity.x += f.x * p.cfg.combo_step_impulses[idx]
 	p.velocity.z += f.z * p.cfg.combo_step_impulses[idx]
+
+## Heavy Chop start: same snap, one strong committed lunge.
+static func begin_heavy_step(p) -> void:
+	snap_to_target(p)
+	var f: Vector3 = facing_dir(p)
+	p.velocity.x += f.x * p.cfg.heavy_chop_impulse
+	p.velocity.z += f.z * p.cfg.heavy_chop_impulse
+
+## Grounded Heavy Overhead Chop: heavy damage in a frontal arc.
+## Heavy opts mean it cracks Boneguard shields, pierces the
+## Warden's guarded neutral, and launches standard enemies (the
+## base heavy-hit path). Gold armor adds the finisher bonus.
+## hit_landed(heavy) drives the medium camera shake + overhead arc.
+static func perform_heavy_chop(p) -> void:
+	p.swing_performed.emit(2)
+	var damage: int = p.cfg.heavy_chop_damage
+	if p.armor.tier == ArmorState.Tier.GOLD:
+		damage += p.cfg.gold_finisher_bonus_damage
+	var hit_any: bool = false
+	for e in p.get_tree().get_nodes_in_group("enemies"):
+		if in_arc(p, e.global_position, p.cfg.heavy_chop_range, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
+			hit_any = true
+			p.hit_landed.emit(e.global_position, true, false)
+			if e.take_hit(damage, p.global_position, {"heavy": true, "plunge": false, "melee": true}):
+				reward_kill(p, e)
+	for b in p.get_tree().get_nodes_in_group("breakable"):
+		if in_arc(p, b.global_position, p.cfg.heavy_chop_range, 0.2):
+			hit_any = true
+			p.hit_landed.emit(b.global_position, true, false)
+			b.take_hit(damage, p.global_position, {"heavy": true, "plunge": false})
+	if hit_any:
+		p.hitstop_left = p.cfg.hitstop_seconds * 2.5
 
 ## 360-degree Spin-Slash out of a dodge-roll: heavy damage to every
 ## enemy and breakable inside spin_slash_radius, facing irrelevant.

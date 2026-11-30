@@ -287,6 +287,8 @@ func _scene_checks() -> void:
 	check(combo_clips == ["1H_Melee_Attack_Slice_Horizontal",
 			"1H_Melee_Attack_Slice_Diagonal", "2H_Melee_Attack_Chop"],
 			"hero combo: steps 1/2/3 = horizontal / diagonal / heavy chop")
+	hero_p.fsm.current_name = "heavy_chop"
+	check(ha._desired() == "2H_Melee_Attack_Chop", "hero: heavy_chop state maps to the 2H overhead chop")
 	var knight_ap: AnimationPlayer = hero_p.get_node("BodyPivot/Visual/Knight/AnimationPlayer")
 	var hero_missing: Array = []
 	for c in ["2H_Melee_Attack_Spin", "Throw", "Block_Attack", "Block_Hit",

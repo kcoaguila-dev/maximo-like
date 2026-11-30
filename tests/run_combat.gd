@@ -746,6 +746,68 @@ func _run() -> void:
 	check(cw2.dead, "crow: mid-air slash connects and kills")
 	cw2.queue_free()
 
+	# --- Heavy Overhead Chop (grounded Triangle/C) ---
+	p.invuln_left = 5.0
+	var bg3 = load("res://src/entities/enemies/shielded_boneguard.tscn").instantiate()
+	gym.add_child(bg3)
+	bg3.global_position = Vector3(3.5, 0.3, -2)
+	bg3.cooldown = 999.0
+	p.global_position = bg3.global_position + Vector3(0, 0.1, 1.9)
+	p.velocity = Vector3.ZERO
+	face(p, bg3.global_position)
+	for i in 30:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.do_heavy_attack_press()
+	var bg_broke: bool = false
+	for i in 45:
+		await physics_frame
+		if bg3.shield_broken_guard:
+			bg_broke = true
+			break
+	check(bg_broke, "heavy chop: one grounded chop shatters a frontal boneguard shield (22 heavy)")
+	check(bg3.hp == bg3.hp_max, "heavy chop: the shattering hit is absorbed by the shield (no HP leak)")
+	bg3.queue_free()
+	var wd3 = load("res://src/entities/enemies/bell_tower_warden.tscn").instantiate()
+	gym.add_child(wd3)
+	wd3.global_position = Vector3(-3.5, 0.3, -2)
+	wd3.cooldown = 999.0
+	var wd_hp2: int = wd3.hp
+	p.global_position = wd3.global_position + Vector3(0, 0.1, 1.9)
+	p.velocity = Vector3.ZERO
+	face(p, wd3.global_position)
+	for i in 30:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	var chop_dmg: int = p.cfg.heavy_chop_damage
+	if p.armor.tier == ArmorState.Tier.GOLD:
+		chop_dmg += p.cfg.gold_finisher_bonus_damage
+	p.do_heavy_attack_press()
+	for i in 45:
+		await physics_frame
+		if wd3.hp < wd_hp2:
+			break
+	check(wd3.hp == wd_hp2 - chop_dmg, "heavy chop: pierces the warden's guarded neutral for full damage")
+	wd3.queue_free()
+	# Airborne plunge press still routes to Air Plunge.
+	p.global_position = Vector3(0, 3.0, 2)
+	p.velocity = Vector3.ZERO
+	var saw_plunge: bool = false
+	for i in 40:
+		await physics_frame
+		if p.fsm.current_name == "aerial":
+			p.do_plunge_press()
+		if p.fsm.current_name == "plunge":
+			saw_plunge = true
+			break
+	check(saw_plunge, "airborne plunge press still triggers Air Plunge")
+	for i in 40:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

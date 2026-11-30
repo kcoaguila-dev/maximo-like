@@ -354,7 +354,7 @@ def infra_nodes():
     node('[node name="Tagline" type="Label" parent="MenuOverlay/Title/VBox"]',
          ['text = "Stage 1 — Boneyard Causeway"', "horizontal_alignment = 1"])
     node('[node name="Controls" type="Label" parent="MenuOverlay/Title/VBox"]',
-         ['text = "WASD Move · Space Jump · LMB/J Attack · C/Air-Atk Plunge · RMB/K Guard · E/L Shield Throw · Tab Lock-On · Esc Pause"',
+         ['text = "WASD Move · Space Jump · LMB/J Attack · C Heavy Chop / Air Plunge · RMB/K Guard · E/L Shield Throw · Tab Lock-On · Esc Pause"',
           "horizontal_alignment = 1"])
     node('[node name="PadStatus" type="Label" parent="MenuOverlay/Title/VBox"]',
          ['text = "GAMEPAD: —"', "horizontal_alignment = 1"])

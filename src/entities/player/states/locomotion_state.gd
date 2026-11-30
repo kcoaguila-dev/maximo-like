@@ -11,6 +11,8 @@ func physics_update(p, delta: float) -> String:
 		return "dodge"
 	if p.consume_jump_if_possible():
 		return "aerial"
+	if p.heavy_buffered:
+		return "heavy_chop"
 	if p.attack_buffered:
 		return "melee"
 	if p.guard_held:
