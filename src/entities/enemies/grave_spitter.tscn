@@ -1,21 +1,31 @@
-[gd_scene load_steps=6 format=3 uid="uid://grim_spitter"]
+[gd_scene load_steps=9 format=3 uid="uid://grim_spitter"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/grave_spitter.gd" id="1"]
 [ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
+[ext_resource type="PackedScene" path="res://assets/packs/skeletons/Skeleton_Mage.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/packs/skeletons/weapons/staff.gltf" id="3"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
 radius = 0.4
 height = 1.2
 
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.9, 0.88, 0.8, 1)
-roughness = 0.9
+[sub_resource type="StandardMaterial3D" id="mat_eyes"]
+albedo_color = Color(0.1, 0.25, 0.12, 1)
+emission_enabled = true
+emission = Color(0.3, 1, 0.38, 1)
+emission_energy_multiplier = 2.2
 
-[sub_resource type="BoxMesh" id="skull"]
-size = Vector3(0.62, 0.55, 0.6)
+[sub_resource type="StandardMaterial3D" id="mat_gem"]
+albedo_color = Color(0.08, 0.3, 0.14, 1)
+emission_enabled = true
+emission = Color(0.3, 1, 0.38, 1)
+emission_energy_multiplier = 3.0
 
-[sub_resource type="BoxMesh" id="base"]
-size = Vector3(0.8, 0.7, 0.8)
+[sub_resource type="SphereMesh" id="gem"]
+radius = 0.05
+height = 0.1
+radial_segments = 8
+rings = 4
 
 [node name="GraveSpitter" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -24,15 +34,25 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
 shape = SubResource("cap")
 
-[node name="Base" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
-material_override = SubResource("mat")
-mesh = SubResource("base")
+[node name="Visual" parent="." instance=ExtResource("2")]
+transform = Transform3D(0.9, 0, 0, 0, 0.9, 0, 0, 0, 0.9, 0, 0, 0)
 
-[node name="Skull" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
-material_override = SubResource("mat")
-mesh = SubResource("skull")
+[node name="AnimationPlayer" parent="Visual" index="1"]
+autoplay = "Idle"
+
+[node name="Skeleton_Mage_Eyes" parent="Visual/Rig/Skeleton3D" index="4"]
+material_override = SubResource("mat_eyes")
+
+[node name="StaffHand" type="BoneAttachment3D" parent="Visual/Rig/Skeleton3D"]
+bone_name = "handslot.r"
+bone_idx = 13
+
+[node name="Staff" parent="Visual/Rig/Skeleton3D/StaffHand" instance=ExtResource("3")]
+
+[node name="Gem" type="MeshInstance3D" parent="Visual/Rig/Skeleton3D/StaffHand/Staff"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.03, 1.18, 0)
+material_override = SubResource("mat_gem")
+mesh = SubResource("gem")
 
 [node name="RimLight" type="Node" parent="."]
 script = ExtResource("rim1")

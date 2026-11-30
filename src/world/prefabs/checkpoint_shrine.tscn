@@ -1,22 +1,39 @@
-[gd_scene load_steps=5 format=3 uid="uid://grim_shrine"]
+[gd_scene load_steps=10 format=3 uid="uid://grim_shrine"]
 
 [ext_resource type="Script" path="res://src/world/prefabs/checkpoint_shrine.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/shrine.gltf" id="2"]
+[ext_resource type="Texture2D" path="res://assets/textures/moon_glow.png" id="3"]
 
 [sub_resource type="BoxShape3D" id="shape"]
 size = Vector3(2.2, 2.2, 2.2)
 
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.5, 0.51, 0.56, 1)
-roughness = 0.95
+[sub_resource type="StandardMaterial3D" id="mat_crystal"]
+albedo_color = Color(0.35, 0.75, 0.8, 1)
+roughness = 0.25
+emission = Color(0.45, 0.95, 1, 1)
+emission_energy_multiplier = 1.6
 
-[sub_resource type="BoxMesh" id="pillar"]
-size = Vector3(0.7, 1.6, 0.7)
+[sub_resource type="SphereMesh" id="gem"]
+radius = 0.16
+height = 0.32
+radial_segments = 6
+height_segments = 3
 
-[sub_resource type="StandardMaterial3D" id="mat_c"]
-albedo_color = Color(0.4, 0.9, 0.8, 1)
+[sub_resource type="Gradient" id="mote_grad"]
+offsets = PackedFloat32Array(0, 0.3, 1)
+colors = PackedColorArray(0.6, 0.95, 1, 0, 0.6, 0.95, 1, 0.7, 0.6, 0.95, 1, 0)
 
-[sub_resource type="BoxMesh" id="crystal"]
-size = Vector3(0.4, 0.6, 0.4)
+[sub_resource type="StandardMaterial3D" id="mat_mote"]
+shading_mode = 0
+transparency = 1
+albedo_texture = ExtResource("3")
+blend_mode = 1
+depth_draw_mode = 2
+billboard_mode = 1
+
+[sub_resource type="QuadMesh" id="mote_quad"]
+material = SubResource("mat_mote")
+size = Vector2(0.13, 0.13)
 
 [node name="CheckpointShrine" type="Area3D"]
 script = ExtResource("1")
@@ -25,18 +42,33 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 0)
 shape = SubResource("shape")
 
-[node name="Pillar" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-material_override = SubResource("mat")
-mesh = SubResource("pillar")
+[node name="Shrine" parent="." instance=ExtResource("2")]
 
 [node name="Crystal" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
-material_override = SubResource("mat_c")
-mesh = SubResource("crystal")
+transform = Transform3D(1, 0, 0, 0, 1.5, 0, 0, 0, 1, 0, 2.62, 0)
+material_override = SubResource("mat_crystal")
+mesh = SubResource("gem")
 
 [node name="Glow" type="OmniLight3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.2, 0)
 light_color = Color(0.45, 0.9, 1, 1)
 light_energy = 1.4
 omni_range = 6.0
+
+[node name="Motes" type="CPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+amount = 16
+lifetime = 3.0
+preprocess = 3.0
+local_coords = false
+emission_shape = 1
+emission_sphere_radius = 0.85
+direction = Vector3(0, 1, 0)
+spread = 14.0
+gravity = Vector3(0, 0.05, 0)
+initial_velocity_min = 0.22
+initial_velocity_max = 0.4
+scale_amount_min = 0.6
+scale_amount_max = 1.2
+color_ramp = SubResource("mote_grad")
+mesh = SubResource("mote_quad")

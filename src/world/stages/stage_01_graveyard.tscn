@@ -1,4 +1,4 @@
-[gd_scene load_steps=114 format=3 uid="uid://grim_stage01_v2"]
+[gd_scene load_steps=115 format=3 uid="uid://grim_stage01_v2"]
 
 
 
@@ -71,6 +71,8 @@
 [ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/fence_pillar.gltf" id="hw_fence_pillar"]
 
 [ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/tree_dead_large.gltf" id="hw_tree_dead_large"]
+
+[ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/tree_dead_large_decorated.gltf" id="hw_tree_dead_large_decorated"]
 
 [ext_resource type="PackedScene" path="res://assets/packs/halloween/gltf/tree_dead_medium.gltf" id="hw_tree_dead_medium"]
 

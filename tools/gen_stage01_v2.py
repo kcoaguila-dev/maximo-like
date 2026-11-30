@@ -183,7 +183,8 @@ def register_resources():
     ext("tv2", "PackedScene", "res://src/world/stages/stage01_v2_terrain.tscn")
     HW = "res://assets/packs/halloween/gltf/"
     for name in ("crypt", "arch_gate", "fence", "fence_broken", "fence_gate",
-                 "fence_pillar", "tree_dead_large", "tree_dead_medium",
+                 "fence_pillar", "tree_dead_large", "tree_dead_large_decorated",
+                 "tree_dead_medium",
                  "tree_dead_small", "tree_pine_yellow_medium",
                  "tree_pine_orange_small", "gravestone", "grave_A", "grave_B",
                  "gravemarker_A", "gravemarker_B", "coffin", "lantern_standing",
@@ -497,9 +498,10 @@ def zone3():
     seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_jackolantern", -1.5, -12.5)
     seat(uniq("Ribcage"), D, "hw_ribcage", -8, -27.5)
     scatter(D, -2, -12, 5, tufts=4, pebbles=3, bones=1)
-    seat(uniq("Tree"), D, "hw_tree_dead_medium", -13, -14, yaw=0.8, sink=0.25)
-    seat(uniq("Tree"), D, "hw_tree_dead_large", -1, -28, yaw=2.0, sink=0.3,
-         scale=(0.9, 0.9, 0.9))
+    seat(uniq("Tree"), D, "hw_tree_dead_large_decorated", -13, -14, yaw=0.5,
+         sink=0.2, scale=(0.8, 0.8, 0.8))
+    seat(uniq("Tree"), D, "hw_tree_dead_large_decorated", -1, -28, yaw=2.0,
+         sink=0.25, scale=(0.95, 0.95, 0.95))
     # Enemies: 1 spitter (south-east shore, clear of the acid disc —
     # at (3,-14.5) its capsule rim dipped into the bog and it melted
     # at spawn) + 1 crow = 2.
