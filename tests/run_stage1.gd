@@ -375,6 +375,17 @@ func _run() -> void:
 			bell_seen = true
 			break
 	check(bell_seen, "rolling bell sweeps bridge deck S1 on its cycle")
+	# The bell's warning chime must be positional: routed through the
+	# global AudioManager pool it pinged the whole map every cycle.
+	var chime = bell.get_node_or_null("Chime")
+	check(chime is AudioStreamPlayer3D and chime.max_distance > 0.0 and chime.max_distance <= 40.0,
+		"rolling bell chime is positional with a local range")
+	check(chime != null and chime.stream != null, "rolling bell chime stream resolved")
+	var am = stage.get_node("AudioManager")
+	am.last_cue = ""
+	bell._start_roll()
+	await physics_frame
+	check(am.last_cue != "bell_chime", "rolling bell roll start stays out of the global cue pool")
 
 	# Warden at the summit: slam shockwave + exposed recovery + clear.
 	var warden = stage.get_node("Warden")

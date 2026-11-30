@@ -12,11 +12,26 @@ extends Area3D
 var _rolling: bool = false
 var _wait: float = 2.0
 var _hit_done: Array = []
+var _chime: AudioStreamPlayer3D
 @onready var bell_mesh: MeshInstance3D = $Bell
 
 func _ready() -> void:
 	visible = false
 	monitoring = false
+	# The warning chime is POSITIONAL: the AudioManager pool is global,
+	# so routing this through it pinged the whole map every cycle.
+	_chime = AudioStreamPlayer3D.new()
+	_chime.name = "Chime"
+	_chime.stream = _chime_stream()
+	_chime.max_distance = 30.0
+	add_child(_chime)
+
+func _chime_stream() -> AudioStream:
+	for ext in ["wav", "ogg"]:
+		var path: String = "res://assets/audio/bell_chime.%s" % ext
+		if ResourceLoader.exists(path):
+			return load(path)
+	return SfxSynth.build("bell_chime")
 
 func _physics_process(delta: float) -> void:
 	if not _rolling:
@@ -40,7 +55,7 @@ func _start_roll() -> void:
 	position = Vector3(lane_x, _lane_y(z_start), z_start)
 	visible = true
 	monitoring = true
-	get_tree().call_group("audio_manager", "play", "bell_chime")
+	_chime.play()
 
 func _lane_y(_z: float) -> float:
 	# The v2 bell lane runs along the Belfry Gauntlet's first bridge
