@@ -146,6 +146,20 @@ func _run() -> void:
 	# facade doorway, open exit corridor through the east arch.
 	check(ground_y(30, -62, 14.0) > 9.9, "catacomb hall is roofed (ray from above stops at the roof)")
 	check(stage.get_node_or_null("Zone5/Dressing/Ceiling") != null, "catacombs have a visible ceiling from inside (roof tiles are single-sided)")
+	# Interior readability (Kazuo, 2026-11-30 23:27): the knight
+	# carries an ember glow, and zone 5 pools lantern light on
+	# every room's floor with candle pairs at the thresholds.
+	var ember_light = p.get_node_or_null("EmberLight")
+	check(ember_light != null and ember_light.omni_range >= 4.5, "player carries an ember light (dark interiors stay readable)")
+	var z5_lanterns: int = 0
+	var z5_candles: int = 0
+	for c in stage.get_node("Zone5/Dressing").get_children():
+		if c.scene_file_path.contains("lantern_standing"):
+			z5_lanterns += 1
+		if c.scene_file_path.contains("candle_triple"):
+			z5_candles += 1
+	check(z5_lanterns >= 6, "catacomb rooms have standing lantern light pools (x%d)" % z5_lanterns)
+	check(z5_candles >= 12, "doorway thresholds are candle-marked (x%d clusters)" % z5_candles)
 	check(ray_hit(Vector3(30, 7, -36), Vector3(30, 7, -39.9)).is_empty(), "facade doorway is open (no wall collision in the door segment)")
 	var exit_ray = ray_hit(Vector3(37, 8.6, -56), Vector3(49.5, 8.6, -56))
 	check(exit_ray.is_empty() or Vector3(exit_ray["position"]).x > 48.5, "exit corridor runs open to the east arch (pass-through, not a dead end)")
@@ -252,14 +266,15 @@ func _run() -> void:
 	check(saw_ball, "bog spitter lobs projectile at player")
 	p.invuln_left = 0.0
 
-	# Acid: costs a tier and returns the player to the checkpoint.
+	# Acid: lethal (Kazuo, 2026-11-30 23:29) - the pond is a
+	# death + checkpoint respawn, not a 1-tier slap.
 	p.hurt_left = 0.0
-	var tier_before: int = p.armor.tier
+	var deaths_acid: int = stage.deaths
 	p.global_position = Vector3(-6, -0.4, -15.5)
 	p.velocity = Vector3.ZERO
 	for i in 15:
 		await physics_frame
-	check(p.armor.tier == tier_before - 1 or p.global_position.distance_to(p.checkpoint_position) < 2.0, "acid damages and resets to checkpoint")
+	check(stage.deaths == deaths_acid + 1 and p.global_position.distance_to(p.checkpoint_position) < 2.0, "acid kills: death + checkpoint respawn")
 
 	# Acid environmental kill: a skeleton in the pool melts instantly and
 	# the kill is credited to the player.
@@ -515,6 +530,23 @@ func _run() -> void:
 			rescued = true
 			break
 	check(rescued and stage.deaths == deaths_fall + 1, "falling out of the world is a death + checkpoint respawn, never an endless fall")
+
+	# Lethal fall (Kazuo, 2026-11-30 23:29): a long fall kills on
+	# landing; an ordinary drop does not. The rule reads the
+	# fall's height (peak vs landing), so the drops are set by
+	# teleport height here.
+	var deaths_drop: int = stage.deaths
+	p.global_position = Vector3(-38, 1.4, 20)
+	p.velocity = Vector3(0, -10, 0)
+	for i in 20:
+		await physics_frame
+	check(stage.deaths == deaths_drop, "an ordinary drop is not lethal")
+	var deaths_lethal: int = stage.deaths
+	p.global_position = Vector3(-38, 12, 20)
+	p.velocity = Vector3(0, -24, 0)
+	for i in 40:
+		await physics_frame
+	check(stage.deaths == deaths_lethal + 1, "a fall from height kills on landing")
 
 
 	# --- Relic + extra-life chest placement (Arcade pass) --------

@@ -11,14 +11,6 @@ static func shield_after_block(durability: float, incoming: float, _cfg: TuningC
 	var after: float = d - dmg
 	return {"durability": maxf(after, 0.0), "broken": after <= 0.0 and dmg > 0.0, "absorbed": absorbed}
 
-## Shield regen: nothing before the delay, then regen_per_second, capped at max.
-static func shield_after_regen(durability: float, seconds_since_hit: float, delta: float, cfg: TuningConfig) -> float:
-	if durability <= 0.0 or durability >= cfg.shield_max_durability:
-		return clampf(durability, 0.0, cfg.shield_max_durability)
-	if seconds_since_hit < cfg.shield_regen_delay:
-		return durability
-	return minf(durability + cfg.shield_regen_per_second * delta, cfg.shield_max_durability)
-
 ## Shield Boomerang charges (Death's Door pivot): melee earns throws.
 ## event is "kill" or "bounce"; anything else grants nothing (fail-closed).
 static func throw_charge_after_event(charges: float, event: String, cfg: TuningConfig) -> float:

@@ -125,6 +125,14 @@ func _run() -> void:
 	var res: String = p.take_damage(1, p.global_position + Vector3(5, 0, 0))
 	check(res == "blocked" and p.armor.tier == tier_before, "frontal hit blocked by shield")
 	check(p.shield_durability < p.cfg.shield_max_durability, "block costs shield durability")
+	# No auto-regeneration (Kazuo, 2026-11-30 23:29): durability
+	# lost to a block is still lost seconds later - only a shrine
+	# repairs the shield.
+	var dur_after_block: float = p.shield_durability
+	p.shield_time_since_hit = 99.0
+	for i in 90:
+		await physics_frame
+	check(p.shield_durability == dur_after_block, "shield durability never regenerates on its own")
 	p.do_guard(false)
 	for i in 6:
 		await physics_frame

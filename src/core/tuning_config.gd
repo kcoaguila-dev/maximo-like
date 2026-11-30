@@ -23,6 +23,8 @@ extends Resource
 @export var plunge_bounce_velocity: float = 9.8
 
 @export var shield_max_durability: float = 30.0
+# Retired 2026-11-30 (Kazuo: no shield auto-regeneration - repairs
+# are shrine-only). Kept so existing tuning.tres loads unchanged.
 @export var shield_regen_per_second: float = 5.0
 @export var shield_regen_delay: float = 2.0
 

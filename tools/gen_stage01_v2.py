@@ -797,6 +797,28 @@ def zone5():
          scale=(0.7, 0.7, 0.7))
     inst(uniq("Candles"), D, "dg_candle_triple", 24, 6.0, -57)
     inst(uniq("Candles"), D, "dg_candle_triple", 13.0, 6.0, -61)
+    # Readability pass (Kazuo, 2026-11-30 23:27: "the design of
+    # that place makes it difficult to see what's going on").
+    # The interior had light only ON its walls; the floor where
+    # fights happen sat at mean luminance ~42/255 with a quarter
+    # of the frame near-black. Standing lanterns (the zone-6 deck
+    # pattern) now pool warm light on the floor of every room,
+    # and candle pairs mark every doorway threshold at floor
+    # level, so the route reads at a glance while running it.
+    for x, z in ((25, -58.5), (35, -65.5), (28.7, -47), (43, -57.7),
+                 (19, -58.6), (38.8, -61.5)):
+        inst(uniq("CryptLantern"), D, "hw_lantern_standing", x, 6.0, z)
+        inst(uniq("CryptFire"), D, "bf", x, 6.74, z,
+             props=["flame_scale = 0.55"])
+    for x, z in ((28.5, -41.3), (31.5, -41.3), (28.4, -55.6),
+                 (31.6, -55.6), (21.1, -58.2), (21.1, -61.8),
+                 (34.9, -54.3), (34.9, -57.7), (47.9, -54.6),
+                 (47.9, -57.4)):
+        inst(uniq("DoorCandles"), D, "dg_candle_triple", x, 6.0, z)
+    # Red banners as room landmarks on the hall's side walls -
+    # every wall in here was the same grey brick.
+    inst(uniq("Banner"), D, "dg_banner_patternA_red", 20.5, 6.3, -66, yaw=math.pi / 2)
+    inst(uniq("Banner"), D, "dg_banner_patternA_red", 35.5, 6.3, -66, yaw=-math.pi / 2)
     inst(uniq("Coffin"), D, "hw_coffin", 33, 6.0, -67.5, yaw=0.4)
     inst(uniq("GoldChestDecor"), D, "dg_chest_gold", 42.5, 6.0, -58.8, yaw=-0.7)
     # Gameplay: lockdown, trap room, secret nook, chests, enemies.

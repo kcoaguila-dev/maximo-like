@@ -1,6 +1,7 @@
 extends Control
 ## Borderless gothic HUD art (drawn, no panel): Ember Core medallion,
-## diamond armor pips, tapered sapphire shield bar, gold throw
+## armor hearts (tier-colored; Kazuo asked for hearts over diamond
+## pips, 2026-11-30 23:29), tapered sapphire shield bar, gold throw
 ## chevrons, slim spirit bar, coin + serif numeral. State is pushed
 ## in by hud.gd from player signals — this control only draws.
 
@@ -35,7 +36,7 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	_medallion(Vector2(40, 40))
 	for i in 3:
-		_diamond(Vector2(88 + i * 28, 27), i < hp)
+		_heart(Vector2(88 + i * 28, 27), i < hp)
 	_bar(Vector2(84, 47), shield_frac)
 	for i in 3:
 		_chevron(Vector2(94 + i * 28, 79), i < throw_full,
@@ -96,13 +97,21 @@ func _medallion(c: Vector2) -> void:
 			Color(1, 1, 1, 0.30))
 	draw_line(pts[0], pts[3], Color(0, 0, 0, 0.25), 1.0)
 
-func _diamond(c: Vector2, lit: bool) -> void:
-	var pts := PackedVector2Array([c + Vector2(0, -11), c + Vector2(11, 0),
-			c + Vector2(0, 11), c + Vector2(-11, 0)])
+## One HP heart, sampled from the classic heart curve. Lit hearts
+## wear the armor tier's gem color (ember orange / silver / gold),
+## so the tier read the old pips carried survives the shape change.
+func _heart(c: Vector2, lit: bool) -> void:
+	var pts := PackedVector2Array()
+	var s: float = 0.66
+	for i in 28:
+		var t: float = TAU * float(i) / 28.0
+		var x: float = 16.0 * pow(sin(t), 3.0)
+		var y: float = 13.0 * cos(t) - 5.0 * cos(2.0 * t) \
+				- 2.0 * cos(3.0 * t) - cos(4.0 * t)
+		pts.append(c + Vector2(x * s, -y * s + 1.5))
 	if lit:
-		draw_colored_polygon(pts, Color(0.88, 0.92, 0.98))
-		draw_colored_polygon(PackedVector2Array([pts[0], pts[1], pts[3]]),
-				Color(1, 1, 1, 0.35))
+		draw_colored_polygon(pts, GEM_COLORS[tier])
+		draw_circle(c + Vector2(-3.5, -4.0), 2.4, Color(1, 1, 1, 0.40))
 	else:
 		draw_colored_polygon(pts, DARK)
 	pts.append(pts[0])

@@ -73,8 +73,8 @@ func _initialize() -> void:
 	check(approx(blk["durability"], 18.0) and not blk["broken"], "shield block partial")
 	var brk: Dictionary = CombatMathScript.shield_after_block(10.0, 15.0, cfg)
 	check(approx(brk["durability"], 0.0) and brk["broken"], "shield breaks")
-	check(approx(CombatMathScript.shield_after_regen(10.0, 1.0, 1.0, cfg), 10.0), "no regen before delay")
-	check(approx(CombatMathScript.shield_after_regen(10.0, 3.0, 1.0, cfg), 15.0), "regen after delay")
+	# (Shield auto-regen was removed 2026-11-30 per Kazuo - the
+	# no-regen behaviour is asserted live in run_combat.)
 	check(approx(CombatMathScript.throw_charge_after_event(0.0, "kill", cfg), 0.5), "throw charge: kill +0.5")
 	check(approx(CombatMathScript.throw_charge_after_event(2.9, "bounce", cfg), 3.0), "throw charge clamps at max charges")
 	check(approx(CombatMathScript.throw_charge_after_event(1.0, "taunt", cfg), 1.0), "throw charge unknown event grants 0 (fail-closed)")

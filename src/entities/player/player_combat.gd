@@ -331,6 +331,11 @@ static func die(p) -> void:
 ## caller owns the FSM transition back to locomotion.
 static func respawn(p) -> void:
 	p.death_seq = -1.0
+	# The lethal-fall peak belongs to the life that fell; a
+	# respawn starts a fresh stretch at the checkpoint's height
+	# (a stale peak once killed a knight on his first landing
+	# after respawning - the fall tests caught it).
+	p.fall_peak_y = p.checkpoint_position.y
 	p.armor.respawn()
 	p.armor_changed.emit(p.armor.tier, p.armor.hp(p.cfg))
 	p.invuln_left = p.cfg.post_hit_invuln_seconds

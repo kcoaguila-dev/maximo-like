@@ -67,6 +67,8 @@ var unbanked_gold: int = 0
 var banked_gold: int = 0
 var checkpoint_position: Vector3
 var last_safe_ground_pos: Vector3
+## Highest point of the current airborne stretch (lethal-fall rule).
+var fall_peak_y: float = 0.0
 var hitstop_left: float = 0.0
 var guard_age: float = 0.0
 var dodge_buffered: bool = false
@@ -97,7 +99,20 @@ func _ready() -> void:
 	shield_durability = cfg.shield_max_durability
 	checkpoint_position = global_position
 	last_safe_ground_pos = global_position
+	fall_peak_y = global_position.y
 	add_to_group("player")
+	# Ember glow: the knight's core casts a soft warm light, so
+	# dark interiors (the catacombs above all) stay readable -
+	# whatever you are fighting is never in pitch black. Kazuo,
+	# 2026-11-30 23:27: the catacombs' design made it hard to
+	# see what was going on.
+	var ember := OmniLight3D.new()
+	ember.name = "EmberLight"
+	ember.light_color = Color(1.0, 0.72, 0.42)
+	ember.light_energy = 0.55
+	ember.omni_range = 5.0
+	ember.position = Vector3(0, 1.3, 0)
+	add_child(ember)
 	armor_changed.connect(func(_t: int, _h: int) -> void: _refresh_visual())
 	plunge_bounced.connect(func(_pos: Vector3) -> void: air_slash_used = false)
 	shield_changed.connect(func(_d: float, _b: bool) -> void: _refresh_visual())
@@ -219,18 +234,42 @@ func _physics_process(delta: float) -> void:
 		if combo_idle_time > 0.8:
 			combo_step = 0
 	shield_time_since_hit += delta
-	if not shield_broken and shield_durability < cfg.shield_max_durability:
-		var reg: float = CombatMath.shield_after_regen(shield_durability, shield_time_since_hit, delta, cfg)
-		if reg != shield_durability:
-			shield_durability = reg
-			shield_changed.emit(shield_durability, shield_broken)
+	# NO shield auto-regeneration (Kazuo, 2026-11-30 23:29: he
+	# was not expecting the shield to repair itself). Blocked
+	# damage is permanent until a shrine repairs the shield -
+	# free at every checkpoint, or the shop's Repair offering.
 	velocity.y -= cfg.gravity * delta
 	if fsm.current_name == "guard":
 		guard_age += delta
 	else:
 		guard_age = 0.0
 	fsm.update(self, delta)
+	var was_on_floor: bool = is_on_floor()
 	move_and_slide()
+	# Lethal falls (Kazuo, 2026-11-30 23:29): dropping from a
+	# real height kills on landing, it does not slap a tier.
+	# The measure is the fall's actual height - the peak of
+	# this airborne stretch vs the landing point. An earlier
+	# impact-velocity version false-triggered when a teleport
+	# landed a body that was already falling fast elsewhere
+	# (run_combat's crow segment, impact -23 m/s from 0.3 m);
+	# height cannot lie that way, and every designed drop in
+	# the stage is under ~7 m. The Plunge is exempt: falling
+	# fast on purpose is its whole job.
+	if is_on_floor():
+		if not was_on_floor and fall_peak_y - global_position.y >= 8.0 \
+				and death_seq < 0.0 and fsm.current_name != "plunge":
+			PlayerCombat.die(self)
+			return
+		fall_peak_y = global_position.y
+	elif was_on_floor:
+		# A new airborne stretch starts at this height. Resetting
+		# on the transition (not just tracking the max) keeps a
+		# teleport out of a high place from poisoning the next
+		# landing - the peak belongs to THIS stretch only.
+		fall_peak_y = global_position.y
+	else:
+		fall_peak_y = maxf(fall_peak_y, global_position.y)
 	# Anchor for the gold grave: the last solid, non-crumbling ground
 	# stood on, so a death in acid or the void never strands the grave.
 	if is_on_floor() and get_slide_collision_count() > 0:
