@@ -43,16 +43,21 @@ this file is the checklist a new session should orient by.
 - [x] **WebGL Pages deploy** — Single-threaded web build, live at
       https://kcoaguila-dev.github.io/maximo-like/, rebuilt by GitHub
       Actions on every push to `main`
-- [x] **Verification at HEAD** — 315 headless checks, 0 failures,
+- [x] **Verification at HEAD** — 333 headless checks, 0 failures,
       across 6 suites (see ARCHITECTURE)
 
 ## Next steps
-- [ ] **World-Sealing & Wide-Linear Perimeter Polish** — Perimeter
+- [x] **World-Sealing & Wide-Linear Perimeter Polish** — Perimeter
       walls grouped + invisible blockers, mantle seal, continuous
       swamp basin under the stage (replaces the black void),
       always-recoverable gold grave (last-safe-ground anchor), haunted
       valley horizon skirt; mixed cliff / vista-fence / archway
       perimeters and off-axis decor so the stage reads as a place
+- [x] **Graveyard Sandbox Overhaul** — 5-material biome palette
+      (grass/cobble/cliff/crypt/timber) routed by name prefix, valley
+      height-mist fog, 12 one-hit BreakableProps (crate/urn/coffin)
+      bursting physical LootOrb fountains, BuriedChest plunge fountain,
+      2 tease overlook mounds with loot on top
 - [ ] **Phase 6A/6B/6C — 3D Art Swap** (see ART_PIPELINE) — 2D orthos
       -> Meshy/Tripo generation -> Blender cleanup -> AccuRig/Mixamo
       rigging and animation, greybox -> final meshes in stages

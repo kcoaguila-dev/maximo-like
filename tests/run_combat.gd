@@ -36,6 +36,41 @@ func _run() -> void:
 		await physics_frame
 	check(p.is_on_floor() and is_instance_valid(skel), "combat sandbox loaded")
 
+	# --- Mantle vs perimeter: a boundary wall is never a ledge ---
+	var rig_dir: Vector3 = p.global_position - skel.global_position
+	rig_dir.y = 0.0
+	rig_dir = rig_dir.normalized()
+	var wall_body := StaticBody3D.new()
+	var wall_col := CollisionShape3D.new()
+	var wall_box := BoxShape3D.new()
+	wall_box.size = Vector3(2.2, 1.0, 1.0)
+	wall_col.shape = wall_box
+	wall_col.position = Vector3(0, 0.5, 0)
+	wall_body.add_child(wall_col)
+	gym.add_child(wall_body)
+	wall_body.global_position = p.global_position + rig_dir * 1.2
+	face(p, wall_body.global_position)
+	for i in 4:
+		await physics_frame
+	p.get_node("BodyPivot/MantleLow").force_raycast_update()
+	p.get_node("BodyPivot/MantleHigh").force_raycast_update()
+	p.get_node("BodyPivot/MantleTop").force_raycast_update()
+	check(p.try_mantle(), "mantle works on an ordinary 1 m ledge (control)")
+	p.global_position = wall_body.global_position - rig_dir * 1.2 + Vector3(0, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	for i in 10:
+		await physics_frame
+	wall_body.add_to_group("perimeter_wall")
+	face(p, wall_body.global_position)
+	for i in 4:
+		await physics_frame
+	p.get_node("BodyPivot/MantleLow").force_raycast_update()
+	p.get_node("BodyPivot/MantleHigh").force_raycast_update()
+	p.get_node("BodyPivot/MantleTop").force_raycast_update()
+	var mantle_y: float = p.global_position.y
+	check(not p.try_mantle() and absf(p.global_position.y - mantle_y) < 0.05, "try_mantle refuses a perimeter_wall ledge")
+	wall_body.queue_free()
+
 	# --- Poise: early windup interrupts; a committed swing (>= 45%) holds
 	# against light hits, but heavy / plunge hits still cancel it ---
 	var skel_w = gym.get_node("Skeleton")

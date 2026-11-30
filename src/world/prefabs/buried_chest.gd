@@ -30,6 +30,10 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	opened = true
 	seal_mesh.visible = false
 	chest_node.visible = true
+	# Celebratory physical fountain: bouncing LootOrbs burst from the
+	# chest itself (counts from tuning), not just a silent increment.
+	var cfg: TuningConfig = load("res://config/tuning.tres")
+	LootFountain.burst(self, cfg.chest_gold_orbs, cfg.chest_spirit_orbs)
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
 		ps[0].add_gold(gold_value)

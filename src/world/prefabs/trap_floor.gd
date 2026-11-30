@@ -4,6 +4,9 @@ extends StaticBody3D
 ## One-way in — the sunken room below has its own stairs back out.
 
 var _state: int = 0  # 0 armed, 1 shaking, 2 dropping, 3 gone
+
+func _ready() -> void:
+	add_to_group("crumbling")  # never a "safe ground" anchor for gold graves
 var _t: float = 0.0
 
 func _physics_process(delta: float) -> void:

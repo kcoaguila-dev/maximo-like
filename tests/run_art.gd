@@ -17,9 +17,19 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
-	for path in ["res://src/world/prefabs/gravestone.tscn", "res://src/world/prefabs/dead_tree.tscn", "res://src/world/prefabs/iron_fence.tscn", "res://src/world/prefabs/stone_pillar.tscn", "res://src/world/prefabs/gold_grave.tscn"]:
-		var ps: PackedScene = load(path)
-		check(ps != null and ps.instantiate() != null, "prefab loads: " + path.get_file())
+	for path in ["res://src/world/prefabs/gravestone.tscn", "res://src/world/prefabs/dead_tree.tscn", "res://src/world/prefabs/iron_fence.tscn", "res://src/world/prefabs/stone_pillar.tscn", "res://src/world/prefabs/gold_grave.tscn", "res://src/world/prefabs/breakable_prop.tscn"]:
+		var ps0: PackedScene = load(path)
+		check(ps0 != null and ps0.instantiate() != null, "prefab loads: " + path.get_file())
+	# Five biome materials: distinct textures, distinct centre pixels.
+	var biome_mats: Array = [Ps2Materials.grass_earth_material(), Ps2Materials.cobble_path_material(), Ps2Materials.cliff_rock_material(), Ps2Materials.crypt_brick_material(), Ps2Materials.timber_material()]
+	var centres: Array = []
+	var distinct: bool = true
+	for bm in biome_mats:
+		var px: Color = bm.albedo_texture.get_image().get_pixel(64, 64)
+		if centres.has(px):
+			distinct = false
+		centres.append(px)
+	check(distinct, "Ps2Materials: 5 biome materials are visually distinct")
 	var gym: Node = load("res://src/world/stages/greybox_gym.tscn").instantiate()
 	root.add_child(gym)
 	var p = gym.get_node("Player")

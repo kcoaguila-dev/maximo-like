@@ -6,7 +6,7 @@ A stylized PS2-retro 3D action-platformer in **Godot 4**, inspired by *Maximo: G
 
 **https://kcoaguila-dev.github.io/maximo-like/** — no install, click and play (single-threaded web build; Chromium or Firefox recommended, gamepad supported). Every push to `main` rebuilds it via GitHub Actions.
 
-> **Status: Stage 1 complete and playable end-to-end** (Phases 0–5 + Kinetic Combat + Systemic Sandbox shipped; see `docs/ROADMAP.md`). Stage 1 *Boneyard Causeway* (`src/world/stages/stage_01_graveyard.tscn`) is a 7-zone S-curve — Crypt Gate Courtyard -> Sunken Acid Causeway -> Rolling Graveyard Meadow (loop) -> Switchback Tomb Terraces -> Belfry Gauntlet -> Torchlit Belfry Catacombs (loop) -> Bell-Tower Summit — with 34 mastery enemies (Crypt Skeletons with committed-swing poise, Shielded Boneguards, Grave Spitters, Belfry Crows), 8 secrets, ambush graves, a trap floor, a secret wall, a catacomb lockdown, and the Bell-Tower Warden as elite gatekeeper (no HP bar — read his wounds). Killing the Warden opens the Exit Portal and grades the run S/A/B/C on the mastery scorecard. Layout gaps/steps are asserted against the jump validator from `stage_01_layout.gd`; the full gate is 315 headless checks, 0 failures.
+> **Status: Stage 1 complete and playable end-to-end** (Phases 0–5 + Kinetic Combat + Systemic Sandbox shipped; see `docs/ROADMAP.md`). Stage 1 *Boneyard Causeway* (`src/world/stages/stage_01_graveyard.tscn`) is a 7-zone S-curve — Crypt Gate Courtyard -> Sunken Acid Causeway -> Rolling Graveyard Meadow (loop) -> Switchback Tomb Terraces -> Belfry Gauntlet -> Torchlit Belfry Catacombs (loop) -> Bell-Tower Summit — with 34 mastery enemies (Crypt Skeletons with committed-swing poise, Shielded Boneguards, Grave Spitters, Belfry Crows), 8 secrets, ambush graves, a trap floor, a secret wall, a catacomb lockdown, and the Bell-Tower Warden as elite gatekeeper (no HP bar — read his wounds). Killing the Warden opens the Exit Portal and grades the run S/A/B/C on the mastery scorecard. Layout gaps/steps are asserted against the jump validator from `stage_01_layout.gd`; the full gate is 333 headless checks, 0 failures.
 
 ## Play Stage 1
 
@@ -29,7 +29,7 @@ godot --headless --path . --script res://tests/run_stage1.gd
 # Expected: STAGE1 PASSED (validator, shrine, spitter, crumbling ledges, acid, Warden slam/recovery/clear)
 godot --headless --path . --script res://tests/run_juice.gd
 # Expected: JUICE PASSED (hitstop, camera shake, SFX cues, VFX hooks, ambience)
-# Full gate at HEAD: 315 checks, 0 failures across all 6 suites
+# Full gate at HEAD: 333 checks, 0 failures across all 6 suites
 ```
 
 ## Open the greybox gym
@@ -48,4 +48,4 @@ godot --path .   # main scene is src/world/stages/greybox_gym.tscn
 - `src/entities/` — player (controller, combat, FSM states, camera rig, shield boomerang) and enemies (base brain + skeleton, boneguard, spitter, crow, warden)
 - `src/world/` — Stage 1 (7 zones) + greybox gym, ~20 prefabs, procedural PS2 materials, acid shader
 - `src/audio/` + `src/vfx/` + `src/ui/` — synthesized SFX/ambience, combat VFX, signal-driven HUD and menu
-- `tests/` — 6 dependency-free headless suites, 315 checks (see CONTROL_DOC on why GUT is not vendored yet)
+- `tests/` — 6 dependency-free headless suites, 333 checks (see CONTROL_DOC on why GUT is not vendored yet)

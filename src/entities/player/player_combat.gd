@@ -217,7 +217,12 @@ static func die(p) -> void:
 		var grave = GoldGraveScene.instantiate()
 		grave.amount = dropped
 		p.get_parent().add_child(grave)
-		grave.global_position = p.global_position
+		# Fair stakes (CONTROL_DOC #7): the grave must be reclaimable.
+		# A death in acid or the void drops it on the last safe ground.
+		var grave_pos: Vector3 = p.global_position
+		if p.global_position.y < -2.6 or not p.is_on_floor():
+			grave_pos = p.last_safe_ground_pos
+		grave.global_position = grave_pos
 	p.unbanked_gold = kept
 	p.gold_changed.emit(p.unbanked_gold)
 	p.armor.respawn()

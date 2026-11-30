@@ -49,6 +49,7 @@ var spirits: int = 0
 var unbanked_gold: int = 0
 var banked_gold: int = 0
 var checkpoint_position: Vector3
+var last_safe_ground_pos: Vector3
 var hitstop_left: float = 0.0
 var guard_age: float = 0.0
 var dodge_buffered: bool = false
@@ -68,6 +69,7 @@ func _ready() -> void:
 	armor = ArmorState.new(ArmorState.Tier.SILVER)
 	shield_durability = cfg.shield_max_durability
 	checkpoint_position = global_position
+	last_safe_ground_pos = global_position
 	add_to_group("player")
 	armor_changed.connect(func(_t: int, _h: int) -> void: _refresh_visual())
 	plunge_bounced.connect(func(_pos: Vector3) -> void: air_slash_used = false)
@@ -172,6 +174,12 @@ func _physics_process(delta: float) -> void:
 		guard_age = 0.0
 	fsm.update(self, delta)
 	move_and_slide()
+	# Anchor for the gold grave: the last solid, non-crumbling ground
+	# stood on, so a death in acid or the void never strands the grave.
+	if is_on_floor() and get_slide_collision_count() > 0:
+		var col := get_last_slide_collision().get_collider() as Node
+		if col != null and not col.is_in_group("crumbling"):
+			last_safe_ground_pos = global_position
 	_face_movement(delta)
 
 ## Post-hit i-frames tick independently of the hurt stun, with a ~12 Hz
@@ -215,6 +223,12 @@ func try_mantle() -> bool:
 	if low == null or not low.is_colliding() or high.is_colliding():
 		return false
 	if not top.is_colliding():
+		return false
+	# Perimeter boundary walls (and their invisible blockers) are never
+	# mantleable: the arena edge is a hard seal, not a ledge.
+	var low_col := low.get_collider() as Node
+	var top_col := top.get_collider() as Node
+	if (low_col != null and low_col.is_in_group("perimeter_wall")) or (top_col != null and top_col.is_in_group("perimeter_wall")):
 		return false
 	var ledge_y: float = top.get_collision_point().y
 	if not MovementMath.can_mantle(ledge_y - global_position.y, cfg):

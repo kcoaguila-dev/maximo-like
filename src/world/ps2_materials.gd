@@ -1,16 +1,34 @@
 class_name Ps2Materials
 extends RefCounted
-## Procedural PS2 stone: crisp 128x128 textures generated in code (zero
-## PNG assets), nearest-neighbor filtered and triplanar-mapped so CSG
-## floors and walls tile cleanly with no stretching. Deterministic seed.
+## PS2 biome palette: five distinct procedural materials (painters in
+## ps2_textures.gd), nearest-neighbor + triplanar so CSG geometry tiles
+## cleanly. apply_to_stage routes by node-name prefix so outdoor zones
+## read as turf + cobble + crag while interiors read as ashlar crypt.
 
-const SIZE: int = 128
+static func grass_earth_material() -> StandardMaterial3D:
+	return _material(Ps2Textures.grass_image(), 1.0)
 
+static func cobble_path_material() -> StandardMaterial3D:
+	return _material(Ps2Textures.cobble_image(), 0.94)
+
+static func cliff_rock_material() -> StandardMaterial3D:
+	return _material(Ps2Textures.cliff_image(), 0.98)
+
+static func crypt_brick_material() -> StandardMaterial3D:
+	return _material(Ps2Textures.brick_image(), 0.95)
+
+static func timber_material() -> StandardMaterial3D:
+	return _material(Ps2Textures.timber_image(), 0.9)
+
+# Back-compat aliases (older callers/tests).
 static func flagstone_material() -> StandardMaterial3D:
-	return _material(_flagstone_image(), 0.92)
+	return cobble_path_material()
 
 static func brick_material() -> StandardMaterial3D:
-	return _material(_brick_image(), 0.95)
+	return crypt_brick_material()
+
+static func cliff_rock() -> StandardMaterial3D:
+	return cliff_rock_material()
 
 static func _material(img: Image, rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -22,62 +40,35 @@ static func _material(img: Image, rough: float) -> StandardMaterial3D:
 	m.metallic = 0.0
 	return m
 
+static func material_for_name(nm: String, mats: Dictionary) -> StandardMaterial3D:
+	if nm.begins_with("Cliff"):
+		return mats["cliff"]
+	if nm.begins_with("Grass") or nm.begins_with("MeadowFloor") or nm.begins_with("MeadowTerrace"):
+		return mats["grass"]
+	if nm.begins_with("Wood") or nm.begins_with("Bridge") or nm.begins_with("Catwalk"):
+		return mats["timber"]
+	if nm.begins_with("Wall") or nm.begins_with("Catacomb") or nm.begins_with("Vault") or nm.begins_with("Undercroft") or nm.begins_with("Crypt"):
+		return mats["crypt"]
+	return mats["cobble"]
+
 static func apply_to_stage(root: Node) -> void:
-	var floor_m := flagstone_material()
-	var wall_m := brick_material()
+	var mats: Dictionary = {
+		"grass": grass_earth_material(),
+		"cobble": cobble_path_material(),
+		"cliff": cliff_rock_material(),
+		"crypt": crypt_brick_material(),
+		"timber": timber_material(),
+	}
 	var stack: Array = [root]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
 		for c in n.get_children():
 			stack.append(c)
 		if n is CSGBox3D:
-			(n as CSGBox3D).material = wall_m if n.name.begins_with("Wall") else floor_m
-
-static func _flagstone_image() -> Image:
-	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 20261129
-	var mortar := Color(0.10, 0.10, 0.12)
-	var cell: int = 32
-	for gy in 4:
-		for gx in 4:
-			var shade: float = 0.20 + rng.randf_range(-0.03, 0.035)
-			var base := Color(shade, shade + 0.008, shade + 0.045)
-			for y in cell:
-				for x in cell:
-					var px: int = gx * cell + x
-					var py: int = gy * cell + y
-					if x < 2 or y < 2:
-						img.set_pixel(px, py, mortar)
-						continue
-					var c: Color = base
-					var r: float = rng.randf()
-					if r < 0.05:
-						c = base.darkened(0.35)
-					elif r < 0.08:
-						c = Color(0.13, 0.2, 0.1)  # moss speckle
-					elif r < 0.11:
-						c = base.lightened(0.25)
-					img.set_pixel(px, py, c)
-	return img
-
-static func _brick_image() -> Image:
-	var img := Image.create(SIZE, SIZE, false, Image.FORMAT_RGBA8)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 777
-	var mortar := Color(0.07, 0.07, 0.09)
-	var row_h: int = 16
-	var brick_w: int = 42
-	for py in SIZE:
-		var row: int = py / row_h
-		var off: int = (brick_w / 2) if row % 2 == 1 else 0
-		for px in SIZE:
-			if py % row_h < 2 or (px + off) % brick_w < 2:
-				img.set_pixel(px, py, mortar)
-				continue
-			var shade: float = 0.145 + rng.randf_range(-0.02, 0.025)
-			var c := Color(shade, shade + 0.004, shade + 0.03)
-			if rng.randf() < 0.04:
-				c = c.darkened(0.4)
-			img.set_pixel(px, py, c)
-	return img
+			(n as CSGBox3D).material = material_for_name(n.name, mats)
+		elif n is CSGCylinder3D:
+			# Cylinders keep authored materials (bronze bell) unless the
+			# name routes to a biome (cliff spires, grass mounds).
+			var nm: String = n.name
+			if nm.begins_with("Cliff") or nm.begins_with("Grass") or nm.begins_with("Wood"):
+				(n as CSGCylinder3D).material = material_for_name(nm, mats)

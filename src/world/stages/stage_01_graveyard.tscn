@@ -1,4 +1,4 @@
-[gd_scene load_steps=67 format=3 uid="uid://grim_stage01"]
+[gd_scene load_steps=54 format=3 uid="uid://grim_stage01"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 [ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
@@ -33,6 +33,25 @@
 [ext_resource type="PackedScene" path="res://src/world/prefabs/rolling_bell.tscn" id="rb"]
 [ext_resource type="Script" path="res://src/world/prefabs/ambush_lockdown.gd" id="lk"]
 [ext_resource type="PackedScene" path="res://src/entities/enemies/belfry_crow.tscn" id="cr"]
+[ext_resource type="Script" path="res://src/world/perimeter_guard.gd" id="pg"]
+[ext_resource type="Script" path="res://src/world/prefabs/hazard_basin.gd" id="hb"]
+[ext_resource type="Shader" path="res://src/world/acid_surface.gdshader" id="as"]
+[ext_resource type="PackedScene" path="res://src/world/prefabs/breakable_prop.tscn" id="bp"]
+
+[sub_resource type="BoxShape3D" id="basinshape"]
+size = Vector3(95, 0.6, 118)
+
+[sub_resource type="PlaneMesh" id="basinmesh"]
+size = Vector2(150, 160)
+
+[sub_resource type="ShaderMaterial" id="basinmat"]
+shader = ExtResource("as")
+shader_parameter/uv_scale = 160.0
+
+[sub_resource type="StandardMaterial3D" id="bellbronze"]
+albedo_color = Color(0.23, 0.16, 0.08, 1)
+metallic = 0.65
+roughness = 0.5
 
 [sub_resource type="StandardMaterial3D" id="mat_floor"]
 albedo_color = Color(0.22, 0.24, 0.2, 1)
@@ -106,7 +125,10 @@ ambient_light_color = Color(0.45, 0.5, 0.62, 1)
 ambient_light_energy = 0.35
 fog_enabled = true
 fog_light_color = Color(0.106, 0.118, 0.22, 1)
-fog_density = 0.016
+fog_density = 0.02
+fog_height_density = 0.09
+fog_height_min = -4.0
+fog_height_max = 2.5
 
 [node name="Stage01" type="Node3D"]
 script = ExtResource("ss")
@@ -144,31 +166,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.4, -5)
 size = Vector3(6, 1, 4)
 material = SubResource("mat_floor")
 
-[node name="WallZ1W" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16.5, 1.5, 0)
-size = Vector3(1, 3.0, 14)
-material = SubResource("mat_wall")
-
-[node name="WallZ1S" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 1.5, 7.5)
-size = Vector3(28, 3.0, 1)
-material = SubResource("mat_wall")
-
-[node name="WallZ1N1" type="CSGBox3D" parent="."]
+[node name="WallZ1N1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.5, 1.5, -7.5)
 size = Vector3(21, 3.0, 1)
 material = SubResource("mat_wall")
 
-[node name="WallZ1N2" type="CSGBox3D" parent="."]
+[node name="WallZ1N2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1.5, -7.5)
 size = Vector3(7, 3.0, 1)
 material = SubResource("mat_wall")
 
-[node name="WallZ1E" type="CSGBox3D" parent="."]
+[node name="WallZ1E" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11.5, 1.5, 3.5)
 size = Vector3(1, 3.0, 7)
@@ -189,26 +199,26 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0, 3)
 
 [node name="Grave1" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0, -4)
+transform = Transform3D(0.8847, -0.0963, -0.456, 0.0856, 0.9954, -0.0441, 0.4582, 0, 0.8889, -8, 0, -4)
 
 [node name="Grave2" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.5)
+transform = Transform3D(0.9168, 0, -0.3994, -0.0533, 0.991, -0.1224, 0.3959, 0.1335, 0.9085, 0, 0, -5.5)
 
 [node name="Grave3" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 5)
+transform = Transform3D(0.8587, -0.0769, -0.5067, 0.0662, 0.997, -0.0391, 0.5083, 0, 0.8612, 5, 0, 5)
 
 [node name="GraveLedge" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 0.9, -5.5)
+transform = Transform3D(0.9015, 0, 0.4328, 0.0364, 0.9965, -0.0758, -0.4312, 0.0841, 0.8983, 7, 0.9, -5.5)
 
 [node name="GoldStash" parent="." instance=ExtResource("gg")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.5, 0.9, -4.5)
 amount = 25
 
 [node name="Tree1" parent="." instance=ExtResource("dt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 0, -5)
+transform = Transform3D(0.9618, 0.0952, 0.2565, -0.092, 0.9955, -0.0245, -0.2577, 0, 0.9662, -15, 0, -5)
 
 [node name="Tree2" parent="." instance=ExtResource("dt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9, 0, 6)
+transform = Transform3D(0.8791, 0, -0.4766, 0.0623, 0.9914, 0.1148, 0.4725, -0.1306, 0.8716, 9, 0, 6)
 
 [node name="Fence1" parent="." instance=ExtResource("fn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5.5)
@@ -217,7 +227,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 5.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -5.5)
 
 [node name="Pillar1" parent="." instance=ExtResource("pl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 0, -6.5)
+transform = Transform3D(0.862, 0, -0.5069, 0, 1, 0, 0.5069, 0, 0.862, 10.5, 0, -6.5)
 
 [node name="Torch1" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 2.4, 6)
@@ -255,15 +265,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 0.6, -20)
 size = Vector3(1.4, 3.2, 1.4)
 material = SubResource("mat_floor")
 
-[node name="WallZ2W" type="CSGBox3D" parent="."]
+[node name="WallZ2W" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, -0.10000000000000009, -19)
-size = Vector3(1, 3.0, 24)
-material = SubResource("mat_wall")
-
-[node name="WallZ2E" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, -0.10000000000000009, -19)
 size = Vector3(1, 3.0, 24)
 material = SubResource("mat_wall")
 
@@ -286,7 +290,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.0, -24.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.2, 2.2, -20)
 
 [node name="Grave4" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 13.5, 1.0, -20)
+transform = Transform3D(0.8691, 0.131, -0.4769, -0.1149, 0.9914, 0.063, 0.4811, 0, 0.8767, 13.5, 1, -20)
 grants_armor_upgrade = true
 
 [node name="Terrace1" type="CSGBox3D" parent="."]
@@ -331,25 +335,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 2.1, -50)
 size = Vector3(11, 1, 10)
 material = SubResource("mat_floor")
 
-[node name="WallZ3W" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 3.0, -46.5)
-size = Vector3(1, 3.0, 17)
-material = SubResource("mat_wall")
-
-[node name="WallZ3E1" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 3.0, -42.5)
-size = Vector3(1, 3.0, 9)
-material = SubResource("mat_wall")
-
-[node name="WallZ3E2" type="CSGBox3D" parent="."]
+[node name="WallZ3E2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 6.0, -53.5)
 size = Vector3(1, 3.0, 3)
 material = SubResource("mat_wall")
 
-[node name="WallZ3N" type="CSGBox3D" parent="."]
+[node name="WallZ3N" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 6.0, -55.5)
 size = Vector3(12, 3.0, 1)
@@ -377,7 +369,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.5, 4.5, -49)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 7.9, -50)
 
 [node name="Grave5" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 3.0, -45)
+transform = Transform3D(0.9539, 0.0705, -0.2917, -0.0674, 0.9975, 0.0206, 0.2924, 0, 0.9563, 12, 3, -45)
 
 [node name="Torch2" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 6.9, -53)
@@ -421,43 +413,43 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.5, 5.25, -52.5)
 size = Vector3(1.4, 1.5, 1.4)
 material = SubResource("mat_floor")
 
-[node name="WallZ4N" type="CSGBox3D" parent="."]
+[node name="WallZ4N" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 6.0, -54.5)
 size = Vector3(2, 3.0, 1)
 material = SubResource("mat_wall")
 
-[node name="WallZ4S" type="CSGBox3D" parent="."]
+[node name="WallZ4S" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.5, 6.0, -35.5)
 size = Vector3(11, 3.0, 1)
 material = SubResource("mat_wall")
 
-[node name="WallZ4E1" type="CSGBox3D" parent="."]
+[node name="WallZ4E1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 6.0, -51)
 size = Vector3(1, 3.0, 6)
 material = SubResource("mat_wall")
 
-[node name="WallZ4E2" type="CSGBox3D" parent="."]
+[node name="WallZ4E2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.5, 6.0, -38)
 size = Vector3(1, 3.0, 4)
 material = SubResource("mat_wall")
 
-[node name="WallAlcS" type="CSGBox3D" parent="."]
+[node name="WallAlcS" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 6.0, -30.5)
 size = Vector3(7, 3.0, 1)
 material = SubResource("mat_wall")
 
-[node name="WallAlcW" type="CSGBox3D" parent="."]
+[node name="WallAlcW" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.5, 6.0, -33.5)
 size = Vector3(1, 3.0, 5)
 material = SubResource("mat_wall")
 
-[node name="WallAlcE" type="CSGBox3D" parent="."]
+[node name="WallAlcE" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.5, 6.0, -33.5)
 size = Vector3(1, 3.0, 5)
@@ -482,14 +474,14 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 39.5, 6.0, -52.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 7.9, -44)
 
 [node name="Grave6" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 4.5, -33.5)
+transform = Transform3D(0.9364, -0.1288, -0.3264, 0.1216, 0.9917, -0.0424, 0.3292, 0, 0.9443, 27, 4.5, -33.5)
 grants_armor_upgrade = true
 
 [node name="Grave7" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 4.5, -50)
+transform = Transform3D(0.9293, 0, -0.3693, -0.0434, 0.9931, -0.1092, 0.3668, 0.1175, 0.9229, 24.5, 4.5, -50)
 
 [node name="Pillar2" parent="." instance=ExtResource("pl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 4.5, -36.5)
+transform = Transform3D(0.8888, 0, -0.4582, 0, 1, 0, 0.4582, 0, 0.8888, 24.5, 4.5, -36.5)
 
 [node name="Torch3" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 6.9, -37)
@@ -515,43 +507,31 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 5.5, -44)
 size = Vector3(18, 1, 18)
 material = SubResource("mat_floor")
 
-[node name="WallZ5N" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 7.5, -53.5)
-size = Vector3(18, 3.0, 1)
-material = SubResource("mat_wall")
-
-[node name="WallZ5S" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 7.5, -34.5)
-size = Vector3(18, 3.0, 1)
-material = SubResource("mat_wall")
-
-[node name="WallZ5E" type="CSGBox3D" parent="."]
+[node name="WallZ5E" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 7.5, -44)
 size = Vector3(1, 3.0, 18)
 material = SubResource("mat_wall")
 
-[node name="WallZ5W1" type="CSGBox3D" parent="."]
+[node name="WallZ5W1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 7.5, -51)
 size = Vector3(1, 3.0, 5)
 material = SubResource("mat_wall")
 
-[node name="WallZ5W2" type="CSGBox3D" parent="."]
+[node name="WallZ5W2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 7.5, -37)
 size = Vector3(1, 3.0, 5)
 material = SubResource("mat_wall")
 
-[node name="WallStairN" type="CSGBox3D" parent="."]
+[node name="WallStairN" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 6.0, -48.5)
 size = Vector3(3, 3.0, 1)
 material = SubResource("mat_wall")
 
-[node name="WallStairS" type="CSGBox3D" parent="."]
+[node name="WallStairS" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42.5, 6.0, -39.5)
 size = Vector3(3, 3.0, 1)
@@ -564,16 +544,16 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 6.0, -36.8)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56, 6.0, -44)
 
 [node name="Pillar3" parent="." instance=ExtResource("pl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 6.0, -48.5)
+transform = Transform3D(0.9375, 0, -0.3479, 0, 1, 0, 0.3479, 0, 0.9375, 44, 6, -48.5)
 
 [node name="Pillar4" parent="." instance=ExtResource("pl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 6.0, -39.5)
+transform = Transform3D(0.9839, 0, -0.1787, 0, 1, 0, 0.1787, 0, 0.9839, 44, 6, -39.5)
 
 [node name="Pillar5" parent="." instance=ExtResource("pl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 6.0, -52)
+transform = Transform3D(0.9374, 0, -0.3482, 0, 1, 0, 0.3482, 0, 0.9374, 61, 6, -52)
 
 [node name="Pillar6" parent="." instance=ExtResource("pl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 6.0, -36)
+transform = Transform3D(0.935, 0, 0.3547, 0, 1, 0, -0.3547, 0, 0.935, 61, 6, -36)
 
 [node name="Fence3" parent="." instance=ExtResource("fn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 6.0, -52.5)
@@ -585,7 +565,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55, 6.0, -52.5)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 6.0, -35.5)
 
 [node name="Tree3" parent="." instance=ExtResource("dt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 6.0, -37)
+transform = Transform3D(0.9759, 0.1337, -0.1724, -0.1317, 0.991, 0.0233, 0.174, 0, 0.9847, 60, 6, -37)
 
 [node name="Torch4" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 8.2, -51)
@@ -858,7 +838,7 @@ size = Vector3(1.8, 0.3, 0.5)
 material = SubResource("mat_wall")
 
 [node name="GraveHighRoad" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 5.4, -48.5)
+transform = Transform3D(0.9032, 0.0985, -0.4178, -0.0894, 0.9951, 0.0414, 0.4198, 0, 0.9076, 4.6, 5.4, -48.5)
 
 [node name="MausoleumPillarL" type="CSGBox3D" parent="."]
 use_collision = true
@@ -944,19 +924,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0.3, 3)
 size = Vector3(10, 1, 8)
 material = SubResource("mat_floor")
 
-[node name="MeadowWallE" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 1.0, -4)
-size = Vector3(1, 2, 22)
-material = SubResource("mat_wall")
-
-[node name="MeadowWallN" type="CSGBox3D" parent="."]
-use_collision = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 1.0, 7.5)
-size = Vector3(28, 2, 1)
-material = SubResource("mat_wall")
-
-[node name="MeadowWallS" type="CSGBox3D" parent="."]
+[node name="MeadowWallS" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 1.0, -15.5)
 size = Vector3(28, 2, 1)
@@ -992,13 +960,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 2.05, -10)
 size = Vector3(7, 0.5, 6)
 material = SubResource("mat_wall")
 
-[node name="AlcoveWallS" type="CSGBox3D" parent="."]
+[node name="AlcoveWallS" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 1.0, -14.3)
 size = Vector3(7.4, 2, 0.6)
 material = SubResource("mat_wall")
 
-[node name="AlcoveWallE" type="CSGBox3D" parent="."]
+[node name="AlcoveWallE" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.7, 1.0, -11)
 size = Vector3(0.6, 2, 6)
@@ -1044,22 +1012,22 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -2)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0, -8)
 
 [node name="GraveM1" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, 5)
+transform = Transform3D(0.911, -0.0771, 0.4051, 0.0705, 0.997, 0.0313, -0.4063, 0, 0.9137, 19, 0, 5)
 
 [node name="GraveM2" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0, -13)
+transform = Transform3D(0.8757, 0.075, -0.477, -0.0659, 0.9972, 0.0359, 0.4783, 0, 0.8782, 30, 0, -13)
 
 [node name="GraveM3" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0, 5)
+transform = Transform3D(0.9595, -0.0935, -0.2659, 0.0901, 0.9956, -0.025, 0.2671, 0, 0.9637, 42, 0, 5)
 
 [node name="GraveM4" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0.5, 0)
+transform = Transform3D(0.9771, -0.0889, -0.1935, 0.0872, 0.996, -0.0173, 0.1943, 0, 0.981, 26, 0.5, 0)
 
 [node name="TreeM1" parent="." instance=ExtResource("dt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0, -13)
+transform = Transform3D(0.9092, -0.078, 0.409, 0.0711, 0.997, 0.032, -0.4103, 0, 0.912, 18, 0, -13)
 
 [node name="TreeM2" parent="." instance=ExtResource("dt")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0, -2)
+transform = Transform3D(0.8598, 0, 0.5107, -0.0539, 0.9944, 0.0907, -0.5079, -0.1055, 0.855, 44, 0, -2)
 
 [node name="FenceM1" parent="." instance=ExtResource("fn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 6.8)
@@ -1067,7 +1035,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 33, 0, 6.8)
 [node name="FenceM2" parent="." instance=ExtResource("fn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19, 0, -7)
 
-[node name="WallZ4Nb" type="CSGBox3D" parent="."]
+[node name="WallZ4Nb" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
 use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34.75, 6.0, -54.5)
 size = Vector3(12.5, 3, 1)
@@ -1261,10 +1229,10 @@ material = SubResource("mat_wall")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41, 3.75, -74.5)
 
 [node name="GraveV1" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 3.75, -70)
+transform = Transform3D(0.9686, -0.0757, -0.237, 0.0736, 0.9971, -0.018, 0.2377, 0, 0.9713, 38, 3.75, -70)
 
 [node name="GraveV2" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.3, 3.75, -69.3)
+transform = Transform3D(0.9777, 0, -0.21, 0.029, 0.9904, 0.1349, 0.208, -0.1379, 0.9683, 41.3, 3.75, -69.3)
 
 [node name="ExitLandingC" type="CSGBox3D" parent="."]
 use_collision = true
@@ -1420,7 +1388,7 @@ light_energy = 0.9
 omni_range = 4.0
 
 [node name="RelicGraveNook" parent="." instance=ExtResource("gs")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 3.75, -72)
+transform = Transform3D(0.9101, 0.1166, -0.3976, -0.1069, 0.9932, 0.0467, 0.4004, 0, 0.9164, 46, 3.75, -72)
 grants_armor_upgrade = true
 
 [node name="RollingBell1" parent="." instance=ExtResource("rb")]
@@ -1467,3 +1435,601 @@ use_collision = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.15, -0.5, 0.5)
 size = Vector3(6.3, 1, 16)
 material = SubResource("mat_floor")
+
+[node name="CliffZ1W1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9703, 0, 0.2419, 0, 1, 0, -0.2419, 0, 0.9703, -16.7, 2, -5.25)
+size = Vector3(1.6, 4.6, 5.2)
+material = SubResource("mat_wall")
+
+[node name="CliffZ1W2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9816, 0, -0.1908, 0, 1, 0, 0.1908, 0, 0.9816, -16.3, 2.4, -1.75)
+size = Vector3(1.6, 5.4, 5.2)
+material = SubResource("mat_wall")
+
+[node name="CliffZ1W3" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9455, 0, 0.3256, 0, 1, 0, -0.3256, 0, 0.9455, -16.7, 2.2, 1.75)
+size = Vector3(1.6, 5, 5.2)
+material = SubResource("mat_wall")
+
+[node name="CliffZ1W4" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9613, 0, -0.2756, 0, 1, 0, 0.2756, 0, 0.9613, -16.3, 2.6, 5.25)
+size = Vector3(1.6, 5.8, 5.2)
+material = SubResource("mat_wall")
+
+[node name="CliffMeadowE1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9744, 0, -0.225, 0, 1, 0, 0.225, 0, 0.9744, 45.7, 2.1, -12.8)
+size = Vector3(1.6, 4.8, 6.4)
+material = SubResource("mat_wall")
+
+[node name="CliffMeadowE2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9613, 0, 0.2756, 0, 1, 0, -0.2756, 0, 0.9613, 45.3, 2.5, -8.4)
+size = Vector3(1.6, 5.6, 6.4)
+material = SubResource("mat_wall")
+
+[node name="CliffMeadowE3" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9455, 0, -0.3256, 0, 1, 0, 0.3256, 0, 0.9455, 45.7, 2.3, -4)
+size = Vector3(1.6, 5.2, 6.4)
+material = SubResource("mat_wall")
+
+[node name="CliffMeadowE4" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9816, 0, 0.1908, 0, 1, 0, -0.1908, 0, 0.9816, 45.3, 2.7, 0.4)
+size = Vector3(1.6, 6, 6.4)
+material = SubResource("mat_wall")
+
+[node name="CliffMeadowE5" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 45.7, 2.2, 4.8)
+size = Vector3(1.6, 5, 6.4)
+material = SubResource("mat_wall")
+
+[node name="CliffZ3W1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, 0.9781, 1.7, 3.3, -52.4)
+size = Vector3(1.6, 5.2, 6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ3W2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9744, 0, 0.225, 0, 1, 0, -0.225, 0, 0.9744, 1.3, 3.6, -48.1)
+size = Vector3(1.6, 5.8, 6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ3W3" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9563, 0, -0.2924, 0, 1, 0, 0.2924, 0, 0.9563, 1.7, 3.4, -43.9)
+size = Vector3(1.6, 5.4, 6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ3W4" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9511, 0, 0.309, 0, 1, 0, -0.309, 0, 0.9511, 1.3, 3.8, -39.6)
+size = Vector3(1.6, 6.2, 6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ5N1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 46.2, 8, -53.7)
+size = Vector3(6.4, 4.6, 1.6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ5N2" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9659, 0, -0.2588, 0, 1, 0, 0.2588, 0, 0.9659, 50.7, 8.4, -53.3)
+size = Vector3(6.4, 5.4, 1.6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ5N3" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9563, 0, 0.2924, 0, 1, 0, -0.2924, 0, 0.9563, 55.2, 8.2, -53.7)
+size = Vector3(6.4, 5, 1.6)
+material = SubResource("mat_wall")
+
+[node name="CliffZ5N4" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(0.9848, 0, -0.1736, 0, 1, 0, 0.1736, 0, 0.9848, 59.7, 8.5, -53.3)
+size = Vector3(6.4, 5.6, 1.6)
+material = SubResource("mat_wall")
+
+[node name="WallZ1S" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.3, 7.5)
+size = Vector3(28, 0.6, 1)
+material = SubResource("mat_wall")
+
+[node name="VistaFenceZ1S1" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0.6, 7.5)
+
+[node name="VistaFenceZ1S2" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.6, 7.5)
+
+[node name="VistaFenceZ1S3" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.6, 7.5)
+
+[node name="VistaFenceZ1S4" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0.6, 7.5)
+
+[node name="VistaFenceZ1S5" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 0.6, 7.5)
+
+[node name="VistaFenceZ1S6" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.6, 7.5)
+
+[node name="VistaFenceZ1S7" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0.6, 7.5)
+
+[node name="VistaFenceZ1S8" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.6, 7.5)
+
+[node name="VistaFenceZ1S9" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 7.5)
+
+[node name="VistaFenceZ1S10" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 0.6, 7.5)
+
+[node name="VistaFenceZ1S11" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.6, 7.5)
+
+[node name="VistaFenceZ1S12" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.6, 7.5)
+
+[node name="VistaFenceZ1S13" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 0.6, 7.5)
+
+[node name="VistaFenceZ1S14" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 0.6, 7.5)
+
+[node name="MeadowWallN" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31, 0.3, 7.5)
+size = Vector3(28, 0.6, 1)
+material = SubResource("mat_wall")
+
+[node name="VistaFenceMeadow1" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 0.6, 7.5)
+
+[node name="VistaFenceMeadow2" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 0.6, 7.5)
+
+[node name="VistaFenceMeadow3" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0.6, 7.5)
+
+[node name="VistaFenceMeadow4" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24, 0.6, 7.5)
+
+[node name="VistaFenceMeadow5" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0.6, 7.5)
+
+[node name="VistaFenceMeadow6" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.6, 7.5)
+
+[node name="VistaFenceMeadow7" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.6, 7.5)
+
+[node name="VistaFenceMeadow8" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.6, 7.5)
+
+[node name="VistaFenceMeadow9" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 0.6, 7.5)
+
+[node name="VistaFenceMeadow10" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36, 0.6, 7.5)
+
+[node name="VistaFenceMeadow11" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 0.6, 7.5)
+
+[node name="VistaFenceMeadow12" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0.6, 7.5)
+
+[node name="VistaFenceMeadow13" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 0.6, 7.5)
+
+[node name="VistaFenceMeadow14" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44, 0.6, 7.5)
+
+[node name="WallZ3E1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.5, 3.3, -42.5)
+size = Vector3(1, 0.6, 9)
+material = SubResource("mat_wall")
+
+[node name="VistaFenceZ3E1" parent="." instance=ExtResource("fn")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14.5, 3.6, -46.4)
+
+[node name="VistaFenceZ3E2" parent="." instance=ExtResource("fn")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14.5, 3.6, -44.4)
+
+[node name="VistaFenceZ3E3" parent="." instance=ExtResource("fn")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14.5, 3.6, -42.4)
+
+[node name="VistaFenceZ3E4" parent="." instance=ExtResource("fn")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14.5, 3.6, -40.4)
+
+[node name="VistaFenceZ3E5" parent="." instance=ExtResource("fn")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 14.5, 3.6, -38.4)
+
+[node name="WallZ5S" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53, 6.3, -34.5)
+size = Vector3(18, 0.6, 1)
+material = SubResource("mat_wall")
+
+[node name="VistaFenceZ5S1" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S2" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S3" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S4" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S5" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S6" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S7" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S8" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.5, 6.6, -34.5)
+
+[node name="VistaFenceZ5S9" parent="." instance=ExtResource("fn")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 6.6, -34.5)
+
+[node name="PerimeterGuard" type="Node" parent="."]
+script = ExtResource("pg")
+
+[node name="HazardBasin" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -3.7, -42.5)
+script = ExtResource("hb")
+
+[node name="Collision" type="CollisionShape3D" parent="HazardBasin"]
+shape = SubResource("basinshape")
+
+[node name="BasinSurface" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, -3.6, -42.5)
+mesh = SubResource("basinmesh")
+surface_material_override/0 = SubResource("basinmat")
+
+[node name="CliffRidgeN" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 1, -112)
+size = Vector3(120, 16, 12)
+material = SubResource("mat_wall")
+
+[node name="CliffRidgeS" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15, 0, 28)
+size = Vector3(120, 14, 12)
+material = SubResource("mat_wall")
+
+[node name="CliffRidgeE" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 84, 1, -40)
+size = Vector3(12, 17, 110)
+material = SubResource("mat_wall")
+
+[node name="CliffRidgeW" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -36, 0, -40)
+size = Vector3(12, 15, 110)
+material = SubResource("mat_wall")
+
+[node name="CliffRidgeNW" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(0.9781, 0, -0.2079, 0, 1, 0, 0.2079, 0, 0.9781, -22, -1, -100)
+size = Vector3(50, 12, 10)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireWBase" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 4, -80)
+size = Vector3(7, 16, 7)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireWMid" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 17.5, -80)
+size = Vector3(4.5, 11, 4.5)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireWCap" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, -30, 24.7, -80)
+size = Vector3(3.4, 3.4, 3.4)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireEBase" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 5.5, -64)
+size = Vector3(8, 19, 8)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireEMid" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 86, 21, -64)
+size = Vector3(5, 12, 5)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireECap" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 86, 28.8, -64)
+size = Vector3(3.6, 3.6, 3.6)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireSBase" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 3, 32)
+size = Vector3(7, 14, 7)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireSMid" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 15, 32)
+size = Vector3(4.5, 10, 4.5)
+material = SubResource("mat_wall")
+
+[node name="CliffSpireSCap" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(0.7071, 0, -0.7071, 0, 1, 0, 0.7071, 0, 0.7071, 40, 21.6, 32)
+size = Vector3(3.2, 3.2, 3.2)
+material = SubResource("mat_wall")
+
+[node name="VistaTree1" parent="." instance=ExtResource("dt")]
+transform = Transform3D(0.9703, 0, -0.2419, 0, 1, 0, 0.2419, 0, 0.9703, -26, -3.4, -18)
+
+[node name="VistaTree2" parent="." instance=ExtResource("dt")]
+transform = Transform3D(0.9336, 0, 0.3584, 0, 1, 0, -0.3584, 0, 0.9336, -28, -3.4, 16)
+
+[node name="VistaTree3" parent="." instance=ExtResource("dt")]
+transform = Transform3D(0.9877, 0, -0.1564, 0, 1, 0, 0.1564, 0, 0.9877, 74, -3.4, -16)
+
+[node name="VistaTree4" parent="." instance=ExtResource("dt")]
+transform = Transform3D(0.9744, 0, 0.225, 0, 1, 0, -0.225, 0, 0.9744, 76, -3.4, -72)
+
+[node name="VistaTree5" parent="." instance=ExtResource("dt")]
+transform = Transform3D(0.9135, 0, -0.4067, 0, 1, 0, 0.4067, 0, 0.9135, 16, -3.4, 22)
+
+[node name="VistaTree6" parent="." instance=ExtResource("dt")]
+transform = Transform3D(0.9903, 0, 0.1392, 0, 1, 0, -0.1392, 0, 0.9903, -14, -3.4, -100)
+
+[node name="Arch1PillarA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.4, 2.2, -7.5)
+size = Vector3(0.9, 4.4, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch1PillarB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.6, 2.2, -7.5)
+size = Vector3(0.9, 4.4, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch1Lintel" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 4.85, -7.5)
+size = Vector3(8.1, 0.9, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch1Lantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 4.1, -7.5)
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 1.2
+omni_range = 5.5
+
+[node name="Arch2PillarA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 2.2, -14.9)
+size = Vector3(0.9, 4.4, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch2PillarB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 2.2, -10.1)
+size = Vector3(0.9, 4.4, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch2Lintel" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 4.85, -12.5)
+size = Vector3(0.9, 0.9, 5.7)
+material = SubResource("mat_wall")
+
+[node name="Arch2Lantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 4.1, -12.5)
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 1.2
+omni_range = 5.5
+
+[node name="Arch3PillarA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 6.3, -51.6)
+size = Vector3(0.8, 3.6, 0.8)
+material = SubResource("mat_wall")
+
+[node name="Arch3PillarB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 6.3, -48.4)
+size = Vector3(0.8, 3.6, 0.8)
+material = SubResource("mat_wall")
+
+[node name="Arch3Lintel" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 8.5, -50)
+size = Vector3(0.8, 0.8, 4)
+material = SubResource("mat_wall")
+
+[node name="Arch3Lantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 7.9, -50)
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 1.2
+omni_range = 5.5
+
+[node name="Arch4PillarA" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 8.2, -48.3)
+size = Vector3(0.9, 4.4, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch4PillarB" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 8.2, -39.7)
+size = Vector3(0.9, 4.4, 0.9)
+material = SubResource("mat_wall")
+
+[node name="Arch4Lintel" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 10.85, -44)
+size = Vector3(0.9, 0.9, 9.5)
+material = SubResource("mat_wall")
+
+[node name="Arch4Lantern" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.5, 10.1, -44)
+light_color = Color(1, 0.62, 0.25, 1)
+light_energy = 1.2
+omni_range = 5.5
+
+[node name="PlinthBase" type="CSGCylinder3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 0.25, 1)
+radius = 1.7
+height = 0.5
+sides = 12
+material = SubResource("mat_floor")
+
+[node name="PlinthTop" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(0.9511, 0, -0.309, 0, 1, 0, 0.309, 0, 0.9511, 32, 0.9, 1)
+size = Vector3(2.3, 0.8, 2.3)
+material = SubResource("mat_wall")
+
+[node name="PlinthWell" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(0.9781, 0, 0.2079, 0, 1, 0, -0.2079, 0, 0.9781, 32, 1.65, 1)
+size = Vector3(1.1, 0.7, 1.1)
+material = SubResource("mat_wall")
+
+[node name="BellBody" type="CSGCylinder3D" parent="."]
+use_collision = true
+transform = Transform3D(0.9995, 0.0319, -0.0086, -0.0319, 0.9995, 0.0029, 0.0087, -0.0026, 1, 49, 6.9, -38)
+radius = 1.05
+height = 1.5
+sides = 12
+material = SubResource("bellbronze")
+
+[node name="BellShard" type="CSGCylinder3D" parent="."]
+use_collision = true
+transform = Transform3D(0.9999, 0.007, -0.014, -0.007, 1, 0.0001, 0.014, 0, 0.9999, 50.6, 6.15, -36.9)
+radius = 0.42
+height = 0.3
+sides = 12
+material = SubResource("bellbronze")
+
+[node name="WallZ2E1" type="CSGBox3D" parent="." groups=["perimeter_wall"]]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, -0.1, -23)
+size = Vector3(1, 3, 16)
+material = SubResource("mat_wall")
+
+[node name="WallZ2E2" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.5, -0.1, -11)
+size = Vector3(1, 3, 8)
+material = SubResource("mat_wall")
+
+[node name="GrassMeadowWest" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23.15, 0.03, -4)
+size = Vector3(11.5, 0.06, 21)
+material = SubResource("mat_floor")
+
+[node name="GrassMeadowEast" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38.85, 0.03, -4)
+size = Vector3(11.5, 0.06, 21)
+material = SubResource("mat_floor")
+
+[node name="GrassCourtyardPatch" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.03, -1.5)
+size = Vector3(4.5, 0.06, 3.5)
+material = SubResource("mat_floor")
+
+[node name="WoodBridgeDeck" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.5, 4.53, -50)
+size = Vector3(8.6, 0.06, 3.6)
+material = SubResource("mat_floor")
+
+[node name="WoodCatwalkDeck" type="CSGBox3D" parent="."]
+use_collision = false
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 5.43, -47)
+size = Vector3(1.7, 0.06, 9.6)
+material = SubResource("mat_floor")
+
+[node name="GrassOverlookMeadow" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0.4, -12)
+size = Vector3(3.2, 0.8, 3.2)
+material = SubResource("mat_floor")
+
+[node name="GrassOverlookCourt" type="CSGBox3D" parent="."]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8.8, 0.4, 5.2)
+size = Vector3(3.2, 0.8, 3.2)
+material = SubResource("mat_floor")
+
+[node name="PropCourtyardCrate1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 0, -5)
+
+[node name="PropCourtyardUrn1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, -5.5, 0, 5.5)
+variant = 1
+
+[node name="PropCourtyardCoffin1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1.5, 0, 0, 0, 0.9, 0, 0, 0, 0.8, 6, 0, -5.5)
+variant = 2
+
+[node name="PropMeadowCrate1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 0, -9.5)
+
+[node name="PropMeadowUrn1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 28, 0, 5)
+variant = 1
+
+[node name="PropMeadowCrate2" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 40, 0, -6)
+
+[node name="PropMeadowOverlook" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 0.8, -12)
+
+[node name="PropCourtOverlook" parent="." instance=ExtResource("bp")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 8.8, 0.8, 5.2)
+variant = 1
+
+[node name="PropTerraceCoffin" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1.5, 0, 0, 0, 0.9, 0, 0, 0, 0.8, 33, 0.8, 1)
+variant = 2
+
+[node name="PropCatacombUrn1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(0.8, 0, 0, 0, 0.8, 0, 0, 0, 0.8, 27, 3.75, -66)
+variant = 1
+
+[node name="PropCatacombCoffin1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1.5, 0, 0, 0, 0.9, 0, 0, 0, 0.8, 33, 3.75, -82)
+variant = 2
+
+[node name="PropZ4Crate1" parent="." instance=ExtResource("bp")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.5, 4.5, -40)

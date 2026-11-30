@@ -334,6 +334,97 @@ func _run() -> void:
 			break
 	check(rescued and stage.deaths == deaths_fall + 1, "falling out of the world is a death + checkpoint respawn, never an endless fall")
 
+	# World boundaries: blockers, dry undercroft, unjumpable vista fence,
+	# and a basin death that still drops a reclaimable grave.
+	var basin = stage.get_node("HazardBasin")
+	var uc = stage.get_node("UndercroftFloor")
+	var uc_top: float = uc.position.y + uc.size.y * 0.5
+	check(basin != null and uc_top > basin.global_position.y + 1.0, "Sunken Undercroft floor stays safely above the swamp basin")
+	check(stage.get_node("MeadowWallN").has_node("PerimeterBlocker") and stage.get_node("WallZ1N1").has_node("PerimeterBlocker"), "perimeter walls carry invisible +8 m blockers")
+	var deaths_fence: int = stage.deaths
+	p.global_position = Vector3(31, 0.3, 4.0)
+	p.velocity = Vector3.ZERO
+	for i in 10:
+		await physics_frame
+	p.set_move(Vector2(0, 1))
+	p.do_jump_press()
+	var max_z: float = p.global_position.z
+	var dj_done: bool = false
+	for i in 200:
+		await physics_frame
+		max_z = maxf(max_z, p.global_position.z)
+		if not dj_done and p.jumps_used == 1 and p.velocity.y < 0.5:
+			p.do_jump_press()
+			dj_done = true
+		if i > 40 and dj_done and p.is_on_floor():
+			break
+	p.set_move(Vector2.ZERO)
+	check(max_z > 5.5 and p.is_on_floor() and p.global_position.z < 7.2 and stage.deaths == deaths_fence, "vista fence + blocker keep a jumping player inside the meadow")
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	for i in 15:
+		await physics_frame
+	var safe_pos: Vector3 = p.last_safe_ground_pos
+	p.unbanked_gold = 40
+	var graves_before: Array = get_nodes_in_group("gold_grave")
+	var deaths_basin: int = stage.deaths
+	p.global_position = Vector3(23, 0.5, 14)
+	p.velocity = Vector3.ZERO
+	var basin_died: bool = false
+	for i in 90:
+		await physics_frame
+		if stage.deaths == deaths_basin + 1:
+			basin_died = true
+			break
+	var grave = null
+	for g in get_nodes_in_group("gold_grave"):
+		if not graves_before.has(g) and g.amount > 0:
+			grave = g
+	check(basin_died and grave != null and grave.global_position.y > -2.6 and grave.global_position.distance_to(safe_pos) < 1.6, "basin death drops the gold grave on the last safe ground (reclaimable)")
+
+	# Sandbox overhaul: biome materials, breakable props, chest fountain.
+	var env_res = stage.get_node("WorldEnvironment").environment
+	check(env_res.fog_enabled and env_res.fog_height_density > 0.0, "moonlit depth fog + valley height mist enabled")
+	var m_grass = stage.get_node("GrassMeadowWest").material
+	var m_cobble = stage.get_node("GroundZ1").material
+	var m_cliff = stage.get_node("CliffZ1W1").material
+	var m_crypt = stage.get_node("WallZ1N1").material
+	var m_timber = stage.get_node("WoodBridgeDeck").material
+	check(m_grass == stage.get_node("MeadowFloorWest").material and m_cobble != m_grass and m_cliff != m_cobble and m_crypt != m_cliff and m_timber != m_crypt and m_timber != m_grass, "Ps2Materials routes distinct grass/cobble/cliff/crypt/timber across Stage 1")
+	check(stage.get_node("CatacombFloor").material == m_crypt and stage.get_node("BridgeZ3").material == m_timber, "catacombs read as crypt brick, bridge as timber")
+	check(stage.get_node_or_null("GrassOverlookMeadow") != null and stage.get_node_or_null("GrassOverlookCourt") != null, "two tease overlook mounds placed (meadow + courtyard)")
+	var prop_count: int = 0
+	for c in stage.get_children():
+		if c is BreakableProp:
+			prop_count += 1
+	check(prop_count == 12, "stage populated with 12 breakable sandbox props")
+	var orbs0: int = 0
+	for c in stage.get_children():
+		if c is LootOrb:
+			orbs0 += 1
+	var prop1 = stage.get_node("PropCourtyardCrate1")
+	var gold_prop0: int = p.unbanked_gold
+	check(prop1.take_hit(10, p.global_position) and prop1.broken, "breakable prop shatters on a single sword hit")
+	check(p.unbanked_gold == gold_prop0 + p.cfg.breakable_gold_value, "breakable prop pays its gold value")
+	var orbs1: int = 0
+	for c in stage.get_children():
+		if c is LootOrb:
+			orbs1 += 1
+	check(orbs1 - orbs0 == p.cfg.breakable_gold_orbs + p.cfg.breakable_spirit_orbs, "breakable prop bursts a physical loot-orb fountain")
+	for i in 150:
+		await physics_frame
+	var orbs2: int = 0
+	for c in stage.get_children():
+		if c is LootOrb:
+			orbs2 += 1
+	var chest2 = stage.get_node("Chest2")
+	check(chest2.take_hit(20, p.global_position, {"plunge": true}) and chest2.opened, "buried chest 2 opens on plunge (fountain test)")
+	var orbs3: int = 0
+	for c in stage.get_children():
+		if c is LootOrb:
+			orbs3 += 1
+	check(orbs3 - orbs2 == p.cfg.chest_gold_orbs + p.cfg.chest_spirit_orbs, "buried chest spawns a physical loot-orb fountain on plunge")
+
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

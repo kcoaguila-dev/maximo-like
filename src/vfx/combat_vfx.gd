@@ -35,8 +35,8 @@ func _ready() -> void:
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if b.has_signal("shattered"):
 			b.shattered.connect(_on_grave_shattered.bind(b))
-		if b.has_signal("secret_found"):
-			b.secret_found.connect(_on_chest_opened.bind(b))
+		# BuriedChests burst their own LootFountain on plunge now —
+		# no secret_found loot hook here (it would double the fountain).
 	_reticle = MeshInstance3D.new()
 	var tor := TorusMesh.new()
 	tor.inner_radius = 0.42
@@ -93,9 +93,6 @@ func _on_enemy_died(e) -> void:
 
 func _on_grave_shattered(b) -> void:
 	_spawn_loot(b.global_position, b.global_position.y, 2, 1)
-
-func _on_chest_opened(b) -> void:
-	_spawn_loot(b.global_position, b.global_position.y, 4, 2)
 
 func _spawn_loot(pos: Vector3, ground_y: float, n_gold: int, n_spirit: int) -> void:
 	if _player == null:

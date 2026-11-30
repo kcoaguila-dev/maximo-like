@@ -77,3 +77,11 @@ extends Resource
 
 @export var validator_safety_factor: float = 0.80
 @export var death_gold_drop_fraction: float = 0.5
+
+# Sandbox loot fountains (physical LootOrbs; accounting stays instant).
+@export var breakable_gold_orbs: int = 3
+@export var breakable_spirit_orbs: int = 1
+@export var chest_gold_orbs: int = 4
+@export var chest_spirit_orbs: int = 2
+@export var breakable_gold_value: int = 6
+@export var breakable_spirit_value: int = 2

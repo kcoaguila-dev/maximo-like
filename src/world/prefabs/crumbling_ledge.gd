@@ -9,6 +9,7 @@ var occupied: bool = false
 @onready var mesh_node: MeshInstance3D = $Mesh
 
 func _ready() -> void:
+	add_to_group("crumbling")  # never a "safe ground" anchor for gold graves
 	$Top.body_entered.connect(func(_b): occupied = true)
 	$Top.body_exited.connect(func(_b): occupied = false)
 
