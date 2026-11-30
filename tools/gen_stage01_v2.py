@@ -54,8 +54,14 @@ def _basis(yaw=0.0, pitch=0.0, roll=0.0, scale=(1.0, 1.0, 1.0)):
 
 def xform(x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=(1.0, 1.0, 1.0)):
     c = _basis(yaw, pitch, roll, scale)
-    vals = [c[0][0], c[0][1], c[0][2], c[1][0], c[1][1], c[1][2],
-            c[2][0], c[2][1], c[2][2], x, y, z]
+    # The .tscn Transform3D literal is stored ROW-major: the loader
+    # reads basis.x = (t0, t3, t6), basis.y = (t1, t4, t7),
+    # basis.z = (t2, t5, t8). Emitting the columns directly (as the
+    # GDScript constructor takes them) transposes every rotation —
+    # the bridge rails rendered at the INVERSE yaw and cut across
+    # the lane (found 2026-11-30 via engine probe, not file parsing).
+    vals = [c[0][0], c[1][0], c[2][0], c[0][1], c[1][1], c[2][1],
+            c[0][2], c[1][2], c[2][2], x, y, z]
     return "Transform3D(" + ", ".join(_num(v) for v in vals) + ")"
 
 
@@ -171,25 +177,29 @@ def infra_subs():
     SUBS["ls"] = ('[sub_resource type="LabelSettings" id="ls"]\n'
                   "font_size = 42")
     SUBS["skymat"] = ('[sub_resource type="ProceduralSkyMaterial" id="skymat"]\n'
-                      "sky_top_color = Color(0.035, 0.043, 0.102, 1)\n"
-                      "sky_horizon_color = Color(0.122, 0.133, 0.259, 1)\n"
-                      "sky_curve = 0.08\n"
-                      "ground_bottom_color = Color(0.027, 0.031, 0.07, 1)\n"
-                      "ground_horizon_color = Color(0.122, 0.133, 0.259, 1)")
+                      "sky_top_color = Color(0.05, 0.035, 0.14, 1)\n"
+                      "sky_horizon_color = Color(0.30, 0.20, 0.48, 1)\n"
+                      "sky_curve = 0.16\n"
+                      "ground_bottom_color = Color(0.02, 0.015, 0.05, 1)\n"
+                      "ground_horizon_color = Color(0.20, 0.13, 0.34, 1)")
     SUBS["sky"] = ('[sub_resource type="Sky" id="sky"]\n'
                    'sky_material = SubResource("skymat")')
     SUBS["moonmat"] = ('[sub_resource type="StandardMaterial3D" id="moonmat"]\n'
                        "shading_mode = 0\n"
-                       "albedo_color = Color(0.92, 0.95, 1, 1)\n"
+                       "albedo_color = Color(0.93, 0.96, 1, 1)\n"
                        "disable_fog = true")
     SUBS["moonmesh"] = ('[sub_resource type="SphereMesh" id="moonmesh"]\n'
-                        "radius = 6.0\nheight = 12.0\nradial_segments = 32\nrings = 16")
+                        "radius = 7.0\nheight = 14.0\nradial_segments = 32\nrings = 16")
+    # Soft halo: a billboarded radial-gradient sprite (a hard-edged
+    # halo SPHERE read as a grey sticker ring in playtest shots).
+    ext("glowtex", "Texture2D", "res://assets/textures/moon_glow.png")
     SUBS["halomat"] = ('[sub_resource type="StandardMaterial3D" id="halomat"]\n'
                        "shading_mode = 0\ntransparency = 1\n"
-                       "albedo_color = Color(0.85, 0.9, 1, 0.15)\n"
+                       "albedo_texture = ExtResource(\"glowtex\")\n"
+                       "billboard_mode = 1\n"
                        "disable_fog = true")
-    SUBS["halomesh"] = ('[sub_resource type="SphereMesh" id="halomesh"]\n'
-                        "radius = 9.0\nheight = 18.0\nradial_segments = 32\nrings = 16")
+    SUBS["halomesh"] = ('[sub_resource type="QuadMesh" id="halomesh"]\n'
+                        "size = Vector2(52, 52)")
     SUBS["menubg"] = ('[sub_resource type="StyleBoxFlat" id="menubg"]\n'
                       "bg_color = Color(0.02, 0.02, 0.05, 0.78)")
     SUBS["menupanel"] = ('[sub_resource type="StyleBoxFlat" id="menupanel"]\n'
@@ -209,11 +219,11 @@ def infra_subs():
                    "ambient_light_color = Color(0.45, 0.5, 0.62, 1)\n"
                    "ambient_light_energy = 0.5\n"
                    "fog_enabled = true\n"
-                   "fog_light_color = Color(0.106, 0.118, 0.22, 1)\n"
-                   "fog_density = 0.02\n"
-                   "fog_height_density = 0.09\n"
+                   "fog_light_color = Color(0.135, 0.115, 0.24, 1)\n"
+                   "fog_density = 0.016\n"
+                   "fog_height_density = 0.05\n"
                    "fog_height_min = -4.0\n"
-                   "fog_height_max = 2.5")
+                   "fog_height_max = 9.0")
 
 
 def infra_nodes():
@@ -226,12 +236,12 @@ def infra_nodes():
           "light_energy = 1.25",
           "shadow_enabled = true"])
     node('[node name="Moon" type="MeshInstance3D" parent="."]',
-         ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 24, -44)",
+         ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 44, -118)",
           "cast_shadow = 0",
           'material_override = SubResource("moonmat")',
           'mesh = SubResource("moonmesh")'])
     node('[node name="MoonHalo" type="MeshInstance3D" parent="."]',
-         ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 24, -44)",
+         ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 44, -118)",
           "cast_shadow = 0",
           'material_override = SubResource("halomat")',
           'mesh = SubResource("halomesh")'])
@@ -319,10 +329,11 @@ def zone1():
     inst("CourtyardGate", D, "hw_arch_gate", -26, H(-26, 10) - 0.1, 10, yaw=-3.0)
     inst(uniq("GatePillar"), D, "hw_fence_pillar", -28.6, H(-28.6, 12.4) - 0.1, 12.4)
     inst(uniq("GatePillar"), D, "hw_fence_pillar", -23.2, H(-23.2, 7.4) - 0.1, 7.4)
-    # Brazier torches with real particle flames.
+    # Standing lanterns with real particle flames (the KayKit torch
+    # model's built-in flat flame quad is retired — fire is particles).
     for i, (x, z) in enumerate(((-29, 21), (-39, 11), (-28.5, 15.5))):
-        inst(uniq("Torch"), D, "dg_torch_lit", x, H(x, z) + 0.35, z)
-        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.05, z)
+        inst(uniq("Torch"), D, "hw_lantern_standing", x, H(x, z) - 0.05, z)
+        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.12, z)
     # Plaza dressing: graves, coffin, bench, pumpkins, breakables.
     seat(uniq("Grave"), D, "hw_gravestone", -43, 24, yaw=0.4)
     seat(uniq("Grave"), D, "hw_grave_A", -25, 24.5, yaw=-0.3)
@@ -349,16 +360,26 @@ def zone2():
     D = "Zone2/Dressing"
     plain("Dressing", P, "Node3D")
     # Three climbable mossy boulders (rubble with snug box collision).
+    # Seated by the LOWEST terrain under the footprint, not the centre:
+    # centre-seating left the downhill edge hanging in the air.
     for i, (x, z, yw) in enumerate(((-36, -8, 0.4), (-24, -18, 2.2), (-31, -24, 1.1))):
-        inst(uniq("Boulder"), D, "dg_rubble_large", x, H(x, z) - 0.5, z,
+        hc = H(x, z)
+        hmin = min(H(x + lx * math.cos(yw) + lz * math.sin(yw),
+                     z - lx * math.sin(yw) + lz * math.cos(yw))
+                   for lx in (-2.0, -1.0, 0.0, 1.0, 2.0)
+                   for lz in (-0.85, 0.0, 0.85))
+        sink = hc - hmin
+        inst(uniq("Boulder"), D, "dg_rubble_large", x, hc - 0.5 - sink, z,
              yaw=yw, scale=(0.5, 0.5, 0.5))
-        body_box(uniq("BoulderBody"), D, x, H(x, z) + 0.45, z, 3.6, 1.5, 1.6, yaw=yw)
-    # Springboard: tilted broken slab on a rubble base under the overlook.
+        body_box(uniq("BoulderBody"), D, x, hc + 0.45 - sink, z, 3.6, 1.5, 1.6, yaw=yw)
+    # Springboard terrace: a solid grounded stone mass (NOT a thin
+    # jutting slab) whose flat tread launches the overlook jump.
     sx, sz = -19.5, -25.5
     base_y = H(sx, sz)
-    inst("SpringboardBase", D, "dg_rubble_half", sx, base_y - 0.6, sz, yaw=2.36)
-    inst("Springboard", D, "dg_floor_tile_small_broken_A", sx, base_y + 0.95, sz,
-         yaw=2.36, pitch=-0.38, scale=(1.4, 1.0, 1.9))
+    inst("SpringboardBase", D, "dg_rubble_large", sx, base_y - 0.62, sz,
+         yaw=2.36, scale=(0.32, 0.45, 1.13))
+    inst("Springboard", D, "dg_floor_tile_small_broken_A", sx, base_y + 0.9, sz,
+         yaw=2.36, scale=(1.25, 1.0, 1.65))
     body_box("SpringboardBody", D, sx, base_y + 0.8, sz, 2.6, 0.35, 3.6, yaw=2.36)
     # Overlook ledge: golden chest + lantern + fence posts.
     inst("ChestOverlook", P, "bc", -15, H(-15, -30), -30)
@@ -368,8 +389,8 @@ def zone2():
     # Trees, graves, weeds, breakables.
     seat(uniq("Tree"), D, "hw_tree_dead_large", -41, -4, yaw=1.9)
     seat(uniq("Tree"), D, "hw_tree_dead_medium", -17, -16, yaw=0.3)
-    seat(uniq("Tree"), D, "hw_tree_pine_yellow_medium", -38, -26, yaw=0.0)
-    seat(uniq("Tree"), D, "hw_tree_pine_orange_small", -23, -3, yaw=0.0)
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", -38, -26, yaw=0.0)
+    seat(uniq("Tree"), D, "hw_tree_dead_small", -23, -3, yaw=0.0)
     for x, z, yw in ((-33, -19, 0.5), (-27, -8, -0.4), (-36, -13, 1.2),
                      (-22, -26, 0.1), (-40, -19, -0.9), (-25, -12, 2.0)):
         seat(uniq("Grave"), D, "hw_gravestone", x, z, yaw=yw)
@@ -391,6 +412,14 @@ def _stone(parent, x, z, top, size=2.0):
     inst(uniq("Stone"), parent, "dg_floor_tile_small", x, top - 0.06, z,
          yaw=(x * 7.3) % 1.2)
     body_box(uniq("StoneBody"), parent, x, top - 0.3, z, size, 0.55, size)
+    # Solid rock pedestal under the tread: a rubble mass running from
+    # just under the tile down into the ground, so no stone ever reads
+    # as a paper-thin plate floating on the hillside or the bog.
+    ground = min(H(x, z), -1.62) if top < 0.5 else H(x, z)
+    base = ground - 0.6
+    sy = max((top - 0.12) - base, 0.4) / 3.5
+    inst(uniq("StoneBase"), parent, "dg_rubble_half", x, base, z,
+         yaw=(x * 3.1) % 1.5, scale=(0.55, sy, 0.55))
 
 
 def zone3():
@@ -446,6 +475,12 @@ def zone4():
     # Ridge crest dressing (rocks on the progression ridge).
     for x, z in ((16, -35.5), (21, -33.5), (40, -36.5), (48, -38.5)):
         seat(uniq("RidgeRock"), D, "dg_rubble_half", x, z, sink=0.8)
+    # Crooked iron fence + gnarled trees along the bog's north rim
+    # crest (visual only — the crest is unclimbable by design).
+    for x in (-4.0, 0.5, 5.0, 9.5, 14.0):
+        seat(uniq("RimFence"), D, "hw_fence", x, -35.2, sink=0.18)
+    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 18, -36.5, yaw=1.1)
+    seat(uniq("RimTree"), D, "hw_tree_dead_small", -8, -36, yaw=2.2)
     # Undercroft pit: chest, ambush, entry pillars, exit steps east.
     inst("ChestUndercroft", P, "bc", 14.5, H(14.5, -7.5), -7.5)
     inst(uniq("Ambush"), P, "ag", 18, H(18, -4.5), -4.5)
@@ -555,14 +590,15 @@ def zone5():
         inst(uniq("FacadePillar"), D, "dg_pillar", x, 5.9, -38.6)
     for x in (26, 34):
         inst(uniq("FacadeTorch"), D, "dg_torch_mounted", x, 7.9, -39.2)
-        inst(uniq("FacadeFire"), D, "bf", x, 8.6, -38.9, props=["flame_scale = 0.6"])
-    # Interior torches (mounted) + particle flames.
+        inst(uniq("FacadeFire"), D, "bf", x, 8.6, -38.9, props=["flame_scale = 0.85"])
+    # Interior torches (mounted) + particle flames sized to engulf the
+    # model's small built-in flame quad.
     for x, y, z, yw, fx, fz in ((20.4, 8.2, -57, 1.57, 20.9, -57),
                                 (35.6, 8.2, -67, -1.57, 35.1, -67),
                                 (26, 8.2, -69.6, 3.14, 26, -69.1),
                                 (28.4, 8.0, -46, 1.57, 28.9, -46)):
         inst(uniq("Torch"), D, "dg_torch_mounted", x, y, z, yaw=yw)
-        inst(uniq("TorchFire"), D, "bf", fx, y + 0.45, fz, props=["flame_scale = 0.55"])
+        inst(uniq("TorchFire"), D, "bf", fx, y + 0.45, fz, props=["flame_scale = 0.8"])
     # Hall dressing.
     for x, z in ((21.2, -55.2), (34.8, -55.2), (21.2, -68.8), (34.8, -68.8)):
         inst(uniq("HallPillar"), D, "dg_pillar", x, 6.0, z)
@@ -624,6 +660,11 @@ def zone6():
     inst("RollingBell", P, "rb", 52.6, 8.55, -56,
          props=["lane_x = 52.6", "z_start = -56.0", "z_end = -60.5",
                 "speed = 5.0", "pause_seconds = 3.0"])
+    # Lantern pools at the deck corners: the gauntlet glows goal-ward.
+    for x, z, top in ((51.8, -53.6, 8.0), (56.4, -68.8, 8.75), (61.5, -71.6, 9.5)):
+        inst(uniq("DeckLantern"), D, "hw_lantern_standing", x, top - 0.03, z)
+        inst(uniq("DeckFire"), D, "bf", x, top + 1.12, z,
+             props=["flame_scale = 0.7"])
     # Spitter pillar west of S1.
     py = H(48.5, -62)
     inst(uniq("SpitterPillar"), D, "dg_pillar", 48.5, py - 0.2, -62,
@@ -670,15 +711,24 @@ def zone7():
          yaw=math.pi)
     inst(uniq("TowerFire"), D, "bf", 62, ty + 12.5, -86, props=["flame_scale = 1.2"])
     body_box("TowerBody", D, 62, ty + 6.0, -86, 5.2, 12.5, 5.2)
-    # Portal torches, graves, breakables.
+    # Portal lanterns, graves, breakables.
     for x, z in ((69.5, -73.5), (69.5, -78.5)):
-        inst(uniq("Torch"), D, "dg_torch_lit", x, H(x, z) + 0.35, z)
-        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.05, z)
+        inst(uniq("Torch"), D, "hw_lantern_standing", x, H(x, z) - 0.05, z)
+        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.12, z)
+    # Lanterns flanking the belfry tower door.
+    for x, z in ((59.3, -83.0), (64.7, -83.0)):
+        inst(uniq("TowerLantern"), D, "hw_lantern_standing", x, H(x, z) - 0.05, z)
+        inst(uniq("TowerLampFire"), D, "bf", x, H(x, z) + 1.12, z,
+             props=["flame_scale = 0.8"])
     seat(uniq("Grave"), D, "hw_gravestone", 54, -79, yaw=0.8)
     seat(uniq("Grave"), D, "hw_grave_B", 55.5, -71.5, yaw=-0.4)
     seat(uniq("Grave"), D, "hw_gravemarker_A", 68, -69.5, yaw=1.9)
     for x, z, v in ((58, -82, 0), (66.5, -71, 1)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
+    # Outer rim dressing: dead trees + rubble on the arena's cliff lip.
+    seat(uniq("RimTree"), D, "hw_tree_dead_medium", 51.5, -83, yaw=0.6)
+    seat(uniq("RimTree"), D, "hw_tree_dead_small", 72.5, -69, yaw=2.8)
+    seat(uniq("RimRock"), D, "dg_rubble_half", 50.5, -67.5, sink=0.7)
     inst("ChestSummit", P, "bc", 56.5, H(56.5, -81.5), -81.5)
     inst("Shrine3", P, "sh", 58.5, H(58.5, -70.5), -70.5)
     # Enemies: 2 crows here; the Warden is a root node (stage contract).

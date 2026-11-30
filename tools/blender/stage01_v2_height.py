@@ -137,6 +137,13 @@ def H(x, z):
     if pd < 3.2:
         pw = _smoothstep(3.2, 1.0, pd) * 0.85
         h = h * (1.0 - pw) + ph * pw
+    # Acid bog bowl: hold the whole bowl floor below the acid surface
+    # (-1.25) so the pools read as glowing sheets over a sunken floor —
+    # the route carve's dirt ridge (-0.9) otherwise buries them.
+    bd = math.hypot(x + 4.0, z + 20.0)
+    if bd < 10.5:
+        bw = _smoothstep(10.5, 7.5, bd)
+        h = h * (1.0 - bw) + min(h, -1.62) * bw
     # Outer skirt: fall away beyond the grid so the world ends in mist.
     gx0, gx1, gz0, gz1 = GRID
     edge = min(x - gx0, gx1 - x, z - gz0, gz1 - z)

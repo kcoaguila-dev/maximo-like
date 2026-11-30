@@ -312,8 +312,13 @@ func _run() -> void:
 			break
 	check(lk_on, "stepping into the catacomb heart drops the lockdown bars")
 	check(lk.wave_enemies.size() == 2, "lockdown wave 1: 2 skeletons")
+	# Kill from BEHIND each enemy: the wave-2 boneguard turns toward the
+	# player on spawn, and a frontal test hit races its shield arc
+	# (dot 0.326 vs the 0.3 block threshold on 2026-11-30). Shield
+	# blocking itself is covered by run_combat; this section tests the
+	# lockdown wave/clear flow.
 	for e in lk.wave_enemies.duplicate():
-		e.take_hit(999, e.global_position + Vector3(1, 0, 0))
+		e.take_hit(999, e.global_position + e.global_transform.basis.z)
 	var wave2: bool = false
 	for i in 60:
 		await physics_frame
@@ -322,7 +327,7 @@ func _run() -> void:
 			break
 	check(wave2, "lockdown wave 2: boneguard + spitter")
 	for e in lk.wave_enemies.duplicate():
-		e.take_hit(999, e.global_position + Vector3(1, 0, 0))
+		e.take_hit(999, e.global_position + e.global_transform.basis.z)
 	var lk_clear: bool = false
 	for i in 240:
 		await physics_frame

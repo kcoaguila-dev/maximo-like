@@ -55,6 +55,9 @@ func _run() -> void:
 	var moon = stage.get_node_or_null("Moon")
 	if moon:
 		moon.visible = false
+	var halo = stage.get_node_or_null("MoonHalo")
+	if halo:
+		halo.visible = false
 	var env = stage.get_node("WorldEnvironment").environment
 	env.fog_enabled = false
 	env.ambient_light_energy = 1.2

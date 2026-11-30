@@ -1,4 +1,4 @@
-[gd_scene load_steps=26 format=3 uid="uid://grimwarden_player"]
+[gd_scene load_steps=31 format=3 uid="uid://grimwarden_player"]
 
 [ext_resource type="Script" path="res://src/entities/player/player_controller.gd" id="1"]
 [ext_resource type="Script" path="res://src/vfx/blob_shadow.gd" id="bs"]
@@ -61,6 +61,30 @@ emission = Color(0.5, 0.1, 0.9, 1)
 radius = 1.05
 height = 2.1
 
+[sub_resource type="StandardMaterial3D" id="mat_core"]
+albedo_color = Color(1, 0.55, 0.15, 1)
+emission_enabled = true
+emission = Color(1, 0.45, 0.1, 1)
+emission_energy_multiplier = 2.6
+
+[sub_resource type="CylinderMesh" id="mesh_core"]
+top_radius = 0.075
+bottom_radius = 0.075
+height = 0.04
+radial_segments = 12
+
+[sub_resource type="CylinderMesh" id="mesh_pauldron"]
+top_radius = 0.06
+bottom_radius = 0.2
+height = 0.17
+radial_segments = 6
+
+[sub_resource type="BoxMesh" id="mesh_pelvis"]
+size = Vector3(0.5, 0.34, 0.3)
+
+[sub_resource type="BoxMesh" id="mesh_visor"]
+size = Vector3(0.3, 0.08, 0.03)
+
 [node name="Player" type="CharacterBody3D"]
 script = ExtResource("1")
 
@@ -89,12 +113,12 @@ material_override = SubResource("mat_skin")
 mesh = SubResource("mesh_head")
 
 [node name="ArmR" type="MeshInstance3D" parent="BodyPivot/Visual"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.38, 1.12, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.355, 1.16, 0)
 material_override = SubResource("mat_skin")
 mesh = SubResource("mesh_arm")
 
 [node name="ArmL" type="MeshInstance3D" parent="BodyPivot/Visual"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.38, 1.12, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.355, 1.16, 0)
 material_override = SubResource("mat_skin")
 mesh = SubResource("mesh_arm")
 
@@ -120,6 +144,31 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.82, 0)
 material_override = SubResource("mat_silver")
 mesh = SubResource("mesh_helm")
 
+[node name="PelvisSilver" type="MeshInstance3D" parent="BodyPivot/Visual/SilverSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+material_override = SubResource("mat_silver")
+mesh = SubResource("mesh_pelvis")
+
+[node name="PauldronLSilver" type="MeshInstance3D" parent="BodyPivot/Visual/SilverSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.37, 1.45, 0)
+material_override = SubResource("mat_silver")
+mesh = SubResource("mesh_pauldron")
+
+[node name="PauldronRSilver" type="MeshInstance3D" parent="BodyPivot/Visual/SilverSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.45, 0)
+material_override = SubResource("mat_silver")
+mesh = SubResource("mesh_pauldron")
+
+[node name="VisorSilver" type="MeshInstance3D" parent="BodyPivot/Visual/SilverSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, -0.175)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_visor")
+
+[node name="CoreSilver" type="MeshInstance3D" parent="BodyPivot/Visual/SilverSet"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 1.24, -0.175)
+material_override = SubResource("mat_core")
+mesh = SubResource("mesh_core")
+
 [node name="GoldSet" type="Node3D" parent="BodyPivot/Visual"]
 
 [node name="TorsoGold" type="MeshInstance3D" parent="BodyPivot/Visual/GoldSet"]
@@ -132,6 +181,31 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.82, 0)
 material_override = SubResource("mat_gold")
 mesh = SubResource("mesh_helm")
 
+[node name="PelvisGold" type="MeshInstance3D" parent="BodyPivot/Visual/GoldSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.78, 0)
+material_override = SubResource("mat_gold")
+mesh = SubResource("mesh_pelvis")
+
+[node name="PauldronLGold" type="MeshInstance3D" parent="BodyPivot/Visual/GoldSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.37, 1.45, 0)
+material_override = SubResource("mat_gold")
+mesh = SubResource("mesh_pauldron")
+
+[node name="PauldronRGold" type="MeshInstance3D" parent="BodyPivot/Visual/GoldSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.37, 1.45, 0)
+material_override = SubResource("mat_gold")
+mesh = SubResource("mesh_pauldron")
+
+[node name="VisorGold" type="MeshInstance3D" parent="BodyPivot/Visual/GoldSet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.66, -0.175)
+material_override = SubResource("mat_dark")
+mesh = SubResource("mesh_visor")
+
+[node name="CoreGold" type="MeshInstance3D" parent="BodyPivot/Visual/GoldSet"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 1.24, -0.205)
+material_override = SubResource("mat_core")
+mesh = SubResource("mesh_core")
+
 [node name="BoxersSet" type="Node3D" parent="BodyPivot/Visual"]
 
 [node name="TorsoSkin" type="MeshInstance3D" parent="BodyPivot/Visual/BoxersSet"]
@@ -143,6 +217,11 @@ mesh = SubResource("mesh_torso")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.72, 0)
 material_override = SubResource("mat_boxers")
 mesh = SubResource("mesh_boxers")
+
+[node name="CoreSkin" type="MeshInstance3D" parent="BodyPivot/Visual/BoxersSet"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 1.24, -0.175)
+material_override = SubResource("mat_core")
+mesh = SubResource("mesh_core")
 
 [node name="CameraRig" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
