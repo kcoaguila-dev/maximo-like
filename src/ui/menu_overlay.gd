@@ -51,11 +51,42 @@ func _ready() -> void:
 	$Pause/VBox/SettingsBtn.pressed.connect(func() -> void: _open_settings(false))
 	$Pause/VBox/Restart.pressed.connect(_on_restart)
 	settings_panel.closed.connect(_close_settings)
+	_wire_ui_sounds()
 	_style()
 	MenuStyle.build_controls($Pause/VBox/ControlsGrid)
 	Input.joy_connection_changed.connect(
 			func(_d: int, _c: bool) -> void: MenuStyle.build_controls($Pause/VBox/ControlsGrid))
 	_check_skip.call_deferred()
+
+## UI sounds: focus ticks on every focusable control, confirm on
+## button presses — played through the scene's AudioManager (found
+## by group; silent when a scene has none). Resume and the
+## Settings Back button are excluded here: their handlers play
+## ui_back themselves.
+func _ui_cue(cue: String) -> void:
+	var am := get_tree().get_first_node_in_group("audio_manager")
+	if am != null and am.has_method("play"):
+		am.play(cue)
+
+func _wire_ui_sounds() -> void:
+	var resume_btn: BaseButton = $Pause/VBox/Resume
+	for c in find_children("", "Control", true, false):
+		var ctl := c as Control
+		if ctl.focus_mode != Control.FOCUS_NONE \
+				and not ctl.focus_entered.is_connected(_on_ui_focus):
+			ctl.focus_entered.connect(_on_ui_focus)
+		if ctl is BaseButton:
+			var b := ctl as BaseButton
+			if not b.pressed.is_connected(_on_ui_press):
+				b.pressed.connect(_on_ui_press.bind(b, resume_btn))
+
+func _on_ui_focus() -> void:
+	_ui_cue("ui_focus")
+
+func _on_ui_press(b: BaseButton, resume_btn: BaseButton) -> void:
+	if b == resume_btn or b.text == "Back":
+		return
+	_ui_cue("ui_confirm")
 
 func _style() -> void:
 	pause_panel.add_theme_stylebox_override("panel", MenuStyle.panel_style())
@@ -211,6 +242,7 @@ func toggle_pause() -> void:
 	$Pause/VBox/Resume.grab_focus()
 
 func _on_resume() -> void:
+	_ui_cue("ui_back")
 	pause_shown = false
 	settings_shown = false
 	pause_panel.visible = false
@@ -229,6 +261,7 @@ func _open_settings(from_title: bool) -> void:
 	settings_panel.open()
 
 func _close_settings() -> void:
+	_ui_cue("ui_back")
 	settings_shown = false
 	settings_panel.visible = false
 	if _from_title:

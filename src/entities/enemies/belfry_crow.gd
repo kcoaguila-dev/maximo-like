@@ -6,6 +6,8 @@ extends EnemyBase
 ## parry swat ends it. Zero gravity; the inherited blob shadow projects
 ## straight down so its X/Z can be read from the ground.
 
+signal swoop_started
+
 var state: String = "hover"
 var _anchor: Vector3
 var _t: float = 0.0
@@ -94,6 +96,7 @@ func _physics_process(delta: float) -> void:
 				_dive_dir = (player.global_position + Vector3(0, 0.7, 0) - global_position).normalized()
 				_hit_done = false
 				state = "swoop"
+				swoop_started.emit()
 				_t = 0.0
 		"swoop":
 			_t += delta

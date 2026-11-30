@@ -1,0 +1,22 @@
+Grimwarden audio — licensing & provenance
+=========================================
+
+SHIPPED FILES: the .ogg recordings in this directory were
+provided by the project owner as grimwarden_audio_pack.zip
+(2026-11-30) and are used with the owner's permission for this
+project. bgm_stage1.ogg is a 32 s stereo loop; the remaining
+files are short foley/impact/UI cues named 1:1 for the game's
+cue table.
+
+DROP-IN SOURCES (CC0): Kenney (kenney.nl) — "Impact Sounds",
+"RPG Audio", and "UI Audio" packs, all CC0 1.0 (public domain
+dedication) — remain compatible drop-in replacements: dropping
+a real Kenney file over any <cue>.ogg here replaces it at
+runtime with no code changes (AudioManager's override lookup).
+kenney.nl itself was unreachable from the build environment
+(HTTP 403 bot wall, 2026-11-30).
+
+IN-CODE FALLBACKS: if a cue file is missing, SfxSynth builds a
+procedural placeholder in memory; tools/build_audio.py can also
+regenerate a full synthesized set offline (CC0, original
+synthesis, deterministic seeds).

@@ -15,6 +15,8 @@ const IVORY := Color(0.88, 0.86, 0.90)
 var _pad_s: HSlider
 var _dz_s: HSlider
 var _mouse_s: HSlider
+var _bgm_s: HSlider
+var _sfx_s: HSlider
 var _pad_label: Label
 var _stick_label: Label
 
@@ -50,6 +52,20 @@ func _ready() -> void:
 		GameSettings.mouse_sensitivity = v
 		GameSettings.save_settings()
 		(ms[1] as Label).text = "%.2f" % v)
+	var bgm := _slider_row(body, "BGM Volume", 0.0, 100.0, 1.0, GameSettings.bgm_volume * 100.0)
+	_bgm_s = bgm[0]
+	(bgm[1] as Label).text = "%d%%" % int(GameSettings.bgm_volume * 100.0)
+	_bgm_s.value_changed.connect(func(v: float) -> void:
+		GameSettings.bgm_volume = v / 100.0
+		GameSettings.save_settings()
+		(bgm[1] as Label).text = "%d%%" % int(v))
+	var sfx := _slider_row(body, "SFX Volume", 0.0, 100.0, 1.0, GameSettings.sfx_volume * 100.0)
+	_sfx_s = sfx[0]
+	(sfx[1] as Label).text = "%d%%" % int(GameSettings.sfx_volume * 100.0)
+	_sfx_s.value_changed.connect(func(v: float) -> void:
+		GameSettings.sfx_volume = v / 100.0
+		GameSettings.save_settings()
+		(sfx[1] as Label).text = "%d%%" % int(v))
 	_check_row(body, "Invert Camera X", GameSettings.invert_x, func(on: bool) -> void:
 		GameSettings.invert_x = on
 		GameSettings.save_settings())
@@ -136,6 +152,8 @@ func open() -> void:
 	_pad_s.value = GameSettings.pad_sensitivity
 	_dz_s.value = GameSettings.deadzone
 	_mouse_s.value = GameSettings.mouse_sensitivity
+	_bgm_s.value = GameSettings.bgm_volume * 100.0
+	_sfx_s.value = GameSettings.sfx_volume * 100.0
 	_pad_s.grab_focus()
 
 func _process(_delta: float) -> void:

@@ -60,6 +60,79 @@ func _run() -> void:
 	check(am.ambience_player != null and am.ambience_player.stream != null, "audio manager autoplays ambience (override or synth)")
 	check(Synth.cue_names().has("pickup"), "pickup cue registered")
 
+	# --- Audio overhaul: enemy hooks, heavy swing, dodge, BGM ---
+	# Isolation (cf. the run_combat tennis flake): this section adds
+	# awaited frames and moves the player, so run it invulnerable
+	# and hand the player back home, grounded, afterwards — later
+	# sections (loot fountain) depend on the world state.
+	var p_home: Vector3 = p.global_position
+	p.invuln_left = 999.0
+	check(am.pool.size() == 14, "audio: SFX pool expanded to 14 players")
+	var sk_j = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(sk_j)
+	am.hook_enemy(sk_j)
+	sk_j.attack_started.emit(0)
+	check(am.cue_log.has("enemy_attack"), "audio: enemy attack_started plays enemy_attack")
+	sk_j.died.emit(sk_j)
+	check(am.cue_log.has("enemy_die"), "audio: enemy died plays enemy_die")
+	sk_j.queue_free()
+	var sp_j = load("res://src/entities/enemies/grave_spitter.tscn").instantiate()
+	gym.add_child(sp_j)
+	am.hook_enemy(sp_j)
+	sp_j.spat.emit()
+	check(am.cue_log.has("spitter_cast"), "audio: spitter spat plays spitter_cast")
+	sp_j.queue_free()
+	p.spin_slash_performed.emit(p.global_position)
+	check(am.cue_log.has("heavy_swing"), "audio: spin slash plays heavy_swing")
+	# Dodge whoosh via the manager's state polling.
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	for i in 30:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.dodge_cooldown_left = 0.0
+	p.do_dodge_press()
+	for i in 12:
+		await process_frame
+		if am.cue_log.has("dodge"):
+			break
+	check(am.cue_log.has("dodge"), "audio: entering dodge state plays dodge whoosh")
+	# BGM: the pack's 32 s stereo loop, forward-looping, ducks -6 dB.
+	var bgm_stream: AudioStream = load("res://assets/audio/bgm_stage1.ogg")
+	check(bgm_stream is AudioStreamOggVorbis, "bgm: bgm_stage1.ogg loads as Ogg Vorbis")
+	check(bgm_stream.get_length() >= 30.0 and bgm_stream.get_length() <= 50.0,
+			"bgm: loop length inside 32-48 s class (%.1f s)" % bgm_stream.get_length())
+	check(am.bgm_player != null and am.bgm_player.stream == bgm_stream,
+			"bgm: manager plays bgm_stage1.ogg")
+	check((bgm_stream as AudioStreamOggVorbis).loop,
+			"bgm: stream set to loop")
+	GameSettings.bgm_volume = 0.75
+	GameSettings.sfx_volume = 0.90
+	am._process(0.5)
+	var base_db: float = am.bgm_player.volume_db
+	check(absf(base_db - linear_to_db(0.75)) < 0.4, "bgm: base volume follows GameSettings (75%)")
+	paused = true
+	for i in 4:
+		am._process(0.25)
+	check(absf(am.bgm_player.volume_db - (base_db - 6.0)) < 0.4, "bgm: ducks -6 dB while paused")
+	paused = false
+	GameSettings.bgm_volume = 0.5
+	GameSettings.sfx_volume = 0.25
+	am._process(0.5)
+	check(absf(am.bgm_player.volume_db - linear_to_db(0.5)) < 0.4, "settings: BGM slider applies to bgm_player")
+	check(absf(am.pool[0].volume_db - linear_to_db(0.25)) < 0.4, "settings: SFX slider applies to the pool")
+	GameSettings.bgm_volume = 0.75
+	GameSettings.sfx_volume = 0.90
+	am._process(0.016)
+	p.global_position = p_home
+	p.velocity = Vector3.ZERO
+	for i in 30:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.invuln_left = 0.0
+
 	# --- Camera trauma shake: rises, decays, camera offset resets ---
 	var rig = gym.get_node("Player/CameraRig")
 	var cam: Camera3D = gym.get_node("Player/CameraRig/SpringArm3D/Shake/Camera3D")

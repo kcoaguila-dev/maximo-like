@@ -1,23 +1,36 @@
 class_name AudioManager
 extends Node
-## Signal-driven SFX player (Phase 5). Subscribes to gameplay feedback
-## signals on ready and plays cues through a small AudioStreamPlayer pool.
-## Signals up only: it never reads or mutates gameplay state beyond the
-## signal payloads. Cue sources: res://assets/audio/<cue>.wav|.ogg when a
-## real recording exists, otherwise the procedural SfxSynth placeholder.
+## Signal-driven audio: SFX pool (14 players), ambience, and the
+## looping gothic BGM. Subscribes via audio_hooks.gd and never
+## mutates gameplay state. Cue sources: res://assets/audio/<cue>
+## .ogg|.wav recordings when present, else SfxSynth placeholders.
+## Volumes come from GameSettings (BGM also drives ambience);
+## the BGM ducks -6 dB while the tree is paused (menus).
 
 var cfg: TuningConfig
 var streams: Dictionary = {}
 var pool: Array = []
+var cue_log: Array = []
 var last_cue: String = ""
-var _last_tier: int = -1
 var ambience_player: AudioStreamPlayer
+var bgm_player: AudioStreamPlayer
+var _last_tier: int = -1
 var _low_hp_frame: int = -1
+var _player: Node = null
+var _last_state: String = ""
+var _step_t: float = 0.0
+var _fall_min: float = 0.0
+var _duck: float = 0.0
+var _bgm_base_db: float = 0.0
+var _vol_bgm: float = -1.0
+var _vol_sfx: float = -1.0
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	add_to_group("audio_manager")
+	GameSettings.ensure_loaded()
 	cfg = load("res://config/tuning.tres")
-	for i in 8:
+	for i in 14:
 		var pl := AudioStreamPlayer.new()
 		add_child(pl)
 		pool.append(pl)
@@ -25,33 +38,26 @@ func _ready() -> void:
 		streams[cue] = _load_or_synth(cue)
 	ambience_player = AudioStreamPlayer.new()
 	ambience_player.stream = _load_ambience()
-	ambience_player.volume_db = -16.0
 	add_child(ambience_player)
 	ambience_player.play()
+	bgm_player = AudioStreamPlayer.new()
+	bgm_player.stream = _load_bgm()
+	add_child(bgm_player)
+	if bgm_player.stream != null:
+		bgm_player.play()
+	_apply_volumes()
 	var players: Array = get_tree().get_nodes_in_group("player")
 	if players.size() > 0:
-		_connect_player(players[0])
+		AudioHooks.connect_player(self, players[0])
 	for e in get_tree().get_nodes_in_group("enemies"):
-		if e.has_signal("slam_impacted"):
-			e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
-		if e.has_signal("damaged"):
-			e.damaged.connect(_on_enemy_damaged)
-		if e.has_signal("hit_blocked"):
-			e.hit_blocked.connect(func(_pos: Vector3, broke: bool) -> void:
-				play("shield_break" if broke else "shield_clang"))
+		AudioHooks.connect_enemy(self, e)
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if b.has_signal("shattered"):
 			b.shattered.connect(func() -> void: play("grave_break"))
 
-## Late-spawned enemies (Ambush Graves) hook their feedback signals here.
+## Late-spawned enemies (Ambush Graves) hook their cues here.
 func hook_enemy(e) -> void:
-	if e.has_signal("slam_impacted"):
-		e.slam_impacted.connect(func(_pos: Vector3) -> void: play("warden_slam"))
-	if e.has_signal("damaged"):
-		e.damaged.connect(_on_enemy_damaged)
-	if e.has_signal("hit_blocked"):
-		e.hit_blocked.connect(func(_pos: Vector3, broke: bool) -> void:
-			play("shield_break" if broke else "shield_clang"))
+	AudioHooks.connect_enemy(self, e)
 
 func _load_or_synth(cue: String) -> AudioStream:
 	for ext in ["wav", "ogg"]:
@@ -67,27 +73,67 @@ func _load_ambience() -> AudioStream:
 			return load(path)
 	return SfxSynth.build_ambience()
 
-func _connect_player(p) -> void:
-	_last_tier = p.armor.tier
-	p.swing_performed.connect(func(_step: int) -> void: play("swing"))
-	p.shield_thrown.connect(func() -> void: play("shield_throw"))
-	p.hit_landed.connect(func(_pos: Vector3, heavy: bool, plunge: bool) -> void:
-		# A hit that just pushed its target to <= 50% HP crunches +12%
-		# higher — damaged() fires inside take_hit, hit_landed right
-		# after, same physics frame.
-		var mult: float = 1.12 if _low_hp_frame == Engine.get_physics_frames() else 1.0
-		play("hit_heavy" if (heavy or plunge) else "hit_bone", mult))
-	p.plunge_bounced.connect(func(_pos: Vector3) -> void: play("plunge_bounce"))
-	p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
-		play("shield_break" if broken else "shield_clang"))
-	p.parry_landed.connect(func(_pos: Vector3) -> void: play("parry"))
-	p.armor_changed.connect(func(tier: int, _hp: int) -> void:
-		if _last_tier >= 0 and tier < _last_tier:
-			play("armor_strip")
-		elif _last_tier >= 0 and tier > _last_tier:
-			play("armor_upgrade")
-		_last_tier = tier)
+func _load_bgm() -> AudioStream:
+	var path := "res://assets/audio/bgm_stage1.ogg"
+	if not ResourceLoader.exists(path):
+		return null
+	var s: AudioStream = load(path)
+	if s is AudioStreamOggVorbis:
+		# Ogg Vorbis loops via the `loop` bool (offset 0 = the
+		# whole file, which is how the track was composed).
+		s.loop = true
+	return s
 
+func _input(_event: InputEvent) -> void:
+	# WebGL audio unlock: if the browser held playback at boot,
+	# the first interaction (re)starts the BGM.
+	if bgm_player != null and bgm_player.stream != null and not bgm_player.playing:
+		bgm_player.play()
+
+func _process(delta: float) -> void:
+	if GameSettings.bgm_volume != _vol_bgm or GameSettings.sfx_volume != _vol_sfx:
+		_apply_volumes()
+	var duck_target: float = -6.0 if get_tree().paused else 0.0
+	_duck = move_toward(_duck, duck_target, delta * 24.0)
+	if bgm_player != null:
+		bgm_player.volume_db = _bgm_base_db + _duck
+	_poll_player(delta)
+
+## Read-only player polling for the sounds no signal announces:
+## footsteps, jump, hard landing, and the dodge whoosh.
+func _poll_player(delta: float) -> void:
+	if _player == null or not is_instance_valid(_player):
+		return
+	var st: String = _player.fsm.current_name
+	if st == "dead":
+		return
+	if st != _last_state:
+		if st == "dodge":
+			play("dodge")
+		elif st == "aerial" and _last_state != "plunge" and _player.velocity.y > 2.0:
+			play("jump")
+		elif _last_state == "aerial" and _player.is_on_floor() and _fall_min < -9.0:
+			play("land")
+		_last_state = st
+		_fall_min = 0.0
+	if not _player.is_on_floor():
+		_fall_min = minf(_fall_min, _player.velocity.y)
+		return
+	_step_t -= delta
+	var h := Vector2(_player.velocity.x, _player.velocity.z).length()
+	if st == "locomotion" and h > 2.0 and _step_t <= 0.0:
+		_step_t = 0.30
+		play("footstep", randf_range(0.92, 1.08))
+
+func _apply_volumes() -> void:
+	_vol_bgm = GameSettings.bgm_volume
+	_vol_sfx = GameSettings.sfx_volume
+	var sfx_db: float = linear_to_db(maxf(_vol_sfx, 0.001))
+	for pl in pool:
+		pl.volume_db = sfx_db
+	_bgm_base_db = linear_to_db(maxf(_vol_bgm, 0.001))
+	if ambience_player != null:
+		ambience_player.volume_db = _bgm_base_db - 10.0
 
 func _on_enemy_damaged(low_hp: bool) -> void:
 	if low_hp:
@@ -97,6 +143,9 @@ func play(cue: String, pitch_mult: float = 1.0) -> void:
 	if not streams.has(cue):
 		return
 	last_cue = cue
+	cue_log.append(cue)
+	if cue_log.size() > 48:
+		cue_log.pop_front()
 	for pl in pool:
 		if not pl.playing:
 			pl.stream = streams[cue]
