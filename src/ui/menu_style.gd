@@ -44,6 +44,22 @@ static func style_button(b: Button) -> void:
 	b.add_theme_stylebox_override("focus", _btn_style(Color(0.17, 0.16, 0.23), true))
 	b.add_theme_stylebox_override("pressed", _btn_style(Color(0.07, 0.07, 0.10)))
 
+## The title screen's hero button: warm amber fill, dark text —
+## matches the mockup's PLAY. Focus state is the brightest so the
+## gamepad/keyboard focus reads instantly.
+static func amber_button(b: Button) -> void:
+	style_button(b)
+	var dark := Color(0.16, 0.11, 0.03)
+	b.add_theme_font_override("font", FONT_B)
+	b.add_theme_color_override("font_color", dark)
+	b.add_theme_color_override("font_hover_color", dark)
+	b.add_theme_color_override("font_focus_color", dark)
+	b.add_theme_color_override("font_pressed_color", dark)
+	b.add_theme_stylebox_override("normal", _btn_style(Color(0.55, 0.39, 0.11), true))
+	b.add_theme_stylebox_override("hover", _btn_style(Color(0.74, 0.53, 0.17), true))
+	b.add_theme_stylebox_override("focus", _btn_style(Color(0.88, 0.65, 0.23), true))
+	b.add_theme_stylebox_override("pressed", _btn_style(Color(0.45, 0.31, 0.08), true))
+
 static func font_label(l: Label, size: int, color: Color, bold: bool = false) -> void:
 	l.add_theme_font_override("font", FONT_B if bold else FONT)
 	l.add_theme_font_size_override("font_size", size)
@@ -81,11 +97,12 @@ static func build_controls(grid: GridContainer) -> void:
 		[["W", "A", "S", "D"], "MOVE"], [["C"], "HEAVY CHOP / AIR PLUNGE"],
 		[["SPACE"], "JUMP ×2"], [["E"], "SHIELD THROW"],
 		[["LMB"], "3-HIT COMBO"], [["SHIFT"], "DODGE ROLL"],
-		[["RMB"], "GUARD / PARRY"], [["TAB"], "LOCK-ON"]]
+		[["RMB"], "GUARD / PARRY"], [["TAB"], "LOCK-ON"],
+		[["F"], "SHRINE OFFERINGS"]]
 	if not Input.get_connected_joypads().is_empty():
 		rows += [[["LS"], "MOVE (PAD)"], [["RS"], "CAMERA"],
 				[["A"], "JUMP / CONFIRM"], [["B"], "DODGE / BACK"],
-				[["START"], "PAUSE"]]
+				[["L3"], "SHRINE OFFERINGS"], [["START"], "PAUSE"]]
 	for r in rows:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)

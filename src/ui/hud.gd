@@ -5,8 +5,20 @@ extends CanvasLayer
 ## read. Display names only: ArmorState BOXERS reads as EMBER.
 
 const TIER_NAMES: Array = ["DEAD", "EMBER", "SILVER", "GOLD"]
+const RELIC_NAMES: Dictionary = {"flameblade": "FLAMEBLADE",
+		"storm_boomerang": "STORM BOOMERANG", "quake_plunge": "QUAKE PLUNGE"}
+const FONT_B := preload("res://assets/fonts/Cinzel-Bold.ttf")
+const FONT_R := preload("res://assets/fonts/Cinzel-Regular.ttf")
 
 var player: Node = null
+var toast: Label = null
+var prompt_label: Label = null
+var _toast_left: float = 0.0
+var death_rect: ColorRect = null
+var death_banner: Label = null
+var death_sub: Label = null
+var _death_phase: int = 0  # 0 idle, 1 fading in, 2 hold, 3 fading out
+var _death_t: float = 0.0
 @onready var label: Label = $Label
 @onready var art: Control = $HudArt
 var boss = null
@@ -22,6 +34,13 @@ func _ready() -> void:
 	panel_style.set_content_margin_all(10)
 	boss_panel.add_theme_stylebox_override("panel", panel_style)
 	_bar_style(boss_bar, Color(0.75, 0.15, 0.2))
+	# The death fade must keep animating even when the game-over
+	# overlay pauses the tree.
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	add_to_group("hud")
+	_build_toast()
+	_build_prompt()
+	_build_death_overlay()
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
 		player = ps[0]
@@ -30,7 +49,159 @@ func _ready() -> void:
 		player.shield_changed.connect(_refresh2)
 		player.spirits_changed.connect(_refresh1)
 		player.gold_changed.connect(_refresh1)
+		player.lives_changed.connect(_refresh2)
+		player.relic_acquired.connect(_on_relic)
+		player.life_gained.connect(func() -> void: show_toast("EXTRA LIFE FOUND!"))
+		player.death_begun.connect(_on_death_begun)
+		player.respawned.connect(func() -> void:
+			if _death_phase == 1 or _death_phase == 2:
+				_death_phase = 3
+				_death_t = 0.0)
+		player.game_over.connect(func() -> void:
+			if _death_phase == 1 or _death_phase == 2:
+				_death_phase = 3
+				_death_t = 0.0)
 	_refresh()
+
+func _build_toast() -> void:
+	toast = Label.new()
+	toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	toast.anchor_left = 0.5
+	toast.anchor_right = 0.5
+	toast.offset_left = -320.0
+	toast.offset_right = 320.0
+	toast.offset_top = 30.0
+	toast.offset_bottom = 64.0
+	toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast.add_theme_font_override("font", FONT_B)
+	toast.add_theme_font_size_override("font_size", 21)
+	toast.add_theme_color_override("font_color", Color(0.98, 0.83, 0.42))
+	toast.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	toast.add_theme_constant_override("shadow_offset_x", 2)
+	toast.add_theme_constant_override("shadow_offset_y", 2)
+	toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast.visible = false
+	add_child(toast)
+
+func _build_prompt() -> void:
+	prompt_label = Label.new()
+	prompt_label.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	prompt_label.anchor_left = 0.5
+	prompt_label.anchor_right = 0.5
+	prompt_label.anchor_top = 1.0
+	prompt_label.anchor_bottom = 1.0
+	prompt_label.offset_left = -320.0
+	prompt_label.offset_right = 320.0
+	prompt_label.offset_top = -118.0
+	prompt_label.offset_bottom = -92.0
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	prompt_label.add_theme_font_override("font", FONT_R)
+	prompt_label.add_theme_font_size_override("font_size", 15)
+	prompt_label.add_theme_color_override("font_color", Color(0.88, 0.79, 0.52))
+	prompt_label.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	prompt_label.add_theme_constant_override("shadow_offset_x", 2)
+	prompt_label.add_theme_constant_override("shadow_offset_y", 2)
+	prompt_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prompt_label.visible = false
+	add_child(prompt_label)
+
+## Context prompt (shrine offerings etc.): "" hides it.
+func set_interact_prompt(text: String) -> void:
+	if prompt_label == null:
+		return
+	prompt_label.text = text
+	prompt_label.visible = text != ""
+
+func show_toast(text: String) -> void:
+	toast.text = text
+	toast.visible = true
+	toast.modulate.a = 1.0
+	_toast_left = 2.2
+
+func _on_relic(relic_id: String) -> void:
+	show_toast("RELIC ACQUIRED — %s" % RELIC_NAMES.get(relic_id, relic_id.to_upper()))
+	_refresh()
+
+func _build_death_overlay() -> void:
+	death_rect = ColorRect.new()
+	death_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	death_rect.color = Color(0.01, 0.01, 0.03, 1.0)
+	death_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	death_rect.visible = false
+	add_child(death_rect)
+	death_banner = Label.new()
+	death_banner.set_anchors_preset(Control.PRESET_CENTER)
+	death_banner.anchor_left = 0.5
+	death_banner.anchor_right = 0.5
+	death_banner.anchor_top = 0.5
+	death_banner.anchor_bottom = 0.5
+	death_banner.offset_left = -340.0
+	death_banner.offset_right = 340.0
+	death_banner.offset_top = -52.0
+	death_banner.offset_bottom = -6.0
+	death_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	death_banner.add_theme_font_override("font", FONT_B)
+	death_banner.add_theme_font_size_override("font_size", 38)
+	death_banner.add_theme_color_override("font_color", Color(1.0, 0.45, 0.25))
+	death_banner.text = "EMBER EXTINGUISHED"
+	death_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	death_banner.visible = false
+	add_child(death_banner)
+	death_sub = Label.new()
+	death_sub.set_anchors_preset(Control.PRESET_CENTER)
+	death_sub.anchor_left = 0.5
+	death_sub.anchor_right = 0.5
+	death_sub.anchor_top = 0.5
+	death_sub.anchor_bottom = 0.5
+	death_sub.offset_left = -340.0
+	death_sub.offset_right = 340.0
+	death_sub.offset_top = 2.0
+	death_sub.offset_bottom = 30.0
+	death_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	death_sub.add_theme_font_override("font", FONT_R)
+	death_sub.add_theme_font_size_override("font_size", 16)
+	death_sub.add_theme_color_override("font_color", Color(0.75, 0.74, 0.80))
+	death_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	death_sub.visible = false
+	add_child(death_sub)
+
+func _on_death_begun(dropped: int) -> void:
+	death_sub.text = "%d GOLD LEFT AT YOUR GRAVE" % dropped if dropped > 0 \
+			else "YOUR GRAVE HOLDS NOTHING"
+	death_rect.visible = true
+	death_banner.visible = true
+	death_sub.visible = true
+	_death_phase = 1
+	_death_t = 0.0
+
+func _tick_overlays(delta: float) -> void:
+	if _toast_left > 0.0:
+		_toast_left -= delta
+		if _toast_left <= 0.0:
+			toast.visible = false
+		elif _toast_left < 0.4:
+			toast.modulate.a = _toast_left / 0.4
+	if _death_phase == 0:
+		return
+	_death_t += delta
+	if _death_phase == 1:
+		# Fade in across the 0.6-1.4 s window of the death beat.
+		death_rect.modulate.a = clampf(_death_t / 0.8, 0.0, 1.0) * 0.88
+		var ba: float = clampf((_death_t - 0.35) / 0.65, 0.0, 1.0)
+		death_banner.modulate.a = ba
+		death_sub.modulate.a = ba
+		if _death_t >= 0.8:
+			_death_phase = 2
+	elif _death_phase == 3:
+		var a: float = clampf(1.0 - _death_t / 0.4, 0.0, 1.0)
+		death_rect.modulate.a = a * 0.88
+		death_banner.modulate.a = a
+		death_sub.modulate.a = a
+		if _death_t >= 0.4:
+			_death_phase = 0
+			death_rect.visible = false
+			death_banner.visible = false
+			death_sub.visible = false
 
 ## The HUD readies before the Warden joins the "enemies" group, so the
 ## boss hookup is retried from _process until it lands.
@@ -56,7 +227,8 @@ func _on_boss_died() -> void:
 	_boss_dead = true
 	boss_panel.visible = false
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
+	_tick_overlays(delta)
 	if boss == null:
 		_find_boss()
 	# Zone 5 proximity also raises the boss bar (before first blood).
@@ -93,6 +265,8 @@ func _refresh() -> void:
 	art.spirit_frac = 1.0 if tier >= 3 else clampf(
 			float(player.spirits) / maxf(float(cfg.spirits_per_armor_upgrade), 1.0), 0.0, 1.0)
 	art.gold = player.unbanked_gold
+	art.lives = player.lives
+	art.relics = player.relics.ids() if player.relics != null else []
 	art.queue_redraw()
 	var spirit_txt: String = "%d (MAX)" % player.spirits if tier >= 3 else "%d/%d" % [player.spirits, cfg.spirits_per_armor_upgrade]
 	label.text = "ARMOR %s (%d HP)   SHIELD %s   THROW %d/%d   SPIRITS %s   GOLD %d" % [

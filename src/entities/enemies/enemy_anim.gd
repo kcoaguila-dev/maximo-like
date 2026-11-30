@@ -90,6 +90,7 @@ func _process(delta: float) -> void:
 			and is_instance_valid(e.player) \
 			and e.global_position.distance_to(e.player.global_position) <= e.aggro_range:
 		_taunted = true
+		e.aggroed.emit()
 		_start_oneshot("Taunt")
 		return
 	# Locomotion: block-advance for the Boneguard, walk, or idle.

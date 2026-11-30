@@ -10,6 +10,8 @@ var lock_target: Node3D = null
 var trauma: float = 0.0
 var _last_armor_tier: int = -1
 var _manual_look_left: float = 0.0
+var _smooth_y: float = 0.0
+var _smooth_init: bool = false
 
 @onready var spring: SpringArm3D = $SpringArm3D
 @onready var cam: Camera3D = $SpringArm3D/Shake/Camera3D
@@ -42,6 +44,8 @@ func _connect_shake_sources() -> void:
 			if _last_armor_tier >= 0 and tier < _last_armor_tier:
 				add_shake(cfg.shake_heavy)
 			_last_armor_tier = tier)
+		if p.has_signal("died"):
+			p.died.connect(func() -> void: add_shake(cfg.shake_heavy))
 	for e in get_tree().get_nodes_in_group("enemies"):
 		if e.has_signal("slam_impacted"):
 			e.slam_impacted.connect(func(_pos: Vector3) -> void: add_shake(cfg.shake_heavy))
@@ -87,6 +91,21 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = CameraMath.clamp_pitch(pitch + event.relative.y * s, cfg)
 
 func _process(delta: float) -> void:
+	# Elevation damping: the rig rides the player's body, whose y
+	# snaps in steps on stairs/ledges. Counter-offset the local y
+	# by a smoothed copy of the parent's height so the camera
+	# glides over terrain hops instead of jittering — rotation
+	# (yaw/pitch) is never damped, the stick stays 100% immediate.
+	var parent_node := get_parent() as Node3D
+	if parent_node != null and cfg != null:
+		if not _smooth_init:
+			_smooth_y = parent_node.global_position.y
+			_smooth_init = true
+		# Grounded hops converge briskly; airborne follows stay soft.
+		var rate: float = 20.0 if (parent_node is CharacterBody3D
+				and parent_node.is_on_floor()) else 9.0
+		_smooth_y = lerpf(_smooth_y, parent_node.global_position.y, clampf(delta * rate, 0.0, 1.0))
+		position.y = cfg.camera_pivot_height + (_smooth_y - parent_node.global_position.y)
 	if _manual_look_left > 0.0:
 		_manual_look_left -= delta
 	if lock_target and is_instance_valid(lock_target):

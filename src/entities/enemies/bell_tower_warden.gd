@@ -53,6 +53,12 @@ func _physics_process(delta: float) -> void:
 		_spark_t = 0.4
 		get_tree().call_group("combat_vfx", "spawn_wound_sparks", global_position)
 
+## The whirlwind's gate reaches its full 3.4 m hit/draw radius.
+func strike_gate_radius() -> float:
+	if attack_variant == 2:
+		return 3.45
+	return attack_range + 0.5
+
 func on_strike(_dist: float) -> void:
 	match attack_variant:
 		0:
@@ -60,7 +66,9 @@ func on_strike(_dist: float) -> void:
 			super.on_strike(_dist)
 			stagger = 0.4
 		2:
-			# Whirlwind Cleave: hits everything still close.
+			# Whirlwind Cleave: a true 360° spin AoE — the one
+			# strike exempt from the frontal cone.
+			struck.emit(3.4, true)
 			if player != null and is_instance_valid(player) \
 					and global_position.distance_to(player.global_position) <= 3.4:
 				player.take_damage(1, global_position)

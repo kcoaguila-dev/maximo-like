@@ -24,6 +24,8 @@ var throw_full: int = 3
 var throw_half: bool = false
 var spirit_frac: float = 0.0
 var gold: int = 0
+var lives: int = 3
+var relics: Array = []
 var _pulse: float = 0.0
 
 func _process(delta: float) -> void:
@@ -40,6 +42,41 @@ func _draw() -> void:
 				i == throw_full and throw_half)
 	_spirit(Vector2(14, 102))
 	_coin(Vector2(22, 124))
+	_lives(Vector2(122, 124))
+	for i in relics.size():
+		_relic_badge(Vector2(24 + i * 30, 156), str(relics[i]))
+
+## Life counter beside the gold: a tiny ivory skull crest + xN.
+func _lives(c: Vector2) -> void:
+	draw_circle(c, 7.0, Color(0.92, 0.90, 0.84))
+	draw_rect(Rect2(c + Vector2(-4.5, 4.0), Vector2(9, 5)), Color(0.92, 0.90, 0.84))
+	draw_circle(c + Vector2(-2.8, -0.5), 1.7, INNER)
+	draw_circle(c + Vector2(2.8, -0.5), 1.7, INNER)
+	draw_string(FONT, c + Vector2(11, 6), "x%d" % lives,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, Color(0.92, 0.90, 0.84))
+
+## Acquired-relic badges under the gold counter: a dark plaque
+## with a glowing glyph (flame / bolt / quake rings).
+func _relic_badge(c: Vector2, relic_id: String) -> void:
+	draw_rect(Rect2(c - Vector2(11, 11), Vector2(22, 22)), INNER)
+	draw_rect(Rect2(c - Vector2(11, 11), Vector2(22, 22)), IRON_LINE, false, 1.2)
+	match relic_id:
+		"flameblade":
+			var pts := PackedVector2Array([c + Vector2(0, -8), c + Vector2(4.5, -1),
+					c + Vector2(6, 4), c + Vector2(3, 8), c + Vector2(-3, 8),
+					c + Vector2(-6, 4), c + Vector2(-4.5, -1)])
+			draw_colored_polygon(pts, Color(1.0, 0.55, 0.15))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, 0), c + Vector2(2.5, 4),
+					c + Vector2(0, 7), c + Vector2(-2.5, 4)]), Color(1.0, 0.85, 0.35))
+		"storm_boomerang":
+			var pts := PackedVector2Array([c + Vector2(2, -8), c + Vector2(-4, 1),
+					c + Vector2(-0.5, 1), c + Vector2(-2, 8), c + Vector2(4, -1),
+					c + Vector2(0.5, -1)])
+			draw_colored_polygon(pts, Color(0.45, 0.92, 1.0))
+		"quake_plunge":
+			draw_arc(c, 4.0, 0.0, TAU, 20, Color(0.95, 0.65, 0.25), 1.6)
+			draw_arc(c, 7.5, 0.0, TAU, 24, Color(0.95, 0.65, 0.25, 0.6), 1.4)
+			draw_line(c + Vector2(0, -3), c + Vector2(0, 3), Color(0.95, 0.65, 0.25), 1.6)
 
 func _medallion(c: Vector2) -> void:
 	var gem: Color = GEM_COLORS[tier]

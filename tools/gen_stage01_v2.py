@@ -121,6 +121,14 @@ def inst(name, parent, eid, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0,
                  w * scale[0], h * scale[1], d * scale[2], yaw)
 
 
+def coin(parent, x, y, z, value=1):
+    # A placed LootOrb in pickup mode: bobs in place, vacuums to
+    # the player up close and credits real gold (coin trails).
+    plain(uniq("Coin"), parent, "MeshInstance3D", x, y, z,
+          props=['script = ExtResource("lo")', 'placed = true',
+                 'coin_value = %d' % value])
+
+
 def plain(name, parent, ntype, x=0.0, y=0.0, z=0.0, yaw=0.0, props=()):
     lines = []
     if (x, y, z) != (0.0, 0.0, 0.0) or yaw:
@@ -196,6 +204,7 @@ def register_resources():
     ext("ss", "Script", "res://src/world/stages/stage_01.gd")
     ext("am", "Script", "res://src/audio/audio_manager.gd")
     ext("cv", "Script", "res://src/vfx/combat_vfx.gd")
+    ext("lo", "Script", "res://src/vfx/loot_orb.gd")
     ext("mo", "Script", "res://src/ui/menu_overlay.gd")
     ext("mset", "Script", "res://src/ui/settings_panel.gd")
     ext("am2", "Script", "res://src/vfx/ambient_motes.gd")
@@ -268,6 +277,14 @@ def infra_subs():
     # Soft halo: a billboarded radial-gradient sprite (a hard-edged
     # halo SPHERE read as a grey sticker ring in playtest shots).
     ext("glowtex", "Texture2D", "res://assets/textures/moon_glow.png")
+    ext("titlelogo", "Texture2D", "res://assets/ui/title_logo.png")
+    SUBS["gscrim"] = ('[sub_resource type="Gradient" id="gscrim"]\n'
+                      "offsets = PackedFloat32Array(0, 1)\n"
+                      "colors = PackedColorArray(0, 0, 0, 0.34, 0, 0, 0, 0)")
+    SUBS["tscrim"] = ('[sub_resource type="GradientTexture2D" id="tscrim"]\n'
+                      'gradient = SubResource("gscrim")\n'
+                      "width = 512\nheight = 512\nfill = 1\n"
+                      "fill_from = Vector2(0.5, 0.44)\nfill_to = Vector2(0.99, 0.44)")
     SUBS["halomat"] = ('[sub_resource type="StandardMaterial3D" id="halomat"]\n'
                        "shading_mode = 0\ntransparency = 1\n"
                        "albedo_texture = ExtResource(\"glowtex\")\n"
@@ -276,7 +293,7 @@ def infra_subs():
     SUBS["halomesh"] = ('[sub_resource type="QuadMesh" id="halomesh"]\n'
                         "size = Vector2(52, 52)")
     SUBS["menubg"] = ('[sub_resource type="StyleBoxFlat" id="menubg"]\n'
-                      "bg_color = Color(0.02, 0.02, 0.05, 0.78)")
+                      "bg_color = Color(0.02, 0.02, 0.05, 0.60)")
     SUBS["menupanel"] = ('[sub_resource type="StyleBoxFlat" id="menupanel"]\n'
                          "bg_color = Color(0.05, 0.055, 0.1, 0.92)\n"
                          "border_width_left = 1\nborder_width_top = 1\n"
@@ -347,21 +364,27 @@ def infra_nodes():
     node('[node name="Title" type="PanelContainer" parent="MenuOverlay"]',
          ["visible = false", "anchor_right = 1.0", "anchor_bottom = 1.0",
           'theme_override_styles/panel = SubResource("menubg")'])
+    node('[node name="Scrim" type="TextureRect" parent="MenuOverlay/Title"]',
+         ['texture = SubResource("tscrim")', "mouse_filter = 2",
+          "expand_mode = 1", "stretch_mode = 0"])
     node('[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Title"]',
          ["alignment = 1", "theme_override_constants/separation = 14"])
-    node('[node name="GameTitle" type="Label" parent="MenuOverlay/Title/VBox"]',
-         ['label_settings = SubResource("ls")', 'text = "GRIMWARDEN"', "horizontal_alignment = 1"])
-    node('[node name="Tagline" type="Label" parent="MenuOverlay/Title/VBox"]',
-         ['text = "Stage 1 — Boneyard Causeway"', "horizontal_alignment = 1"])
-    node('[node name="Controls" type="Label" parent="MenuOverlay/Title/VBox"]',
-         ['text = "WASD Move · Space Jump · LMB/J Attack · C Heavy Chop / Air Plunge · RMB/K Guard · E/L Shield Throw · Tab Lock-On · Esc Pause"',
-          "horizontal_alignment = 1"])
+    node('[node name="GameTitle" type="TextureRect" parent="MenuOverlay/Title/VBox"]',
+         ['texture = ExtResource("titlelogo")', "custom_minimum_size = Vector2(860, 416)",
+          "mouse_filter = 2", "expand_mode = 1", "stretch_mode = 5"])
+    node('[node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]',
+         ['text = "PLAY"'])
+    node('[node name="SettingsBtn" type="Button" parent="MenuOverlay/Title/VBox"]',
+         ['text = "SETTINGS"'])
     node('[node name="PadStatus" type="Label" parent="MenuOverlay/Title/VBox"]',
          ['text = "GAMEPAD: —"', "horizontal_alignment = 1"])
-    node('[node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]',
-         ['text = "Click to Play"'])
-    node('[node name="SettingsBtn" type="Button" parent="MenuOverlay/Title/VBox"]',
-         ['text = "Settings"'])
+    node('[node name="PressStart" type="Label" parent="MenuOverlay"]',
+         ["visible = false",
+          "anchor_left = 0.5", "anchor_top = 1.0", "anchor_right = 0.5",
+          "anchor_bottom = 1.0", "offset_left = -280.0", "offset_top = -76.0",
+          "offset_right = 280.0", "offset_bottom = -44.0",
+          "grow_horizontal = 2", "grow_vertical = 0", "mouse_filter = 2",
+          'text = "PRESS A / ENTER TO START"', "horizontal_alignment = 1"])
     node('[node name="Pause" type="PanelContainer" parent="MenuOverlay"]',
          ["visible = false", "anchor_left = 0.5", "anchor_top = 0.5",
           "anchor_right = 0.5", "anchor_bottom = 0.5", "offset_left = -330.0",
@@ -403,7 +426,7 @@ def zone1():
     body_box("MausoleumBody", D, -40, H(-40, 7) + 2.5, 7, 6.4, 5.5, 8.4, yaw=2.75)
     # Starter pocket: lone gnarly tree + buried chest, fenced with a gap.
     inst("PocketTree", D, "hw_tree_dead_large", -47, H(-47, 21) - 0.2, 21, yaw=0.7)
-    inst("ChestPocket", P, "bc", -49, H(-49, 15), 15)
+    inst("ChestPocket", P, "bc", -49, H(-49, 15), 15, props=('relic_id = "flameblade"',))
     for i, z in enumerate((9.5, 13.5, 21.5, 25.5)):
         inst(uniq("PocketFence"), D, "hw_fence", -44, H(-44, z) - 0.1, z, yaw=math.pi / 2)
     body_box("PocketFenceBody", D, -44, H(-44, 17) + 0.9, 17, 0.6, 2.0, 17.5)
@@ -480,8 +503,14 @@ def zone2():
     inst("Springboard", D, "dg_rubble_half", sx, base_y - 0.075, sz,
          yaw=2.36, scale=(0.65, 0.30, 1.2))
     body_box("SpringboardBody", D, sx, base_y + 0.8, sz, 2.6, 0.35, 3.6, yaw=2.36)
+    # Coin arc over the springboard -> overlook jump.
+    for ci in range(5):
+        ct = ci / 4.0
+        cx2 = -19.5 + 4.5 * ct
+        cz2 = -25.5 - 4.5 * ct
+        coin(P, cx2, H(cx2, cz2) + 1.5 + math.sin(ct * math.pi) * 1.0, cz2)
     # Overlook ledge: golden chest + lantern + fence posts.
-    inst("ChestOverlook", P, "bc", -15, H(-15, -30), -30)
+    inst("ChestOverlook", P, "bc", -15, H(-15, -30), -30, props=('relic_id = "storm_boomerang"',))
     seat(uniq("Lantern"), D, "hw_lantern_standing", -13.2, -28.6)
     seat(uniq("Post"), D, "hw_fence_pillar", -17.5, -27.5)
     seat(uniq("Post"), D, "hw_fence_pillar", -12.5, -32)
@@ -544,11 +573,14 @@ def zone3():
     # Main stepping-stone crossing (tops at -0.5).
     for x, z in ((-13, -18), (-9.5, -20.5), (-6, -19), (-2.5, -21.5), (1.5, -22.5)):
         _stone(D, x, z, -0.5)
+        # One coin hovering over each stone: the trail pulls the
+        # player across the acid line.
+        coin(P, x, 0.7, z)
     # Branch stones climbing the north cliff to the alcove shelf.
     for x, z, top in ((-7.5, -26.5, 0.0), (-8.5, -28, 0.9), (-9.5, -29.5, 1.85),
                       (-10.3, -31, 2.8), (-10.8, -32.2, 3.75)):
         _stone(D, x, z, top, size=1.7)
-    inst("ChestAlcove", P, "bc", -11.5, H(-11.5, -33.5), -33.5)
+    inst("ChestAlcove", P, "bc", -11.5, H(-11.5, -33.5), -33.5, props=('grants_extra_life = true',))
     seat(uniq("Lantern"), D, "hw_lantern_standing", -12.8, -31.8)
     # Crypt hut decor on the south shore + coffin + pumpkins.
     inst("BogHut", D, "hw_crypt", 1, H(1, -10.5) - 0.1, -10.5, yaw=0.5,
@@ -616,7 +648,6 @@ def zone4():
     for x, z, v in ((26, -21, 0), (16.5, -26.5, 1)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
     inst("Shrine2", P, "sh", 22, H(22, -21.5), -21.5)
-    inst("ChestT3", P, "bc", 30.5, H(30.5, -32.5), -32.5)
     # Enemies: 2 boneguards + 1 skeleton + 1 spitter (+1 ambush above) = 5.
     inst(uniq("Boneguard"), P, "g", 16, H(16, -22) + 0.3, -22)
     inst(uniq("Boneguard"), P, "g", 26, H(26, -28) + 0.3, -28)
@@ -735,6 +766,9 @@ def zone5():
     inst(uniq("Skeleton"), P, "s", 30, 6.3, -46)
     inst(uniq("Skeleton"), P, "s", 24, 6.3, -66)
     inst(uniq("Boneguard"), P, "g", 44, 6.3, -56)
+    # Checkpoint at the crypt exit arch: late-stage deaths no
+    # longer force the full crypt walkback from Shrine2.
+    inst("Shrine4", P, "sh", 41.5, 6.0, -51.5)
 
 
 # ---------------------------------------------------------------- zone 6
@@ -790,6 +824,14 @@ def zone6():
     # Gorge rim dressing.
     for x, z in ((50, -69.5), (62.5, -59), (49.5, -60)):
         seat(uniq("RimRock"), D, "dg_rubble_half", x, z, sink=0.7)
+    # The Quake Plunge chest crowns the S2 deck (its skeleton
+    # guards it): relic spikes now pace Z1 -> Z2 -> Z6 instead of
+    # ending at 57% of the stage.
+    inst("ChestDeck", P, "bc", 57.3, 8.75, -67.2, props=('relic_id = "quake_plunge"',))
+    # Coin arc up the Belfry Bridge approach to deck S1.
+    for bx, by, bz in ((46, 7.0, -57), (47.5, 7.6, -57.3), (49, 8.2, -57.6),
+                       (50.5, 8.8, -57.9), (52, 9.3, -58.2)):
+        coin(P, bx, by, bz)
     # Enemies: 2 skeletons on decks + 2 crows + spitter above = 5.
     inst(uniq("Skeleton"), P, "s", 56.05, 9.05, -64.65)
     inst(uniq("Skeleton"), P, "s", 60.6, 9.8, -73.7)

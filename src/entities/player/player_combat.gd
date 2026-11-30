@@ -74,12 +74,15 @@ static func perform_heavy_chop(p) -> void:
 	var damage: int = p.cfg.heavy_chop_damage
 	if p.armor.tier == ArmorState.Tier.GOLD:
 		damage += p.cfg.gold_finisher_bonus_damage
+	damage = PlayerRelics.apply_flame(p, damage)
 	var hit_any: bool = false
+	var killed: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		if in_arc(p, e.global_position, p.cfg.heavy_chop_range, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, true, false)
 			if e.take_hit(damage, p.global_position, {"heavy": true, "plunge": false, "melee": true}):
+				killed = true
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, p.cfg.heavy_chop_range, 0.2):
@@ -87,13 +90,15 @@ static func perform_heavy_chop(p) -> void:
 			p.hit_landed.emit(b.global_position, true, false)
 			b.take_hit(damage, p.global_position, {"heavy": true, "plunge": false})
 	if hit_any:
-		p.hitstop_left = p.cfg.hitstop_seconds * 2.5
+		# Killing blows bite harder: 1.5x hitstop on the finisher.
+		p.hitstop_left = p.cfg.hitstop_seconds * 2.5 * (1.5 if killed else 1.0)
 
 ## 360-degree Spin-Slash out of a dodge-roll: heavy damage to every
 ## enemy and breakable inside spin_slash_radius, facing irrelevant.
 static func perform_spin_slash(p) -> void:
 	p.swing_performed.emit(2)
 	var hit_any: bool = false
+	var killed: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		var d: Vector3 = e.global_position - p.global_position
 		d.y = 0.0
@@ -101,6 +106,7 @@ static func perform_spin_slash(p) -> void:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, true, false)
 			if e.take_hit(p.cfg.spin_slash_damage, p.global_position, {"heavy": true, "plunge": false}):
+				killed = true
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		var d2: Vector3 = b.global_position - p.global_position
@@ -110,7 +116,7 @@ static func perform_spin_slash(p) -> void:
 			p.hit_landed.emit(b.global_position, true, false)
 			b.take_hit(p.cfg.spin_slash_damage, p.global_position, {"heavy": true, "plunge": false})
 	if hit_any:
-		p.hitstop_left = p.cfg.hitstop_seconds
+		p.hitstop_left = p.cfg.hitstop_seconds * (1.5 if killed else 1.0)
 	p.spin_slash_performed.emit(p.global_position)
 
 ## Mid-air horizontal slash (once per jump, while rising): a frontal
@@ -118,11 +124,13 @@ static func perform_spin_slash(p) -> void:
 static func perform_air_slash(p) -> void:
 	p.swing_performed.emit(0)
 	var hit_any: bool = false
+	var killed: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		if in_arc(p, e.global_position, 2.2, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, false, false)
 			if e.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false, "air": true}):
+				killed = true
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, 2.2, 0.2):
@@ -130,7 +138,7 @@ static func perform_air_slash(p) -> void:
 			p.hit_landed.emit(b.global_position, false, false)
 			b.take_hit(p.cfg.air_slash_damage, p.global_position, {"heavy": false, "plunge": false})
 	if hit_any:
-		p.hitstop_left = p.cfg.hitstop_seconds
+		p.hitstop_left = p.cfg.hitstop_seconds * (1.5 if killed else 1.0)
 
 static func perform_swing_hit(p) -> void:
 	p.swing_performed.emit(p.combo_step)
@@ -141,12 +149,15 @@ static func perform_swing_hit(p) -> void:
 	if p.armor.tier == ArmorState.Tier.GOLD and p.combo_step == 2:
 		damage += p.cfg.gold_finisher_bonus_damage
 		range_m += p.cfg.gold_finisher_range_bonus
+	damage = PlayerRelics.apply_flame(p, damage)
 	var hit_any: bool = false
+	var killed: bool = false
 	for e in p.get_tree().get_nodes_in_group("enemies"):
 		if in_arc(p, e.global_position, range_m, 0.2) and absf(e.global_position.y - p.global_position.y) <= 2.0:
 			hit_any = true
 			p.hit_landed.emit(e.global_position, heavy, false)
 			if e.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false, "melee": true}):
+				killed = true
 				reward_kill(p, e)
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		if in_arc(p, b.global_position, range_m, 0.2):
@@ -154,7 +165,7 @@ static func perform_swing_hit(p) -> void:
 			p.hit_landed.emit(b.global_position, heavy, false)
 			b.take_hit(damage, p.global_position, {"heavy": heavy, "plunge": false})
 	if hit_any:
-		p.hitstop_left = p.cfg.hitstop_seconds
+		p.hitstop_left = p.cfg.hitstop_seconds * (1.5 if killed else 1.0)
 
 static func plunge_strike(p) -> bool:
 	for e in p.get_tree().get_nodes_in_group("enemies"):
@@ -165,13 +176,15 @@ static func plunge_strike(p) -> bool:
 			var mult: float = CombatMath.pogo_multiplier(p.pogo_chain, p.cfg)
 			var dmg: int = int(round(float(p.cfg.plunge_damage) * mult))
 			p.hit_landed.emit(e.global_position, true, true)
-			if e.take_hit(dmg, p.global_position, {"heavy": true, "plunge": true}):
+			var killed_p: bool = e.take_hit(dmg, p.global_position, {"heavy": true, "plunge": true})
+			if killed_p:
 				reward_kill(p, e, mult)
 			p.plunge_bounced.emit(e.global_position)
 			p.gain_throw_charge("bounce")
 			p.velocity.y = p.cfg.plunge_bounce_velocity
-			p.hitstop_left = p.cfg.hitstop_seconds
+			p.hitstop_left = p.cfg.hitstop_seconds * (1.5 if killed_p else 1.0)
 			PlayerGold.gold_shockwave(p, e)
+			PlayerRelics.quake_shockwave(p, e)
 			return true
 	for b in p.get_tree().get_nodes_in_group("breakable"):
 		var d2: Vector3 = b.global_position - p.global_position
@@ -179,6 +192,7 @@ static func plunge_strike(p) -> bool:
 			b.take_hit(p.cfg.plunge_damage, p.global_position, {"heavy": true, "plunge": true})
 			p.velocity.y = p.cfg.plunge_bounce_velocity
 			PlayerGold.gold_shockwave(p, b)
+			PlayerRelics.quake_shockwave(p, b)
 			return true
 	return false
 
@@ -246,6 +260,11 @@ static func try_throw_shield(p) -> bool:
 	return true
 
 static func die(p) -> void:
+	# The void net and hazard basins call die() every frame while
+	# the player is out of bounds — the sequence guard makes the
+	# death fire exactly once.
+	if p.death_seq >= 0.0:
+		return
 	p.died.emit()
 	var kept: int = CombatMath.gold_kept_on_death(p.unbanked_gold, p.cfg)
 	var dropped: int = p.unbanked_gold - kept
@@ -261,9 +280,39 @@ static func die(p) -> void:
 		grave.global_position = grave_pos
 	p.unbanked_gold = kept
 	p.gold_changed.emit(p.unbanked_gold)
+	p.lives -= 1
+	p.lives_changed.emit(p.lives, p.cfg.max_lives)
+	p.death_begun.emit(dropped)
+	# Headless suites and test-locked players keep the original
+	# instant respawn (and still hear game_over at 0 lives) so the
+	# death tests stay fast and deterministic.
+	var fast: bool = p.input_locked_for_test or DisplayServer.get_name() == "headless"
+	if fast:
+		if p.lives == 0:
+			p.game_over.emit()
+		respawn(p)
+		p.fsm.transition("locomotion", p)
+		return
+	# Dramatic path: the corpse stays where it fell (Death_A via
+	# the died signal, toll + fade via HUD/audio hooks) and
+	# DeadState completes the shrine respawn at ~1.4 s.
+	p.death_seq = 0.0
+	p.invuln_left = 999.0
+	p.velocity.x = 0.0
+	p.velocity.z = 0.0
+	if p.lives <= 0:
+		p.game_over_active = true
+		p.game_over.emit()
+	p.fsm.transition("dead", p)
+
+## The shrine respawn itself: Silver armor, checkpoint, i-frames.
+## Split from die() so the dramatic sequence can defer it; the
+## caller owns the FSM transition back to locomotion.
+static func respawn(p) -> void:
+	p.death_seq = -1.0
 	p.armor.respawn()
 	p.armor_changed.emit(p.armor.tier, p.armor.hp(p.cfg))
 	p.invuln_left = p.cfg.post_hit_invuln_seconds
 	p.global_position = p.checkpoint_position
 	p.velocity = Vector3.ZERO
-	p.fsm.transition("locomotion", p)
+	p.respawned.emit()

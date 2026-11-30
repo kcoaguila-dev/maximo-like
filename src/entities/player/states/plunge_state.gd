@@ -24,4 +24,5 @@ func physics_update(p, delta: float) -> String:
 	if p.is_on_floor():
 		landed_timer = 0.0
 		p.gold_shockwave(null)  # Gold Armor: landing burst (no-op below Gold)
+		p.quake_shockwave(null)  # Quake Plunge relic: any-tier landing burst
 	return ""

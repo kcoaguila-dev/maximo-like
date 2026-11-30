@@ -6,6 +6,13 @@ extends MeshInstance3D
 ## into the player and frees itself with a soft pickup chime.
 
 var kind: String = "gold"
+## Placed mode: a stage-authored coin pickup (coin trails). It
+## idles with a gentle bob until the player steps close, then
+## vacuums in and credits REAL gold — unlike kill orbs, whose
+## accounting already happened at the kill.
+@export var placed: bool = false
+@export var coin_value: int = 1
+var _base_y: float = 0.0
 var vel: Vector3 = Vector3.ZERO
 var floor_y: float = 0.0
 var age: float = 0.0
@@ -15,14 +22,14 @@ var target = null
 static var _mesh: SphereMesh
 static var _mats: Dictionary = {}
 
-func setup(p_kind: String, from_pos: Vector3, ground_y: float, player) -> void:
-	kind = p_kind
-	target = player
-	floor_y = ground_y
-	global_position = from_pos + Vector3(0, 0.9, 0)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = randi()
-	vel = Vector3(rng.randf_range(-1.6, 1.6), rng.randf_range(3.2, 4.6), rng.randf_range(-1.6, 1.6))
+func _ready() -> void:
+	if placed:
+		kind = "gold"
+		_build_visual()
+		_base_y = global_position.y
+		floor_y = _base_y
+
+func _build_visual() -> void:
 	if _mesh == null:
 		_mesh = SphereMesh.new()
 		_mesh.radius = 0.11
@@ -41,8 +48,21 @@ func setup(p_kind: String, from_pos: Vector3, ground_y: float, player) -> void:
 	mesh = _mesh
 	material_override = _mats[kind]
 
+func setup(p_kind: String, from_pos: Vector3, ground_y: float, player) -> void:
+	kind = p_kind
+	target = player
+	floor_y = ground_y
+	global_position = from_pos + Vector3(0, 0.9, 0)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = randi()
+	vel = Vector3(rng.randf_range(-1.6, 1.6), rng.randf_range(3.2, 4.6), rng.randf_range(-1.6, 1.6))
+	_build_visual()
+
 func _physics_process(delta: float) -> void:
 	age += delta
+	if placed:
+		_placed_tick(delta)
+		return
 	if target == null or not is_instance_valid(target):
 		queue_free()
 		return
@@ -68,3 +88,26 @@ func _physics_process(delta: float) -> void:
 			return
 		vel = vel.lerp(to.normalized() * 11.0, clampf(delta * 7.0, 0.0, 1.0))
 		global_position += vel * delta
+
+
+## Placed coins bob in place until the player is within vacuum
+## range, then home in and pay out on arrival.
+func _placed_tick(delta: float) -> void:
+	if target == null or not is_instance_valid(target):
+		target = null
+		global_position.y = _base_y + sin(age * 2.4) * 0.08
+		var ps := get_tree().get_nodes_in_group("player")
+		if ps.size() > 0 and is_instance_valid(ps[0]) \
+				and global_position.distance_to(ps[0].global_position) < 2.4:
+			target = ps[0]
+		return
+	var to: Vector3 = target.global_position + Vector3(0, 1.0, 0) - global_position
+	if to.length() < 0.55:
+		target.unbanked_gold += coin_value
+		target.gold_changed.emit(target.unbanked_gold)
+		var am = get_tree().get_first_node_in_group("audio_manager")
+		if am and am.has_method("play"):
+			am.play("pickup")
+		queue_free()
+		return
+	global_position += to.normalized() * 7.0 * delta

@@ -71,7 +71,8 @@ func _run() -> void:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
 	for n in ["Zone1/Dressing/Mausoleum", "Zone1/ChestPocket", "Zone1/ChestPlaza", "Zone1/Shrine1",
 			"Zone2/ChestOverlook", "Zone3/ChestAlcove", "Zone4/Bell1", "Zone4/Bell2",
-			"Zone4/SealedGate", "Zone4/ChestUndercroft", "Zone4/ChestT3", "Zone4/Shrine2",
+			"Zone4/SealedGate", "Zone4/ChestUndercroft", "Zone4/Shrine2", "Zone5/Shrine4",
+			"Zone6/ChestDeck",
 			"Zone5/ChestTrap", "Zone5/ChestNook", "Zone5/AmbushLockdown",
 			"Zone6/RollingBell", "Zone7/ChestSummit", "Zone7/Shrine3"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
@@ -464,6 +465,17 @@ func _run() -> void:
 			rescued = true
 			break
 	check(rescued and stage.deaths == deaths_fall + 1, "falling out of the world is a death + checkpoint respawn, never an endless fall")
+
+
+	# --- Relic + extra-life chest placement (Arcade pass) --------
+	var cp1 = stage.find_child("ChestPocket")
+	check(cp1 != null and cp1.relic_id == "flameblade", "chest: Pocket grants the Flameblade")
+	var cp2 = stage.find_child("ChestOverlook")
+	check(cp2 != null and cp2.relic_id == "storm_boomerang", "chest: Overlook grants the Storm Boomerang")
+	var cp3 = stage.find_child("ChestDeck")
+	check(cp3 != null and cp3.relic_id == "quake_plunge", "chest: Bell Approach grants the Quake Plunge")
+	var cp4 = stage.find_child("ChestAlcove")
+	check(cp4 != null and cp4.grants_extra_life, "chest: Alcove hides the extra life")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

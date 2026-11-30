@@ -6,6 +6,9 @@ extends CharacterBody3D
 ## enemies and non-positive damage do nothing).
 
 signal died(enemy)
+## Fired once, the first time the enemy spots the player (the
+## same moment enemy_anim plays the Taunt): audio barks ride it.
+signal aggroed
 ## Emitted on every landed hit; low_hp is the diegetic wound tell
 ## (true at <= 50% HP) — regular mobs never get floating HP bars.
 signal damaged(low_hp: bool)
@@ -14,6 +17,9 @@ signal attack_started(variant: int)
 ## A frontal hit was deflected (shield / guard / hover): clang
 ## sparks + metallic ping subscribe; no HP was lost.
 signal hit_blocked(world_pos: Vector3, broke: bool)
+## Fired the moment a melee strike lands its swing (hit or whiff):
+## VFX draws the crimson reach arc. is_spin = a true 360° AoE.
+signal struck(arc_radius: float, is_spin: bool)
 
 var hp_max: int = 30
 var hp: int = 30
@@ -34,6 +40,7 @@ var cooldown: float = 0.0
 var windup: float = -1.0
 var stagger: float = 0.0
 var launched_timer: float = 0.0
+var corpse_flight: bool = false
 var _domino_hit: Array = []
 var dead: bool = false
 
@@ -78,6 +85,14 @@ func _physics_process(delta: float) -> void:
 				if mi.material_override and _base_albedos.has(mi):
 					mi.material_override.albedo_color = _base_albedos[mi]
 	if dead:
+		if corpse_flight:
+			# A heavy killing blow launched this corpse: it arcs,
+			# lands and settles while the death clip plays; the
+			# 0.65 s death timer still frees it.
+			velocity.y -= 22.0 * delta
+			velocity.x = move_toward(velocity.x, 0.0, 16.0 * delta)
+			velocity.z = move_toward(velocity.z, 0.0, 16.0 * delta)
+			move_and_slide()
 		return
 	_update_locomotion()
 	velocity.y -= 22.0 * delta
@@ -101,7 +116,7 @@ func _physics_process(delta: float) -> void:
 			windup = -1.0
 			_clear_telegraph()
 			cooldown = attack_cooldown
-			if dist <= attack_range + 0.5:
+			if dist <= strike_gate_radius():
 				on_strike(dist)
 		move_and_slide()
 		return
@@ -127,6 +142,12 @@ func _physics_process(delta: float) -> void:
 
 ## Attack-pattern hooks: enemy_anim.gd plays the clips; subclasses
 ## override the tables. The variant is picked when a windup starts.
+## How close the player must be at windup end for the strike to
+## fire at all. Default: a half-step beyond attack_range. Wide
+## AoE strikes (the Warden's whirlwind) override so their gate
+## reaches their full drawn radius — no silent 3.1 m cap on a
+## ring drawn at 3.4 m.
+func strike_gate_radius() -> float: return attack_range + 0.5
 func pick_attack() -> int: return 0
 func telegraph_scale(_v: int) -> float: return 1.0
 func attack_clip(_v: int) -> String: return "1H_Melee_Attack_Chop"
@@ -174,17 +195,39 @@ func _apply_wound() -> void:
 
 ## Strike hook: default is a direct hit; the Warden overrides with a slam.
 ## The forward lunge means backpedaling alone no longer dodges a swing.
+## Honest frontal cone: a strike only connects inside
+## attack_range + 0.2 AND a ~75° frontal cone (dot >= 0.25), so
+## dodging behind a winding-up enemy cleanly avoids the swing.
+## Measured fresh at the strike moment — the player may have
+## moved since the windup began.
+func _strike_lands() -> bool:
+	if player == null or not is_instance_valid(player):
+		return false
+	var to_p: Vector3 = player.global_position - global_position
+	to_p.y = 0.0
+	if to_p.length() > attack_range + 0.2:
+		return false
+	var fwd: Vector3 = -global_transform.basis.z
+	fwd.y = 0.0
+	if fwd.length() < 0.01 or to_p.length() < 0.01:
+		return false
+	return fwd.normalized().dot(to_p.normalized()) >= 0.25
+
 func on_strike(_dist: float) -> void:
+	struck.emit(attack_range + 0.2, false)
 	var fwd: Vector3 = -global_transform.basis.z
 	fwd.y = 0.0
 	if fwd.length() > 0.01:
 		velocity += fwd.normalized() * 4.5
-	player.take_damage(1, global_position)
+	if _strike_lands():
+		player.take_damage(1, global_position)
 
-## Greybox telegraph: emissive orange ramp + scale swell while winding up.
+## Telegraph: a crisp red-orange weapon/eye glint ramps while
+## winding up. No body scale swell — the rubber-balloon pulse
+## lied about the enemy's real silhouette (and stomped authored
+## instance scales like the Warden's 1.45x).
 func _apply_telegraph(progress: float) -> void:
 	_telegraph_on = true
-	scale = Vector3.ONE * (1.0 + 0.15 * progress)
 	for mi in _telegraph_meshes:
 		var m: StandardMaterial3D = mi.material_override
 		if m:
@@ -196,7 +239,6 @@ func _clear_telegraph() -> void:
 	if not _telegraph_on:
 		return
 	_telegraph_on = false
-	scale = Vector3.ONE
 	for mi in _telegraph_meshes:
 		var m: StandardMaterial3D = mi.material_override
 		if m:
@@ -242,8 +284,21 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 			# the corpse lies inert; freed once the clip has landed.
 			remove_from_group("enemies")
 			collision_layer = 0
-			collision_mask = 0
-			set_physics_process(false)
+			# Killing-blow launch: a heavy finisher sends the
+			# corpse flying before it settles (mask kept, so it
+			# lands on the world instead of sinking through it;
+			# physics stays on for the flight).
+			var away_c: Vector3 = global_position - attacker_pos
+			away_c.y = 0.0
+			if bool(opts.get("heavy", false)) and not has_signal("boss_died") \
+					and away_c.length() > 0.01:
+				var tcfg2: TuningConfig = load("res://config/tuning.tres")
+				velocity = away_c.normalized() * tcfg2.heavy_knockback_horizontal \
+					+ Vector3(0, tcfg2.heavy_knockback_upward, 0)
+				corpse_flight = true
+			else:
+				collision_mask = 0
+				set_physics_process(false)
 			if _anim_driver != null:
 				_anim_driver.play_death()
 			get_tree().create_timer(0.65).timeout.connect(queue_free)

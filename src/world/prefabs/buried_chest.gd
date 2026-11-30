@@ -9,6 +9,12 @@ signal secret_found
 
 @export var gold_value: int = 30
 @export var spirit_value: int = 12
+## Relic chests: a non-empty relic_id turns this chest into a
+## Maximo-style power spike (flameblade / storm_boomerang /
+## quake_plunge) on top of the usual gold + spirits.
+@export var relic_id: String = ""
+## The hidden alcove 1-UP: grants +1 life (capped by tuning).
+@export var grants_extra_life: bool = false
 
 var opened: bool = false
 var pop: float = 0.0
@@ -38,6 +44,10 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	if ps.size() > 0:
 		ps[0].add_gold(gold_value)
 		ps[0].add_spirits(spirit_value)
+		if relic_id != "":
+			ps[0].grant_relic(relic_id)
+		if grants_extra_life:
+			ps[0].add_life()
 	secret_found.emit()
 	return true
 

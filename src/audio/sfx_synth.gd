@@ -13,7 +13,9 @@ static func cue_names() -> Array:
 		"grave_break", "warden_slam", "bell_chime", "pickup", "parry",
 		"heavy_swing", "enemy_attack", "enemy_die", "spitter_cast",
 		"crow_swoop", "footstep", "jump", "land", "dodge",
-		"ui_focus", "ui_confirm", "ui_back"]
+		"ui_focus", "ui_confirm", "ui_back",
+		"hero_swing", "hero_heavy", "hero_hurt", "hero_death",
+		"skel_aggro", "skel_attack", "warden_roar", "zap"]
 
 static func build(cue: String) -> AudioStreamWAV:
 	var buf: PackedFloat32Array = _render(cue)
@@ -83,6 +85,14 @@ static func _render(cue: String) -> PackedFloat32Array:
 		"spitter_cast": dur = 0.4
 		"footstep": dur = 0.12
 		"jump", "land": dur = 0.18
+		"hero_swing": dur = 0.16
+		"hero_heavy": dur = 0.34
+		"hero_hurt": dur = 0.2
+		"hero_death": dur = 0.6
+		"skel_aggro": dur = 0.45
+		"skel_attack": dur = 0.18
+		"warden_roar": dur = 0.7
+		"zap": dur = 0.22
 		"ui_focus": dur = 0.1
 		"ui_confirm", "ui_back": dur = 0.16
 	var buf := PackedFloat32Array()
@@ -168,6 +178,44 @@ static func _render(cue: String) -> PackedFloat32Array:
 			_add_tone(buf, 0.05, 1319.0, 1319.0, 0.1, 0.28, 16.0)
 		"ui_back":
 			_add_tone(buf, 0.0, 620.0, 440.0, 0.1, 0.26, 18.0)
+		# --- Voice barks (formant-style fallbacks: a fundamental
+		# glide + its second harmonic + a breath of noise reads as
+		# a stylized vocal effort; real recordings override 1:1
+		# via assets/audio/hero_*.ogg, skel_*.ogg, warden_roar.ogg).
+		"hero_swing":
+			_add_tone(buf, 0.0, 300.0, 520.0, 0.13, 0.30, 16.0)
+			_add_tone(buf, 0.0, 600.0, 1040.0, 0.11, 0.11, 18.0)
+			_add_noise(buf, 0.0, 0.08, 0.20, 0.12)
+		"hero_heavy":
+			_add_tone(buf, 0.0, 220.0, 430.0, 0.30, 0.42, 9.0)
+			_add_tone(buf, 0.0, 440.0, 860.0, 0.26, 0.15, 11.0)
+			_add_noise(buf, 0.0, 0.2, 0.35, 0.25)
+		"hero_hurt":
+			_add_tone(buf, 0.0, 380.0, 185.0, 0.17, 0.38, 14.0)
+			_add_tone(buf, 0.0, 760.0, 370.0, 0.13, 0.12, 16.0)
+			_add_noise(buf, 0.0, 0.1, 0.30, 0.2)
+		"hero_death":
+			_add_tone(buf, 0.0, 300.0, 68.0, 0.55, 0.45, 5.0)
+			_add_tone(buf, 0.0, 150.0, 48.0, 0.5, 0.25, 6.0)
+			_add_noise(buf, 0.0, 0.3, 0.25, 0.3)
+		"skel_aggro":
+			for k in 3:
+				_add_tone(buf, k * 0.13, 620.0, 430.0, 0.1, 0.20, 20.0)
+			_add_noise(buf, 0.0, 0.4, 0.30, 0.35)
+		"skel_attack":
+			_add_noise(buf, 0.0, 0.16, 0.40, 0.30)
+			_add_tone(buf, 0.0, 900.0, 500.0, 0.14, 0.14, 16.0)
+		"zap":
+			# Storm chain crackle: four static snaps over a
+			# falling high arc tone.
+			for k in 4:
+				_add_noise(buf, k * 0.045, 0.03, 0.5, 0.5)
+			_add_tone(buf, 0.0, 2600.0, 700.0, 0.18, 0.22, 14.0)
+		"warden_roar":
+			_add_tone(buf, 0.0, 82.0, 55.0, 0.65, 0.80, 5.0)
+			_add_tone(buf, 0.0, 110.0, 73.0, 0.6, 0.40, 6.0)
+			_add_tone(buf, 0.05, 164.0, 110.0, 0.5, 0.18, 7.0)
+			_add_noise(buf, 0.0, 0.5, 0.30, 0.5)
 	return buf
 
 ## Adds a sine whose frequency glides f0 -> f1, with exponential decay.

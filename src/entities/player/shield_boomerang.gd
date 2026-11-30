@@ -53,9 +53,34 @@ func _check_hits() -> void:
 			_hit.append(e)
 			if e.take_hit(cfg.throw_damage, global_position, {"heavy": true, "plunge": false}):
 				PlayerCombat.reward_kill(_owner, e)
+			_storm_chain(e)
 	for b in get_tree().get_nodes_in_group("breakable"):
 		if b in _hit:
 			continue
 		if global_position.distance_to(b.global_position + Vector3(0, 0.7, 0)) < 1.0:
 			_hit.append(b)
 			b.take_hit(cfg.throw_damage, global_position, {"heavy": true, "plunge": false})
+
+## Storm Boomerang relic: a hit arcs lightning to the 2 nearest
+## other living enemies within relic_storm_radius of the struck
+## enemy. Arc visuals ride the owner's storm_arc signal (VFX
+## subscribes; gameplay never draws).
+func _storm_chain(primary) -> void:
+	if _owner == null or _owner.relics == null:
+		return
+	if not _owner.relics.has(RelicState.STORM_BOOMERANG):
+		return
+	var origin: Vector3 = primary.global_position
+	var cands: Array = []
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e == primary or e.get("dead") == true:
+			continue
+		var d: float = origin.distance_to(e.global_position)
+		if d <= cfg.relic_storm_radius:
+			cands.append([d, e])
+	cands.sort_custom(func(a, b) -> bool: return a[0] < b[0])
+	for i in mini(2, cands.size()):
+		var t = cands[i][1]
+		_owner.notify_storm_arc(origin + Vector3(0, 1.0, 0), t.global_position + Vector3(0, 1.0, 0))
+		if t.take_hit(cfg.relic_storm_damage, origin, {"heavy": false, "plunge": false}):
+			PlayerCombat.reward_kill(_owner, t)

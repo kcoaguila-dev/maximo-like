@@ -11,6 +11,14 @@ signal shield_changed(durability: float, broken: bool)
 signal spirits_changed(total: int)
 signal gold_changed(unbanked: int)
 signal died
+signal death_begun(dropped_gold: int)
+signal respawned
+signal lives_changed(lives: int, max_lives: int)
+signal game_over
+signal life_gained
+signal relic_acquired(relic_id: String)
+signal storm_arc(from_pos: Vector3, to_pos: Vector3)
+signal quake_performed(world_pos: Vector3)
 signal checkpoint_set(pos: Vector3)
 # Combat feedback (Phase 5): audio/VFX/shake subscribe; gameplay never listens.
 signal swing_performed(combo_step: int)
@@ -28,6 +36,7 @@ const PlungeStateScript := preload("res://src/entities/player/states/plunge_stat
 const GuardStateScript := preload("res://src/entities/player/states/shield_guard_state.gd")
 const DodgeStateScript := preload("res://src/entities/player/states/dodge_state.gd")
 const HurtStateScript := preload("res://src/entities/player/states/hurt_grim_state.gd")
+const DeadStateScript := preload("res://src/entities/player/states/dead_state.gd")
 
 var cfg: TuningConfig
 var armor: ArmorState
@@ -38,6 +47,12 @@ var move_input: Vector2 = Vector2.ZERO
 var guard_held: bool = false
 var attack_buffered: bool = false
 var heavy_buffered: bool = false
+## Action buffers age out (cfg.action_buffer_seconds) exactly like
+## the jump buffer: a press is a short-lived intent, never a
+## haunted trigger that fires half a second later on landing.
+var attack_buffer_age: float = -1.0
+var heavy_buffer_age: float = -1.0
+var dodge_buffer_age: float = -1.0
 var plunge_requested: bool = false
 var jumps_used: int = 0
 var time_since_grounded: float = 99.0
@@ -62,6 +77,13 @@ var invuln_left: float = 0.0
 var combo_step: int = 0
 var combo_idle_time: float = 0.0
 var input_locked_for_test: bool = false
+var relics: RelicState = null
+var lives: int = 3
+## >= 0 while the dramatic death sequence is running (re-entry
+## guard for the void net / hazard basins, which call die() every
+## frame); -1 during normal play.
+var death_seq: float = -1.0
+var game_over_active: bool = false
 
 @onready var rig: CameraRig = $CameraRig
 @onready var body_pivot: Node3D = $BodyPivot
@@ -69,6 +91,9 @@ var input_locked_for_test: bool = false
 func _ready() -> void:
 	cfg = load("res://config/tuning.tres")
 	armor = ArmorState.new(ArmorState.Tier.SILVER)
+	relics = RelicState.new()
+	lives = cfg.starting_lives
+	relics.relic_acquired.connect(func(id: String) -> void: relic_acquired.emit(id))
 	shield_durability = cfg.shield_max_durability
 	checkpoint_position = global_position
 	last_safe_ground_pos = global_position
@@ -85,6 +110,7 @@ func _ready() -> void:
 	fsm.add("guard", GuardStateScript.new())
 	fsm.add("dodge", DodgeStateScript.new())
 	fsm.add("hurt", HurtStateScript.new())
+	fsm.add("dead", DeadStateScript.new())
 	fsm.start("locomotion", self)
 	_refresh_visual()
 
@@ -102,11 +128,29 @@ func _refresh_visual() -> void:
 
 func set_move(v: Vector2) -> void: move_input = v
 func do_jump_press() -> void: jump_buffer_age = 0.0
-func do_attack_press() -> void: attack_buffered = true
-func do_heavy_attack_press() -> void: heavy_buffered = true
+
+## One tick of an action buffer's life: a consumed/cleared flag
+## resets its age; a live flag expires at cfg.action_buffer_seconds.
+func _age_buffer(age: float, flag: bool, delta: float) -> Array:
+	if age < 0.0:
+		return [age, flag]
+	if not flag:
+		return [-1.0, flag]
+	age += delta
+	if age > cfg.action_buffer_seconds:
+		return [-1.0, false]
+	return [age, flag]
+func do_attack_press() -> void:
+	attack_buffered = true
+	attack_buffer_age = 0.0
+func do_heavy_attack_press() -> void:
+	heavy_buffered = true
+	heavy_buffer_age = 0.0
 func do_plunge_press() -> void: plunge_requested = true
 func do_guard(held: bool) -> void: guard_held = held
-func do_dodge_press() -> void: dodge_buffered = true
+func do_dodge_press() -> void:
+	dodge_buffered = true
+	dodge_buffer_age = 0.0
 
 func toggle_lock_on() -> void:
 	if rig.lock_target and is_instance_valid(rig.lock_target):
@@ -156,6 +200,15 @@ func _physics_process(delta: float) -> void:
 		jump_buffer_age += delta
 		if jump_buffer_age > cfg.jump_buffer + 0.05:
 			jump_buffer_age = -1.0
+	var ab: Array = _age_buffer(attack_buffer_age, attack_buffered, delta)
+	attack_buffer_age = ab[0]
+	attack_buffered = ab[1]
+	var hb: Array = _age_buffer(heavy_buffer_age, heavy_buffered, delta)
+	heavy_buffer_age = hb[0]
+	heavy_buffered = hb[1]
+	var db: Array = _age_buffer(dodge_buffer_age, dodge_buffered, delta)
+	dodge_buffer_age = db[0]
+	dodge_buffered = db[1]
 	if hurt_left > 0.0:
 		hurt_left -= delta
 	if dodge_cooldown_left > 0.0:
@@ -249,7 +302,7 @@ func _face_movement(delta: float) -> void:
 	var h: Vector3 = Vector3(velocity.x, 0, velocity.z)
 	if h.length() < 0.4:
 		return
-	body_pivot.rotation.y = CameraMath.step_yaw(body_pivot.rotation.y, atan2(-h.x, -h.z), 12.0 * delta)
+	body_pivot.rotation.y = CameraMath.step_yaw(body_pivot.rotation.y, atan2(-h.x, -h.z), 20.0 * delta)
 
 ## Shield Boomerang (pivot): melee kills and plunge bounces earn throw
 ## charges; there is no transformation and no invulnerable mode anymore.
@@ -272,6 +325,28 @@ func add_spirits(n: int) -> void:
 
 # Gold perk delegator (implementation: player_combat.gd).
 func gold_shockwave(skip: Node = null) -> void: PlayerGold.gold_shockwave(self, skip)
+
+# Relic delegators (implementation: player_relics.gd / relic_state.gd).
+func quake_shockwave(skip: Node = null) -> void: PlayerRelics.quake_shockwave(self, skip)
+
+func grant_relic(relic_id: String) -> void:
+	if relics != null:
+		relics.acquire(relic_id)
+
+## Extra life (alcove 1-UP chest): capped at cfg.max_lives.
+func add_life() -> void:
+	if lives >= cfg.max_lives:
+		return
+	lives += 1
+	lives_changed.emit(lives, cfg.max_lives)
+	life_gained.emit()
+
+func notify_storm_arc(from_pos: Vector3, to_pos: Vector3) -> void:
+	storm_arc.emit(from_pos, to_pos)
+
+## Deferred half of PlayerCombat.die: the shrine respawn itself,
+## called by DeadState when the death beat finishes.
+func complete_respawn() -> void: PlayerCombat.respawn(self)
 
 func add_gold(n: int) -> void:
 	unbanked_gold += n
@@ -305,6 +380,36 @@ func repair_shield() -> void:
 	shield_broken = false
 	shield_durability = cfg.shield_max_durability
 	shield_changed.emit(shield_durability, shield_broken)
+
+## Facts snapshot for the pure ShrineShop.can_buy.
+func shrine_facts() -> Dictionary:
+	return {"armor_tier": armor.tier, "shield_broken": shield_broken,
+		"shield_durability": shield_durability, "throw_charges": throw_charges,
+		"relics": relics.ids(), "lives": lives}
+
+## Applies a bought shrine offering (ShrineShop priced and
+## validated it; gold is spent by the shop UI). Returns success.
+func apply_shrine_offering(item_id: String) -> bool:
+	match item_id:
+		ShrineShop.GOLD_ARMOR:
+			armor.tier = ArmorState.Tier.GOLD
+			armor_changed.emit(armor.tier, armor.hp(cfg))
+		ShrineShop.SHIELD_REFILL:
+			repair_shield()
+			throw_charges = float(cfg.throw_max_charges)
+			throw_charges_changed.emit(throw_charges, cfg.throw_max_charges)
+		ShrineShop.RELIC:
+			var next: String = ShrineShop.next_relic(relics.ids())
+			if next == "":
+				return false
+			grant_relic(next)
+		ShrineShop.EXTRA_LIFE:
+			if lives >= cfg.max_lives:
+				return false
+			add_life()
+		_:
+			return false
+	return true
 
 # Combat delegators (implementation: player_combat.gd).
 func perform_swing_hit() -> void: PlayerCombat.perform_swing_hit(self)

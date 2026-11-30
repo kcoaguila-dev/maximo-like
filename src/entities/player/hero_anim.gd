@@ -22,6 +22,7 @@ var tinted: Array = []
 var bone_sword: int = -1
 var bone_shield: int = -1
 var bone_chest: int = -1
+var _flame: CPUParticles3D = null
 var tex: Texture2D
 var current: String = ""
 var last_state: String = ""
@@ -58,6 +59,51 @@ func _ready() -> void:
 	if helm != null and helm.get_child_count() > 0:
 		tinted.append(helm.get_child(0))
 	player.armor_changed.connect(func(_t: int, _h: int) -> void: _apply_tier())
+	player.relic_acquired.connect(func(id: String) -> void:
+		if id == RelicState.FLAMEBLADE:
+			_ignite_sword())
+	if player.relics != null and player.relics.has(RelicState.FLAMEBLADE):
+		_ignite_sword()
+
+## Flameblade ignition: warm emissive blade + a small flickering
+## flame particle trail glued to the sword (local coords, so the
+## flames follow every swing). One-way — relics are never lost.
+func _ignite_sword() -> void:
+	if _flame != null or sword_mesh == null:
+		return
+	for mi in sword_mesh.find_children("", "MeshInstance3D", true, false):
+		var src: Material = mi.get_active_material(0)
+		if src is StandardMaterial3D:
+			var dup: StandardMaterial3D = src.duplicate()
+			dup.emission_enabled = true
+			dup.emission = Color(1.0, 0.45, 0.10)
+			dup.emission_energy_multiplier = 1.5
+			mi.material_override = dup
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = load("res://assets/textures/flame_soft.png")
+	mat.albedo_color = Color(1.0, 0.85, 0.6, 0.85)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.13, 0.13)
+	quad.material = mat
+	_flame = CPUParticles3D.new()
+	_flame.amount = 12
+	_flame.lifetime = 0.38
+	_flame.local_coords = true
+	_flame.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_flame.emission_box_extents = Vector3(0.02, 0.30, 0.02)
+	_flame.direction = Vector3(0, 1, 0)
+	_flame.spread = 16.0
+	_flame.gravity = Vector3(0, 0.4, 0)
+	_flame.initial_velocity_min = 0.2
+	_flame.initial_velocity_max = 0.45
+	_flame.mesh = quad
+	sword_mesh.add_child(_flame)
+	_flame.position = Vector3(0, 0.38, 0)
 	# Event one-shots: signals up, visuals only.
 	player.spin_slash_performed.connect(func(_p: Vector3) -> void: _force("2H_Melee_Attack_Spin", 0.55, 2.5))
 	player.shield_thrown.connect(func() -> void: _force("Throw", 0.4, 2.2))

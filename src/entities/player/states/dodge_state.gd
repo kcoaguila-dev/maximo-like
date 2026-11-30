@@ -23,9 +23,14 @@ func physics_update(p, delta: float) -> String:
 	t += delta
 	p.velocity.x = dir.x * p.cfg.dodge_speed
 	p.velocity.z = dir.z * p.cfg.dodge_speed
-	# Roll tilt: pitch forward through the roll, level again by the end.
+	# Roll tilt: pitch INTO the roll direction, level by the end.
+	# rotation.x positive tips the rig backward (the old +0.85 was
+	# a 49-degree back-lean, not a roll); the sign follows the
+	# roll-vs-facing dot so back-rolls tip back and side-rolls
+	# stay near level.
 	var prog: float = clampf(t / p.cfg.dodge_duration, 0.0, 1.0)
-	p.body_pivot.rotation.x = sin(prog * PI) * 0.85
+	var into: float = dir.dot(PlayerCombat.facing_dir(p))
+	p.body_pivot.rotation.x = -0.6 * sin(prog * PI) * into
 	if t >= p.cfg.dodge_duration * 0.5 and p.attack_buffered:
 		p.attack_buffered = false
 		p.perform_spin_slash()

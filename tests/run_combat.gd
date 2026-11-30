@@ -105,7 +105,7 @@ func _run() -> void:
 		await swing_until(p, 26)
 		swings += 1
 	check(not is_instance_valid(skel) or skel.hp <= 0, "combo kills crypt skeleton")
-	check(swings == 4, "skeleton survives the 3-hit combo at 1 HP; the 4th hit kills")
+	check(swings == 3, "skeleton pops cleanly on the 3rd combo hit (24 HP)")
 	check(p.throw_charges > 0.0, "kill earns throw charge")
 	check(p.spirits > 0 and p.unbanked_gold > 0, "kill pays spirits and gold (boxers/silver rates)")
 
@@ -183,7 +183,7 @@ func _run() -> void:
 	check(saw_windup, "boneguard enters windup near player")
 	for i in 12:
 		await physics_frame
-	check(guard_e.scale.x > 1.02, "telegraph swells enemy scale during windup")
+	check(absf(guard_e.scale.x - 1.0) < 0.001, "telegraph keeps body scale (glint only, no swell)")
 	check(guard_e.get_node("Visual/Rig/Skeleton3D/Skeleton_Warrior_Body").material_override.emission_enabled, "telegraph tints enemy emissive during windup")
 	p.invuln_left = 0.0
 
@@ -807,6 +807,159 @@ func _run() -> void:
 		await physics_frame
 		if p.is_on_floor() and p.fsm.current_name == "locomotion":
 			break
+
+	# --- Relics, bone debris, the honest arc & lives (Arcade) ----
+	p.invuln_left = 999.0
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	var SkelScene = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	# Finisher tuning (audit fix): a PLAIN Heavy Chop (25) and a
+	# PLAIN Air Plunge (24) each 1-shot the 24 HP skeleton. This
+	# runs BEFORE any relic grant; armor is still Silver.
+	var fin1 = SkelScene.instantiate()
+	root.add_child(fin1)
+	fin1.global_position = Vector3(0, 0.3, -1.6)
+	await physics_frame
+	face(p, fin1.global_position)
+	p.perform_heavy_chop()
+	check(not is_instance_valid(fin1) or fin1.dead, "finishers: plain heavy chop 1-shots a skeleton (25 >= 24)")
+	var fin2 = SkelScene.instantiate()
+	root.add_child(fin2)
+	fin2.global_position = Vector3(3, 0.3, 0)
+	await physics_frame
+	p.global_position = fin2.global_position + Vector3(0, 0.1, 0)
+	p.plunge_strike()
+	check(not is_instance_valid(fin2) or fin2.dead, "finishers: plain plunge 1-shots a skeleton (24 >= 24)")
+	p.pogo_chain = 0  # the bounce escalated the chain; restore it
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	# Buffer expiry (audit fix): a dodge pressed mid-air dies of
+	# old age after 0.18 s instead of firing haunted on landing.
+	p.global_position = Vector3(0, 8.0, 6)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	p.do_dodge_press()
+	check(p.dodge_buffered, "buffers: fresh dodge press is buffered")
+	for i in 16:
+		await physics_frame
+	check(not p.dodge_buffered, "buffers: dodge press expires after 0.18s (no haunted landing dodge)")
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	# Flameblade: a light swing burns for exactly x1.5 (10 -> 15).
+	var fs1 = SkelScene.instantiate()
+	root.add_child(fs1)
+	fs1.global_position = Vector3(0, 0.3, -1.6)
+	await physics_frame
+	p.grant_relic("flameblade")
+	check(p.relics.has("flameblade"), "grant_relic: flameblade owned")
+	p.combo_step = 0
+	face(p, fs1.global_position)
+	p.perform_swing_hit()
+	check(fs1.hp == 24 - 15, "flameblade: light swing deals 15 (10 x 1.5)")
+	fs1.queue_free()
+	# Flameblade heavy chop: 22 x 1.5 = 33 one-shots a skeleton.
+	var fs2 = SkelScene.instantiate()
+	root.add_child(fs2)
+	fs2.global_position = Vector3(0, 0.3, -1.6)
+	await physics_frame
+	face(p, fs2.global_position)
+	p.perform_heavy_chop()
+	check(not is_instance_valid(fs2) or fs2.dead, "flameblade: heavy chop deals 33 and kills outright")
+	# Storm boomerang: the throw chains 10 to a nearby bystander.
+	# Uses the gym's proven throw row (z = -4): the gym centre is
+	# crowded enough to shove a teleported player mid-flight.
+	p.grant_relic("storm_boomerang")
+	var st1 = SkelScene.instantiate()
+	root.add_child(st1)
+	var st2 = SkelScene.instantiate()
+	root.add_child(st2)
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	st1.global_position = Vector3(-6, 0.3, -6.2)
+	st1.velocity = Vector3.ZERO
+	st2.global_position = Vector3(-1.5, 0.3, -6.2)
+	st2.velocity = Vector3.ZERO
+	await physics_frame
+	p.velocity = Vector3.ZERO
+	face(p, st1.global_position)
+	p.rig.lock_target = null  # an old lock-on would steal the throw's aim
+	p.repair_shield()  # an earlier segment left the shield broken
+	p.throw_charges = 2.0
+	p.try_throw_shield()
+	for i in 90:
+		await physics_frame
+		if st1.hp < st1.hp_max:
+			break
+	check(st1.hp < st1.hp_max, "storm: primary target struck by the throw")
+	check(st2.hp == st2.hp_max - 10, "storm: chain lightning arcs 10 to the bystander")
+	st1.queue_free()
+	st2.queue_free()
+	# Quake plunge: any-tier shockwave around the plunge strike.
+	p.armor.tier = 2  # SILVER: the Gold ring must NOT be what fires
+	p.grant_relic("quake_plunge")
+	var qk_a = SkelScene.instantiate()
+	root.add_child(qk_a)
+	qk_a.global_position = Vector3(6, 0.3, 6)
+	qk_a.hp = 100
+	var qk_b = SkelScene.instantiate()
+	root.add_child(qk_b)
+	qk_b.global_position = Vector3(6, 0.3, 7.8)
+	await physics_frame
+	p.global_position = qk_a.global_position + Vector3(0, 0.1, 0)
+	p.plunge_strike()
+	check(qk_a.hp == 100 - p.cfg.plunge_damage, "quake: struck enemy takes only the plunge hit (no double-dip)")
+	check(qk_b.hp == qk_b.hp_max - 14, "quake: shockwave deals 14 in Silver armor")
+	qk_a.queue_free()
+	qk_b.queue_free()
+	# Bone-burst debris: a skeleton death scatters real bones.
+	var vfx = gym.get_node("CombatVfx")
+	var bs = SkelScene.instantiate()
+	root.add_child(bs)
+	bs.global_position = Vector3(3, 0.3, 3)
+	await physics_frame
+	vfx.hook_enemy(bs)
+	bs.take_hit(999, p.global_position, {"heavy": true})
+	await physics_frame
+	check(vfx._debris.size() >= 6, "bone-burst: skeleton death scatters 6 bone pieces")
+	# Frontal hit-arc: behind = clean whiff, front = honest hit.
+	var bk = SkelScene.instantiate()
+	root.add_child(bk)
+	bk.global_position = Vector3(-4, 0.3, -6)
+	for i in 3:
+		await physics_frame
+	p.armor.respawn()
+	var tier_full: int = p.armor.tier
+	p.global_position = bk.global_position + Vector3(0, 0, 1.2)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 0.0
+	bk.rotation.y = 0.0
+	bk.windup = 0.0
+	bk.cur_telegraph = 0.05
+	bk.attack_variant = 0
+	for i in 12:
+		await physics_frame
+	check(p.armor.tier == tier_full and p.hurt_left <= 0.0, "frontal arc: player BEHIND the skeleton is not hit")
+	p.global_position = bk.global_position + Vector3(0, 0, -1.2)
+	p.velocity = Vector3.ZERO
+	bk.rotation.y = 0.0
+	bk.windup = 0.0
+	bk.cur_telegraph = 0.05
+	bk.attack_variant = 0
+	for i in 12:
+		await physics_frame
+	check(p.armor.tier < tier_full or p.hurt_left > 0.0, "frontal arc: player IN FRONT is hit")
+	p.invuln_left = 999.0
+	bk.queue_free()
+	# Lives: death at 1 life emits game_over (fast path in tests).
+	var go_flag: Array = [false]
+	p.game_over.connect(func() -> void: go_flag[0] = true)
+	p.lives = 1
+	PlayerCombat.die(p)
+	check(go_flag[0] and p.lives == 0, "lives: death at 1 life emits game_over at 0")
+	check(p.death_seq < 0.0, "lives: fast-path death still respawns the knight")
+	p.lives = 3
+	p.invuln_left = 999.0
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

@@ -9,7 +9,7 @@ var _alt: int = 0
 func _init() -> void:
 	# Dread tuning: 35 HP survives a basic 10+10+14 combo at 1 HP — a
 	# fourth hit, a plunge, the boomerang, or Gold has to finish it.
-	hp_max = 35
+	hp_max = 24
 	move_speed = 3.5
 	attack_range = 1.7
 	telegraph_time = 0.42
@@ -35,11 +35,15 @@ func has_taunt() -> bool:
 
 func on_strike(_dist: float) -> void:
 	if attack_variant == 1:
-		# Leap-chop: the strike itself carries the skeleton forward.
+		# Leap-chop: the strike itself carries the skeleton forward,
+		# but the hit still obeys the frontal cone — a player who
+		# dodged behind the leap is not clipped by it.
+		struck.emit(attack_range + 0.2, false)
 		var fwd: Vector3 = -global_transform.basis.z
 		fwd.y = 0.0
 		if fwd.length() > 0.01:
 			velocity += fwd.normalized() * 7.0 + Vector3(0, 2.5, 0)
-		player.take_damage(1, global_position)
+		if _strike_lands():
+			player.take_damage(1, global_position)
 	else:
 		super.on_strike(_dist)

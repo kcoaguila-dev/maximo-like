@@ -32,7 +32,7 @@ func _initialize() -> void:
 	if cfg == null:
 		_finish()
 		return
-	check(approx(cfg.coyote_time, 0.10) and approx(cfg.jump_buffer, 0.12), "tuning feel values")
+	check(approx(cfg.coyote_time, 0.12) and approx(cfg.jump_buffer, 0.14), "tuning feel values")
 	check(approx(cfg.hurt_stun_seconds, 0.28) and approx(cfg.post_hit_invuln_seconds, 0.75), "tuning hurt stun + post-hit invuln values")
 	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "shield_throw", "lock_on"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size() >= 2, "InputMap action bound: " + action)
@@ -69,10 +69,41 @@ func _initialize() -> void:
 	check(CombatMathScript.combo_damage(3, cfg) == 0, "combo out-of-range deals 0 (fail-closed)")
 	check(CombatMathScript.gold_kept_on_death(101, cfg) == 50, "death keeps half gold (floor)")
 
+	# --- RelicState ---
+	var relic_rs = RelicState.new()
+	var relic_hits: Array = []
+	relic_rs.relic_acquired.connect(func(id: String) -> void: relic_hits.append(id))
+	check(relic_rs.acquire(RelicState.FLAMEBLADE) and relic_rs.has("flameblade"), "relic: acquire + has")
+	check(not relic_rs.acquire("flameblade") and relic_hits.size() == 1, "relic: duplicate acquire is a silent no-op")
+	check(relic_rs.count() == 1 and relic_rs.ids() == ["flameblade"], "relic: count + ids")
+
+	# --- ShrineShop ---
+	var facts: Dictionary = {"armor_tier": 2, "shield_broken": false,
+		"shield_durability": cfg.shield_max_durability,
+		"throw_charges": float(cfg.throw_max_charges), "relics": [], "lives": 3}
+	check(ShrineShop.cost(ShrineShop.GOLD_ARMOR, cfg) == 50 and ShrineShop.cost(ShrineShop.EXTRA_LIFE, cfg) == 100, "shop: costs come from tuning")
+	check(ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 50, facts, cfg), "shop: gold armor affordable at exactly 50")
+	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 49, facts, cfg), "shop: gold armor denied at 49")
+	facts["armor_tier"] = 3
+	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 500, facts, cfg), "shop: gold armor sold out when already Gold")
+	facts["armor_tier"] = 2
+	check(not ShrineShop.can_buy(ShrineShop.SHIELD_REFILL, 100, facts, cfg), "shop: shield refill sold out when shield + charges are full")
+	facts["shield_broken"] = true
+	check(ShrineShop.can_buy(ShrineShop.SHIELD_REFILL, 25, facts, cfg), "shop: broken shield can be repaired")
+	check(ShrineShop.next_relic([]) == "flameblade" and ShrineShop.next_relic(["flameblade"]) == "storm_boomerang" and ShrineShop.next_relic(["flameblade", "storm_boomerang", "quake_plunge"]) == "", "shop: relics offered in pilgrimage order")
+	facts["relics"] = ["flameblade", "storm_boomerang", "quake_plunge"]
+	check(not ShrineShop.can_buy(ShrineShop.RELIC, 500, facts, cfg), "shop: relic sold out when all three owned")
+	facts["lives"] = cfg.max_lives
+	check(not ShrineShop.can_buy(ShrineShop.EXTRA_LIFE, 500, facts, cfg), "shop: extra life capped at max_lives (99)")
+	check(ShrineShop.spend_gold(30, 40, 50) == [0, 20], "shop: spend drains banked first, then unbanked")
+	check(ShrineShop.spend_gold(60, 0, 50) == [10, 0], "shop: spend within banked only")
+	check(ShrineShop.spend_gold(10, 10, 50) == [10, 10], "shop: unaffordable spend changes nothing")
+	check(ShrineShop.spend_gold(30, 40, 0) == [30, 40], "shop: checkpoint + banking stay free (zero-cost spend is a no-op)")
+
 	# --- JumpMetrics ---
 	var h: float = JumpMetricsScript.max_jump_height(cfg.jump_velocity, cfg.gravity)
-	check(approx(h, 1.251, 0.01), "max jump height ~1.25m")
-	check(approx(JumpMetricsScript.max_gap_distance(cfg.move_speed, cfg.jump_velocity, cfg.gravity), 4.047, 0.02), "max gap ~4.05m")
+	check(approx(h, 1.4415, 0.01), "max jump height ~1.44m")
+	check(approx(JumpMetricsScript.max_gap_distance(cfg.move_speed, cfg.jump_velocity, cfg.gravity), 4.836, 0.02), "max gap ~4.84m")
 	check(JumpMetricsScript.max_jump_height(7.42, 0.0) == 0.0, "zero gravity fail-closed")
 	check(JumpMetricsScript.double_jump_height(cfg.jump_velocity, cfg.double_jump_scale, cfg.gravity) > h, "double jump higher")
 
@@ -90,15 +121,15 @@ func _initialize() -> void:
 
 
 	# --- MovementMath / CameraMath (Phase 1) ---
-	check(MovementMathScript.within_coyote(0.10, cfg) and not MovementMathScript.within_coyote(0.11, cfg), "coyote window 100ms")
-	check(MovementMathScript.buffer_active(0.12, cfg) and not MovementMathScript.buffer_active(0.13, cfg), "jump buffer window 120ms")
+	check(MovementMathScript.within_coyote(0.12, cfg) and not MovementMathScript.within_coyote(0.13, cfg), "coyote window 120ms")
+	check(MovementMathScript.buffer_active(0.14, cfg) and not MovementMathScript.buffer_active(0.15, cfg), "jump buffer window 140ms")
 	check(MovementMathScript.can_jump(0, true, 0.0, 0.05, cfg), "grounded jump allowed")
 	check(MovementMathScript.can_jump(1, false, 0.5, 0.05, cfg), "air double jump allowed")
 	check(not MovementMathScript.can_jump(2, false, 0.5, 0.05, cfg), "third jump denied (fail-closed)")
 	check(not MovementMathScript.can_jump(0, true, 0.0, -1.0, cfg), "no buffer, no jump")
 	check(MovementMathScript.can_mantle(0.9, cfg) and not MovementMathScript.can_mantle(1.5, cfg) and not MovementMathScript.can_mantle(0.1, cfg), "mantle rise window")
 	var av: Vector3 = MovementMathScript.approach_horizontal(Vector3.ZERO, Vector3.FORWARD, cfg.move_speed, cfg.acceleration, 0.5)
-	check(approx(av.z, -6.0), "approach reaches target speed")
+	check(approx(av.z, -7.8), "approach reaches target speed")
 	check(approx(CameraMathScript.clamp_pitch(2.0, cfg), cfg.camera_pitch_max), "pitch clamped")
 	check(approx(CameraMathScript.yaw_toward_point(Vector3.ZERO, Vector3(0, 0, -5)), 0.0), "lock-on yaw forward")
 	check(approx(CameraMathScript.step_yaw(0.0, 1.0, 0.1), 0.1), "lock-on yaw steps at turn rate")
