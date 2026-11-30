@@ -13,6 +13,7 @@ var _oneshot_left: float = 0.0
 var _hit_flip: bool = false
 var _taunted: bool = false
 var _was_broken: bool = false
+var _was_staggered: bool = false
 
 func _ready() -> void:
 	e = get_parent()
@@ -61,8 +62,20 @@ func play_death() -> void:
 func _process(delta: float) -> void:
 	if e == null or not is_instance_valid(e) or ap == null or e.dead:
 		return
+	# Boneguard stagger bookkeeping runs even mid-one-shot so the
+	# rising edge is never lost: a parry or shield crack that
+	# staggers him (no HP lost, so no damaged signal) still earns
+	# the Hit_B reaction the moment a reaction slot is free.
+	var stag_edge: bool = false
+	if e.get("shield_broken_guard") != null:
+		var stag: bool = e.stagger > 0.0
+		stag_edge = stag and not _was_staggered
+		_was_staggered = stag
 	if _oneshot_left > 0.0:
 		_oneshot_left -= delta
+		return
+	if stag_edge:
+		_start_oneshot("Hit_B")
 		return
 	# Boneguard shield-break reaction: Hit_B the moment it shatters.
 	var broken = e.get("shield_broken_guard")
