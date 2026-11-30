@@ -32,10 +32,18 @@ static func reward_kill(p, e, spirit_mult: float = 1.0) -> void:
 ## start — an attack always goes where you push, never toward
 ## wherever the model's turn lag or a bystander enemy points.
 static func face_input(p) -> void:
-	if p.move_input.length() > 0.3 and p.rig:
+	if p.rig == null:
+		return
+	if p.move_input.length() > 0.3:
 		var w: Vector3 = p.rig.wish_direction(p.move_input)
 		if w.length() > 0.01:
 			p.body_pivot.rotation.y = atan2(-w.x, -w.z)
+	else:
+		# No direction held (mouse play: stand and click) — face
+		# where the CAMERA looks. The model's capped turn rate
+		# otherwise leaves the swing pointing wherever it had
+		# reached, and the step impulse lunges that way.
+		p.body_pivot.rotation.y = p.rig.yaw
 
 ## Shared swing-start facing snap: lock-on target, else the
 ## nearest living enemy in a TIGHT frontal cone (magnetism

@@ -15,3 +15,15 @@ shape = SubResource("shape")
 
 [node name="Bars" parent="." instance=ExtResource("2")]
 transform = Transform3D(0, 0, 0.7, 0, 1.2, 0, -0.9, 0, 0, 0, 0, 0)
+
+[node name="Inscription" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+billboard = 1
+no_depth_test = false
+text = "RING BOTH BELLS TO RAISE THE GATE\nONE ANSWERS THE SWORD - ONE, ONLY THE PLUNGE"
+font_size = 96
+pixel_size = 0.003
+modulate = Color(0.95, 0.85, 0.6, 1)
+outline_size = 12
+outline_modulate = Color(0.05, 0.04, 0.08, 1)
+horizontal_alignment = 1

@@ -21,12 +21,29 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	if has_rung or damage <= 0:
 		return false
 	if requires_plunge and not bool(opts.get("plunge", false)):
+		_refuse()
 		return false
 	has_rung = true
 	_glow_gold()
 	_chime()
 	rung.emit(self)
 	return true
+
+## Wrong-tool feedback: a sword strike on a plunge bell clangs
+## dully and wobbles the bell instead of silently doing nothing
+## (which read as "broken"). The inscription on the gate names
+## the plunge; this makes the bell itself say "wrong tool".
+func _refuse() -> void:
+	if not is_inside_tree():
+		return
+	var am = get_tree().get_first_node_in_group("audio_manager")
+	if am and am.has_method("play"):
+		am.play("shield_clang", 0.55)
+	if bell_mesh:
+		var tw := create_tween()
+		tw.tween_property(bell_mesh, "rotation:z", 0.22, 0.07)
+		tw.tween_property(bell_mesh, "rotation:z", -0.16, 0.09)
+		tw.tween_property(bell_mesh, "rotation:z", 0.0, 0.09)
 
 func _glow_gold() -> void:
 	if bell_mesh and bell_mesh.material_override:

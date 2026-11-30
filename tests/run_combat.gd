@@ -18,7 +18,12 @@ func _initialize() -> void:
 
 func face(p, target_pos: Vector3) -> void:
 	var d: Vector3 = target_pos - p.global_position
-	p.get_node("BodyPivot").rotation.y = atan2(-d.x, -d.z)
+	var yaw: float = atan2(-d.x, -d.z)
+	p.get_node("BodyPivot").rotation.y = yaw
+	# The camera looks where the knight faces: swing-start
+	# facing falls back to the camera when no direction is
+	# held, so the harness must keep the two in step.
+	p.rig.yaw = yaw
 
 func swing_until(p, frames: int) -> void:
 	p.do_attack_press()
@@ -900,6 +905,32 @@ func _run() -> void:
 	p.global_position = Vector3(0, 0.3, 0)
 	p.velocity = Vector3.ZERO
 	await physics_frame
+	# Attack direction, standing case (mouse play): NO direction
+	# held, camera facing +Z (rig.yaw = PI) while the model faces
+	# -Z - a click-attack must face the CAMERA and hit the enemy
+	# standing where the camera looks.
+	var dir_cam = SkelScene.instantiate()
+	root.add_child(dir_cam)
+	dir_cam.global_position = Vector3(-6, 0.3, -2.0)
+	dir_cam.move_speed = 0.0
+	dir_cam.cooldown = 999.0
+	p.global_position = Vector3(-6, 0.3, -4.0)
+	p.velocity = Vector3.ZERO
+	p.rig.yaw = PI
+	p.body_pivot.rotation.y = 0.0
+	p.set_move(Vector2.ZERO)
+	await physics_frame
+	p.do_attack_press()
+	for i in 24:
+		await physics_frame
+	check(dir_cam.hp < dir_cam.hp_max, "attack direction: standing click-attack hits the enemy the camera faces")
+	check(PlayerCombat.facing_dir(p).dot(Vector3(0, 0, 1)) > 0.9, "attack direction: standing attack faces camera-forward")
+	dir_cam.queue_free()
+	p.rig.yaw = 0.0
+	p.global_position = Vector3(0, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+
 	# Flameblade: a light swing burns for exactly x1.5 (10 -> 15).
 	var fs1 = SkelScene.instantiate()
 	root.add_child(fs1)
