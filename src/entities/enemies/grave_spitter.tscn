@@ -1,6 +1,7 @@
-[gd_scene load_steps=5 format=3 uid="uid://grim_spitter"]
+[gd_scene load_steps=6 format=3 uid="uid://grim_spitter"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/grave_spitter.gd" id="1"]
+[ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
 radius = 0.4
@@ -32,3 +33,6 @@ mesh = SubResource("base")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 material_override = SubResource("mat")
 mesh = SubResource("skull")
+
+[node name="RimLight" type="Node" parent="."]
+script = ExtResource("rim1")

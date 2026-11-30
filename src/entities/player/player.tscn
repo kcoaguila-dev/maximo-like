@@ -1,8 +1,9 @@
-[gd_scene load_steps=25 format=3 uid="uid://grimwarden_player"]
+[gd_scene load_steps=26 format=3 uid="uid://grimwarden_player"]
 
 [ext_resource type="Script" path="res://src/entities/player/player_controller.gd" id="1"]
 [ext_resource type="Script" path="res://src/vfx/blob_shadow.gd" id="bs"]
 [ext_resource type="Script" path="res://src/entities/player/camera_rig.gd" id="2"]
+[ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
 radius = 0.35
@@ -169,3 +170,6 @@ target_position = Vector3(0, -1.6, 0)
 
 [node name="BlobShadow" type="Node3D" parent="."]
 script = ExtResource("bs")
+
+[node name="RimLight" type="Node" parent="."]
+script = ExtResource("rim1")

@@ -1,6 +1,7 @@
-[gd_scene load_steps=7 format=3 uid="uid://grim_guard"]
+[gd_scene load_steps=8 format=3 uid="uid://grim_guard"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/shielded_boneguard.gd" id="1"]
+[ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
 radius = 0.35
@@ -37,3 +38,6 @@ mesh = SubResource("mesh")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -0.5)
 material_override = SubResource("mat_sh")
 mesh = SubResource("mesh_sh")
+
+[node name="RimLight" type="Node" parent="."]
+script = ExtResource("rim1")

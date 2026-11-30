@@ -20,8 +20,8 @@ var _bars: Array = []
 
 func _ready() -> void:
 	add_to_group("ambush_lockdown")
-	_make_bar(Vector3(28.0, 3.75, -59.3))
-	_make_bar(Vector3(29.4, 3.75, -89.2))
+	_make_bar(Vector3(28.0, 6.05, -59.3))
+	_make_bar(Vector3(29.4, 6.05, -89.2))
 
 func _make_bar(at: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -54,7 +54,7 @@ func _physics_process(_delta: float) -> void:
 	if ps.size() == 0:
 		return
 	var pp: Vector3 = ps[0].global_position
-	if absf(pp.x - 30.0) < 3.5 and absf(pp.z + 72.0) < 4.0 and absf(pp.y - 3.75) < 1.5:
+	if absf(pp.x - 30.0) < 3.5 and absf(pp.z + 72.0) < 4.0 and absf(pp.y - 6.0) < 1.5:
 		_trigger()
 
 func _set_bar(b: Dictionary, down: bool) -> void:
@@ -75,9 +75,9 @@ func _spawn_wave(n: int) -> void:
 	wave_enemies.clear()
 	var specs: Array = []
 	if n == 1:
-		specs = [[SkeletonScene, Vector3(26, 3.75, -70)], [SkeletonScene, Vector3(34, 3.75, -70)]]
+		specs = [[SkeletonScene, Vector3(26, 6.05, -70)], [SkeletonScene, Vector3(34, 6.05, -70)]]
 	else:
-		specs = [[BoneguardScene, Vector3(30, 3.75, -80)], [SpitterScene, Vector3(34.5, 3.75, -64)]]
+		specs = [[BoneguardScene, Vector3(30, 6.05, -80)], [SpitterScene, Vector3(34.5, 6.05, -64)]]
 	for s in specs:
 		var e = s[0].instantiate()
 		get_parent().add_child(e)

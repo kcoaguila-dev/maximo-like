@@ -1,6 +1,7 @@
-[gd_scene load_steps=12 format=3 uid="uid://grim_belfry_crow"]
+[gd_scene load_steps=13 format=3 uid="uid://grim_belfry_crow"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/belfry_crow.gd" id="1"]
+[ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
 
 [sub_resource type="StandardMaterial3D" id="feather"]
 albedo_color = Color(0.16, 0.1, 0.24, 1)
@@ -87,3 +88,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.3, 0.18, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.36, 0, 0)
 material_override = SubResource("feather")
 mesh = SubResource("wing")
+
+[node name="RimLight" type="Node" parent="."]
+script = ExtResource("rim1")

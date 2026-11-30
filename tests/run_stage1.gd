@@ -129,7 +129,7 @@ func _run() -> void:
 	var bell2 = stage.get_node("Bell2")
 	check(not gate.unlocked, "sealed gate starts locked")
 	check(bell2.take_hit(10, p.global_position, {"plunge": false}) == false and not bell2.has_rung, "plunge bell ignores melee hits")
-	p.global_position = Vector3(13, 3.05, -40.8)
+	p.global_position = Vector3(13, 3.6, -40.8)
 	p.velocity = Vector3.ZERO
 	p.throw_charges = 2.0
 	var bd: Vector3 = bell1.global_position - p.global_position
@@ -157,13 +157,13 @@ func _run() -> void:
 	check(chest1.take_hit(20, p.global_position, {"plunge": true}) and chest1.opened, "buried chest opens on plunge")
 	check(p.unbanked_gold == gold0 + 30, "buried chest awards +30 gold")
 	check(p.spirits == spirits0 + 12, "buried chest awards +12 spirits")
-	check(stage.secrets_found == 1 and stage.total_secrets == 8, "secret_found counted (1 of 8 chests)")
+	check(stage.secrets_found == 1 and stage.total_secrets == 9, "secret_found counted (1 of 9 chests)")
 
 	# Exploration depth: High Road catwalk + cache, sunken undercroft.
-	check(stage.get_node_or_null("CatwalkHR") != null, "zone 3 high road catwalk exists")
+	check(stage.get_node_or_null("CatwalkBridge1") != null and stage.get_node_or_null("CatwalkBody") != null, "zone 3 high road catwalk exists (kit bridges + collision deck)")
 	check(stage.get_node_or_null("GraveHighRoad") != null, "high road carries a bonus gold cache")
 	check(stage.get_node("Chest3").global_position.y < 0.0, "buried chest 3 relocated to the sunken undercroft")
-	check(stage.get_node_or_null("MeadowFloorWest") != null, "zone 1B rolling meadow exists")
+	check(stage.get_node_or_null("Stage01Terrain") != null and stage.get_node_or_null("BoulderM1") != null, "zone 1B rolling meadow exists (Blender terrain + climbable boulders)")
 	var ceil_c = stage.get_node_or_null("CatacombCeiling")
 	check(ceil_c != null and ceil_c.use_collision, "zone 3B catacombs are roofed (collision ceiling blocks the sky)")
 	check(stage.get_node_or_null("Chest5") != null and stage.get_node_or_null("Chest6") != null and stage.get_node_or_null("Chest7") != null, "buried chests 5-7 placed (meadow alcove, catacomb pillar, side vault)")
@@ -232,7 +232,7 @@ func _run() -> void:
 	check(stage.scorecard_shown and stage.scorecard.visible, "portal entry shows the mastery scorecard")
 	check(stage.title_label.text.contains("RANK"), "scorecard title carries the rank")
 	check(stage.enemies_label.text.begins_with("ENEMIES:"), "scorecard lists enemies")
-	check(stage.secrets_label.text == "SECRETS: 1/8", "scorecard lists secrets found")
+	check(stage.secrets_label.text == "SECRETS: 1/9", "scorecard lists secrets found")
 	check(stage.gold_label.text.begins_with("GOLD BANKED:"), "scorecard lists gold")
 	check(stage.time_label.text.begins_with("TIME:"), "scorecard lists time")
 
@@ -254,7 +254,7 @@ func _run() -> void:
 
 	# Secret wall: light hits thud off, heavy force shatters it open.
 	var wall = stage.get_node("SecretWall1")
-	p.global_position = Vector3(39, 3.75, -72)
+	p.global_position = Vector3(39, 6.05, -72)
 	p.velocity = Vector3.ZERO
 	await physics_frame
 	wall.take_hit(10, p.global_position, {})
@@ -266,7 +266,7 @@ func _run() -> void:
 	var lk = stage.get_node("AmbushLockdown")
 	var kills_lk: int = stage.kills
 	p.invuln_left = 99.0
-	p.global_position = Vector3(30, 3.75, -72)
+	p.global_position = Vector3(30, 6.05, -72)
 	p.velocity = Vector3.ZERO
 	var lk_on: bool = false
 	for i in 40:
@@ -299,7 +299,7 @@ func _run() -> void:
 
 	# Trap floor: stand on the meadow slab and it drops you into the room.
 	var trap = stage.get_node("TrapFloor1")
-	p.global_position = Vector3(31, 0.2, -11.8)
+	p.global_position = Vector3(31, 1.35, -11)
 	p.velocity = Vector3.ZERO
 	p.invuln_left = 99.0
 	var trap_dropped: bool = false
@@ -309,7 +309,7 @@ func _run() -> void:
 			trap_dropped = true
 			break
 	check(trap_dropped, "trap floor drops the player 3 m into the sunken ambush room")
-	p.global_position = Vector3(31, 0.2, -4)
+	p.global_position = Vector3(31, 1.5, -4)
 	p.velocity = Vector3.ZERO
 	p.invuln_left = 0.0
 
@@ -340,9 +340,9 @@ func _run() -> void:
 	var uc = stage.get_node("UndercroftFloor")
 	var uc_top: float = uc.position.y + uc.size.y * 0.5
 	check(basin != null and uc_top > basin.global_position.y + 1.0, "Sunken Undercroft floor stays safely above the swamp basin")
-	check(stage.get_node("MeadowWallN").has_node("PerimeterBlocker") and stage.get_node("WallZ1N1").has_node("PerimeterBlocker"), "perimeter walls carry invisible +8 m blockers")
+	check(stage.get_node_or_null("PerimeterBlockers") != null and stage.get_node("PerimeterBlockers").is_in_group("perimeter_wall") and stage.get_node("PerimeterBlockers").get_child_count() >= 8, "perimeter blocker ring seals the valley rims (terrain body is in perimeter_wall too)")
 	var deaths_fence: int = stage.deaths
-	p.global_position = Vector3(31, 0.3, 4.0)
+	p.global_position = Vector3(31, 2.8, 4.0)
 	p.velocity = Vector3.ZERO
 	for i in 10:
 		await physics_frame
@@ -382,29 +382,31 @@ func _run() -> void:
 			grave = g
 	check(basin_died and grave != null and grave.global_position.y > -2.6 and grave.global_position.distance_to(safe_pos) < 1.6, "basin death drops the gold grave on the last safe ground (reclaimable)")
 
-	# Sandbox overhaul: biome materials, breakable props, chest fountain.
+	# V2 rebuild: Blender terrain + prop kit, biome vertex colors.
 	var env_res = stage.get_node("WorldEnvironment").environment
 	check(env_res.fog_enabled and env_res.fog_height_density > 0.0, "moonlit depth fog + valley height mist enabled")
-	var m_grass = stage.get_node("GrassMeadowWest").material
+	var terrain_mi = stage.get_node("Stage01Terrain/TerrainGlb/Stage01Terrain") as MeshInstance3D
+	var t_arrays: Array = terrain_mi.mesh.surface_get_arrays(0)
+	var t_colors: PackedColorArray = t_arrays[Mesh.ARRAY_COLOR]
+	var palette := {}
+	for c in t_colors:
+		palette[Vector3(snappedf(c.r, 0.02), snappedf(c.g, 0.02), snappedf(c.b, 0.02))] = true
+	check(t_colors.size() > 1000 and palette.size() >= 4, "terrain carries the storybook vertex-color palette (grass/dirt/cobble/cliff/bog)")
+	var t_aabb: AABB = terrain_mi.mesh.get_aabb()
+	check(t_aabb.size.y > 18.0 and t_aabb.position.y < -3.0, "terrain spans valley floor to cliff rim (sealed bowl, no floating platforms)")
 	var m_cobble = stage.get_node("StoneZ2A").material
-	check(stage.get_node("GroundZ1").material == m_grass, "grass is the dominant outdoor ground (courtyard floor routes to turf)")
-	var m_cliff = stage.get_node("CliffZ1W1").material
-	var m_crypt = stage.get_node("WallZ1N1").material
-	var m_timber = stage.get_node("WoodBridgeDeck").material
-	check(m_grass == stage.get_node("MeadowFloorWest").material and m_cobble != m_grass and m_cliff != m_cobble and m_crypt != m_cliff and m_timber != m_crypt and m_timber != m_grass, "Ps2Materials routes distinct grass/cobble/cliff/crypt/timber across Stage 1")
-	check(stage.get_node("CatacombFloor").material == m_crypt and stage.get_node("BridgeZ3").material == m_timber, "catacombs read as crypt brick, bridge as timber")
-	check(stage.get_node_or_null("GrassOverlookMeadow") != null and stage.get_node_or_null("GrassOverlookCourt") != null, "two tease overlook mounds placed (meadow + courtyard)")
+	var m_crypt = stage.get_node("CatacombFloor").material
+	check(m_cobble != null and m_crypt != null and m_cobble != m_crypt, "kept stonework still routes Ps2Materials (cobble causeway vs crypt catacombs)")
+	check(stage.get_node_or_null("BoulderM2") != null and stage.get_node_or_null("BoulderM3") != null, "three climbable mossy boulders in the meadow bowl (M1 checked earlier)")
 	var basin_mat = stage.get_node("BasinSurface").get_surface_override_material(0)
 	check(basin_mat is StandardMaterial3D and not basin_mat.emission_enabled and basin_mat.roughness >= 0.99, "basin is a dark non-emissive murky valley floor (no acid shader)")
-	var ridge_e = stage.get_node("CliffSightRidgeE")
-	var ridge_s = stage.get_node("CliffSightRidgeS")
-	check(ridge_e.size.y >= 12.0 and ridge_s.size.y >= 12.0 and ridge_e.material == m_cliff, "tall opaque cliff ridges block sightlines toward zones 4/5")
-	check(stage.get_node_or_null("GrassRampMeadow") != null and stage.get_node_or_null("GrassRampCourt") != null and stage.get_node_or_null("GrassRampTerrace") != null, "sloped grass embankment ramps soften the overlook/terrace steps")
+	check(stage.get_node_or_null("Mausoleum1") != null and stage.get_node_or_null("Belfry1") != null and stage.get_node_or_null("ArchMouth") != null, "kit landmarks placed (courtyard mausoleum, summit belfry, catacomb arch)")
+	check(stage.get_node_or_null("Springboard1") != null and stage.get_node_or_null("BranchCache") != null and stage.get_node_or_null("ChestPocket") != null, "micro-beats placed (springboard, acid-branch cache, starter-pocket chest)")
 	var prop_count: int = 0
 	for c in stage.get_children():
 		if c is BreakableProp:
 			prop_count += 1
-	check(prop_count == 12, "stage populated with 12 breakable sandbox props")
+	check(prop_count == 13, "stage populated with 13 breakable props (12 sandbox + acid-branch cache)")
 	var orbs0: int = 0
 	for c in stage.get_children():
 		if c is LootOrb:

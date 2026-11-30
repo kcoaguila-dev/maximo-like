@@ -43,12 +43,14 @@ func _start_roll() -> void:
 	get_tree().call_group("audio_manager", "play", "bell_chime")
 
 func _lane_y(z: float) -> float:
-	# Zone 4 / landing height, then the 0.75 step down into the hall.
+	# Zone 4 / landing height (floor 5.0 + bell radius), then the rise
+	# over the mouth corridor into the hall (floor 6.0). Heights track
+	# the v2 terrain rebuild (Z4 4.5->5.0, catacombs 3.7->6.0).
 	if z > -59.5:
-		return 5.1
+		return 5.6
 	if z > -62.0:
-		return 5.1 - 0.75 * ((-z - 59.5) / 2.5)
-	return 4.35
+		return 5.6 + 1.05 * ((-z - 59.5) / 2.5)
+	return 6.65
 
 func _check_hits() -> void:
 	for body in get_overlapping_bodies():

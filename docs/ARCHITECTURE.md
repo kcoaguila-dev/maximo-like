@@ -50,12 +50,16 @@ signals up / calls down, all tuning in `config/tuning.tres`, scripts at
   `shockwave.gd` (the Warden's jumpable slam ring). Each ships a `.tscn`.
 
 ### `src/world/`
-- `ps2_materials.gd` — procedural 128x128 nearest-filtered triplanar
-  stone (flagstone/brick), generated in code and applied to every stage
-  CSG at `_ready` by name (Wall* -> brick, else flagstone).
+- `ps2_materials.gd` — procedural triplanar stone (flagstone/brick),
+  generated in code and applied to every stage CSG at `_ready` by name
+  (Wall* -> brick, else flagstone). Since the Modern Stylized Storybook
+  Gothic style lock the filter is linear/anisotropic, not nearest.
 - `acid_surface.gdshader` — WebGL2-safe animated acid (TIME ripples,
   emission), shared by all acid pools.
-- `stages/` — `stage_01_graveyard.tscn` (Stage 1, 7 zones),
+- `stages/` — `stage_01_graveyard.tscn` (Stage 1, 7 zones; outdoor
+  ground/cliffs are one Blender-built terrain GLB —
+  `stage01_terrain.tscn` + `terrain_collision.gd` bakes its trimesh
+  collision and vertex-color material),
   `stage_01.gd` (wiring: kill/secret/death/time tracking, ambush and
   lockdown hookup, scorecard, portal), `stage_01_layout.gd` (validator
   data), `greybox_gym.tscn` (movement/combat sandbox).
@@ -94,6 +98,15 @@ signals up / calls down, all tuning in `config/tuning.tres`, scripts at
 - `bot_play.gd` / `bot_diag.gd` — scripted stage driver (weak harness,
   not an oracle), `play_probe.gd` — hands-on play-run driver through
   the real input hooks, `capture_play.gd` — screenshot captures.
+- `blender/` — the Stage 1 v2 asset pipeline: `stage01_height.py`
+  (shared heightfield: terrain shape + vertex colors + the analytic
+  heights the stage rebuild re-seats gameplay nodes with),
+  `build_stage01_terrain.py` -> `assets/models/stage01_terrain.glb`
+  (6,076 tris), `build_gothic_kit.py` -> `assets/models/props/*.glb`
+  (17-piece gothic prop kit). `rebuild_stage01.py` regenerates
+  `stage_01_graveyard.tscn` from those assets (delete CSG greybox,
+  re-seat 198 gameplay nodes, place kit + micro-beats); it is
+  deterministic — re-run it instead of hand-editing generated blocks.
 
 ## Core contracts
 - `ArmorState.new(start_tier)`; `take_damage()`, `upgrade()`, `hp(cfg)`,

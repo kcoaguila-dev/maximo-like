@@ -22,18 +22,31 @@ func _ready() -> void:
 	_apply_variant()
 
 func _apply_variant() -> void:
-	if mesh_node == null:
-		return
-	var m := StandardMaterial3D.new()
-	match variant:
-		Variant.URN:
-			m.albedo_color = Color(0.45, 0.3, 0.2)
-		Variant.COFFIN:
-			m.albedo_color = Color(0.23, 0.16, 0.11)
-		_:
-			m.albedo_color = Color(0.4, 0.29, 0.17)
-	m.roughness = 0.95
-	mesh_node.material_override = m
+	# Kit GLB visuals (Blender prop kit) per variant; the tinted box
+	# stays as a hidden fallback if a GLB visual is missing.
+	var visuals := {
+		Variant.CRATE: get_node_or_null("VisualCrate"),
+		Variant.URN: get_node_or_null("VisualUrn"),
+		Variant.COFFIN: get_node_or_null("VisualCoffin"),
+	}
+	var any_glb := false
+	for key in visuals:
+		var v := visuals[key] as Node3D
+		if v != null:
+			any_glb = true
+			v.visible = key == variant
+	if mesh_node != null:
+		mesh_node.visible = not any_glb
+		var m := StandardMaterial3D.new()
+		match variant:
+			Variant.URN:
+				m.albedo_color = Color(0.45, 0.3, 0.2)
+			Variant.COFFIN:
+				m.albedo_color = Color(0.23, 0.16, 0.11)
+			_:
+				m.albedo_color = Color(0.4, 0.29, 0.17)
+		m.roughness = 0.95
+		mesh_node.material_override = m
 
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if broken or damage <= 0:

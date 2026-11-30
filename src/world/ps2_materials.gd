@@ -33,7 +33,7 @@ static func cliff_rock() -> StandardMaterial3D:
 static func _material(img: Image, rough: float) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_texture = ImageTexture.create_from_image(img)
-	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.uv1_triplanar = true
 	m.uv1_scale = Vector3(0.25, 0.25, 0.25)
 	m.roughness = rough

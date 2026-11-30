@@ -1,6 +1,7 @@
-[gd_scene load_steps=10 format=3 uid="uid://grim_skel"]
+[gd_scene load_steps=11 format=3 uid="uid://grim_skel"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/crypt_skeleton.gd" id="1"]
+[ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
 radius = 0.35
@@ -63,3 +64,6 @@ mesh = SubResource("mesh_limb")
 transform = Transform3D(1, 0, 0, 0, 0.7648421872844885, -0.644217687237691, 0, 0.644217687237691, 0.7648421872844885, 0.42, 0.8, -0.2)
 material_override = SubResource("mat_rust")
 mesh = SubResource("mesh_sword_e")
+
+[node name="RimLight" type="Node" parent="."]
+script = ExtResource("rim1")
