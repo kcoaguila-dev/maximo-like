@@ -48,20 +48,43 @@ func _connect_shake_sources() -> void:
 
 func rotate_by(dx: float, dy: float) -> void:
 	_manual_look_left = cfg.camera_auto_align_delay
-	yaw -= dx * cfg.camera_sensitivity * 200.0 * 0.01
-	pitch = CameraMath.clamp_pitch(pitch + dy * cfg.camera_sensitivity * 200.0 * 0.01, cfg)
+	var s: float = cfg.camera_sensitivity * GameSettings.mouse_sensitivity * 200.0 * 0.01
+	yaw -= dx * s
+	pitch = CameraMath.clamp_pitch(pitch + dy * s, cfg)
+
+## Pure shaping (unit-tested): radial deadzone rescale so the stick
+## starts at 0 exactly at the deadzone edge and reaches 1 at full
+## tilt, then the sensitivity multiplier (rad/s at full tilt), then
+## the user's invert flags.
+static func shape_look(raw: Vector2, deadzone: float, sens: float, inv_x: bool, inv_y: bool) -> Vector2:
+	var m: float = raw.length()
+	if m <= deadzone or m < 0.001:
+		return Vector2.ZERO
+	var scaled: float = minf((m - deadzone) / (1.0 - deadzone), 1.0)
+	var v: Vector2 = raw / m * scaled * sens
+	if inv_x:
+		v.x = -v.x
+	if inv_y:
+		v.y = -v.y
+	return v
 
 func apply_joy_look(look: Vector2, delta: float) -> void:
-	if look.length() > 0.05:
-		_manual_look_left = cfg.camera_auto_align_delay
-	yaw -= look.x * 2.4 * delta
-	pitch = CameraMath.clamp_pitch(pitch + look.y * 2.4 * delta, cfg)
+	GameSettings.ensure_loaded()
+	var v: Vector2 = shape_look(look, GameSettings.deadzone,
+			GameSettings.pad_sensitivity, GameSettings.invert_x, GameSettings.invert_y)
+	if v == Vector2.ZERO:
+		return
+	_manual_look_left = cfg.camera_auto_align_delay
+	yaw -= v.x * delta
+	pitch = CameraMath.clamp_pitch(pitch + v.y * delta, cfg)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		GameSettings.ensure_loaded()
 		_manual_look_left = cfg.camera_auto_align_delay
-		yaw -= event.relative.x * cfg.camera_sensitivity
-		pitch = CameraMath.clamp_pitch(pitch + event.relative.y * cfg.camera_sensitivity, cfg)
+		var s: float = cfg.camera_sensitivity * GameSettings.mouse_sensitivity
+		yaw -= event.relative.x * s
+		pitch = CameraMath.clamp_pitch(pitch + event.relative.y * s, cfg)
 
 func _process(delta: float) -> void:
 	if _manual_look_left > 0.0:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=115 format=3 uid="uid://grim_stage01_v2"]
+[gd_scene load_steps=116 format=3 uid="uid://grim_stage01_v2"]
 
 
 
@@ -9,6 +9,8 @@
 [ext_resource type="Script" path="res://src/vfx/combat_vfx.gd" id="cv"]
 
 [ext_resource type="Script" path="res://src/ui/menu_overlay.gd" id="mo"]
+
+[ext_resource type="Script" path="res://src/ui/settings_panel.gd" id="mset"]
 
 [ext_resource type="Script" path="res://src/vfx/ambient_motes.gd" id="am2"]
 
@@ -457,6 +459,13 @@ script = ExtResource("am2")
 [node name="MenuOverlay" type="CanvasLayer" parent="."]
 script = ExtResource("mo")
 
+[node name="Vignette" type="ColorRect" parent="MenuOverlay"]
+visible = false
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0.02, 0.02, 0.05, 0.55)
+
 [node name="Title" type="PanelContainer" parent="MenuOverlay"]
 visible = false
 anchor_right = 1.0
@@ -483,16 +492,19 @@ horizontal_alignment = 1
 [node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]
 text = "Click to Play"
 
+[node name="SettingsBtn" type="Button" parent="MenuOverlay/Title/VBox"]
+text = "Settings"
+
 [node name="Pause" type="PanelContainer" parent="MenuOverlay"]
 visible = false
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -320.0
-offset_top = -190.0
-offset_right = 320.0
-offset_bottom = 190.0
+offset_left = -330.0
+offset_top = -265.0
+offset_right = 330.0
+offset_bottom = 265.0
 theme_override_styles/panel = SubResource("menupanel")
 
 [node name="VBox" type="VBoxContainer" parent="MenuOverlay/Pause"]
@@ -505,12 +517,35 @@ horizontal_alignment = 1
 [node name="Resume" type="Button" parent="MenuOverlay/Pause/VBox"]
 text = "Resume"
 
+[node name="SettingsBtn" type="Button" parent="MenuOverlay/Pause/VBox"]
+text = "Settings"
+
 [node name="Restart" type="Button" parent="MenuOverlay/Pause/VBox"]
 text = "Restart Stage"
 
-[node name="ControlsFull" type="Label" parent="MenuOverlay/Pause/VBox"]
-text = "WASD / Left Stick — Move\nSpace / Cross — Jump (x2 in air)\nLMB / J / Square — Attack (3-hit combo)\nC / Circle, in air — Plunge (pogo off enemies)\nRMB / K / L1 — Guard\nE / L / R1 — Shield Throw (earns charges on kills)\nTab / R3 — Lock-On\nEsc / Options — Pause"
+[node name="ControlsHead" type="Label" parent="MenuOverlay/Pause/VBox"]
+text = "— CONTROLS —"
 horizontal_alignment = 1
+
+[node name="ControlsGrid" type="GridContainer" parent="MenuOverlay/Pause/VBox"]
+columns = 2
+theme_override_constants/h_separation = 26
+theme_override_constants/v_separation = 8
+
+[node name="Settings" type="PanelContainer" parent="MenuOverlay"]
+visible = false
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -250.0
+offset_right = 320.0
+offset_bottom = 250.0
+script = ExtResource("mset")
+
+[node name="Body" type="VBoxContainer" parent="MenuOverlay/Settings"]
+theme_override_constants/separation = 10
 
 [node name="Stage01V2Terrain" parent="." instance=ExtResource("tv2")]
 
@@ -1154,11 +1189,11 @@ transform = Transform3D(-0.171, 0, 0.119, 0, 0.146, 0, -0.119, 0, -0.171, -0.584
 [node name="Bones6" parent="Zone3/Dressing" instance=ExtResource("hw_bone_A")]
 transform = Transform3D(-0.998, 0, 0.063, 0, 1, 0, -0.063, 0, -0.998, 0.667, -0.23, -8.509)
 
-[node name="Tree5" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_medium")]
-transform = Transform3D(0.697, 0, 0.717, 0, 1, 0, -0.717, 0, 0.697, -13, -1.516, -14)
+[node name="Tree5" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_large_decorated")]
+transform = Transform3D(0.702, 0, 0.384, 0, 0.8, 0, -0.384, 0, 0.702, -13, -1.466, -14)
 
-[node name="Tree6" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_large")]
-transform = Transform3D(-0.375, 0, 0.818, 0, 0.9, 0, -0.818, 0, -0.375, -1, -1.844, -28)
+[node name="Tree6" parent="Zone3/Dressing" instance=ExtResource("hw_tree_dead_large_decorated")]
+transform = Transform3D(-0.395, 0, 0.864, 0, 0.95, 0, -0.864, 0, -0.395, -1, -1.794, -28)
 
 [node name="Spitter2" parent="Zone3" instance=ExtResource("sp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, -0.641, -13.5)

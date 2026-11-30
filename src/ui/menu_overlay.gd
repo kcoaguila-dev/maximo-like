@@ -1,25 +1,49 @@
 class_name MenuOverlay
 extends CanvasLayer
-## Title + pause overlay for Stage 1 (web/demo glue). Shows the title
-## over the live moonlit scene and pauses until Click to Play captures
-## the mouse; Esc toggles the pause menu. Automated runs skip it
-## entirely — headless display or player.input_locked_for_test — so
-## tests, the bot, and captures never meet a paused tree.
+## Title + pause overlay for Stage 1 (web/demo glue), gothic styled
+## via menu_style.gd, with a Settings panel (game_settings.gd /
+## settings_panel.gd). Esc or gamepad Start toggles pause; Esc backs
+## out of Settings. Automated runs skip it entirely — headless
+## display or player.input_locked_for_test — so tests, the bot, and
+## captures never meet a paused tree.
 
 var title_shown: bool = false
 var pause_shown: bool = false
+var settings_shown: bool = false
 var _active: bool = false
+var _from_title: bool = false
 
 @onready var title_panel: PanelContainer = $Title
 @onready var pause_panel: PanelContainer = $Pause
+@onready var settings_panel: PanelContainer = $Settings
+@onready var vignette: ColorRect = $Vignette
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	layer = 10
 	$Title/VBox/Play.pressed.connect(_on_play)
+	$Title/VBox/SettingsBtn.pressed.connect(func() -> void: _open_settings(true))
 	$Pause/VBox/Resume.pressed.connect(_on_resume)
+	$Pause/VBox/SettingsBtn.pressed.connect(func() -> void: _open_settings(false))
 	$Pause/VBox/Restart.pressed.connect(_on_restart)
+	settings_panel.closed.connect(_close_settings)
+	_style()
+	MenuStyle.build_controls($Pause/VBox/ControlsGrid)
+	Input.joy_connection_changed.connect(
+			func(_d: int, _c: bool) -> void: MenuStyle.build_controls($Pause/VBox/ControlsGrid))
 	_check_skip.call_deferred()
+
+func _style() -> void:
+	pause_panel.add_theme_stylebox_override("panel", MenuStyle.panel_style())
+	settings_panel.add_theme_stylebox_override("panel", MenuStyle.panel_style())
+	MenuStyle.font_label($Title/VBox/GameTitle, 46, MenuStyle.GOLD, true)
+	MenuStyle.font_label($Title/VBox/Tagline, 15, Color(0.75, 0.74, 0.80))
+	MenuStyle.font_label($Title/VBox/Controls, 12, MenuStyle.DIM)
+	MenuStyle.font_label($Pause/VBox/PausedLabel, 32, MenuStyle.GOLD, true)
+	MenuStyle.font_label($Pause/VBox/ControlsHead, 13, MenuStyle.GOLD)
+	for b in [$Title/VBox/Play, $Title/VBox/SettingsBtn, $Pause/VBox/Resume,
+			$Pause/VBox/SettingsBtn, $Pause/VBox/Restart]:
+		MenuStyle.style_button(b)
 
 func _check_skip() -> void:
 	var locked: bool = false
@@ -37,6 +61,7 @@ func _show_title() -> void:
 	title_panel.visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	$Title/VBox/Play.grab_focus()
 
 func _on_play() -> void:
 	title_shown = false
@@ -45,25 +70,61 @@ func _on_play() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 func _input(event: InputEvent) -> void:
-	if not _active or title_shown:
+	if not _active:
+		return
+	if event is InputEventJoypadButton and event.pressed \
+			and event.button_index == JOY_BUTTON_START and not title_shown:
+		toggle_pause()
 		return
 	if event.is_action_pressed("ui_cancel"):
-		toggle_pause()
+		if settings_shown:
+			_close_settings()
+		elif not title_shown:
+			toggle_pause()
 
 func toggle_pause() -> void:
+	if settings_shown:
+		_close_settings()
+		if _from_title:
+			return
 	if pause_shown:
 		_on_resume()
 		return
 	pause_shown = true
 	pause_panel.visible = true
+	vignette.visible = true
 	get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	$Pause/VBox/Resume.grab_focus()
 
 func _on_resume() -> void:
 	pause_shown = false
+	settings_shown = false
 	pause_panel.visible = false
+	settings_panel.visible = false
+	vignette.visible = false
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+func _open_settings(from_title: bool) -> void:
+	_from_title = from_title
+	settings_shown = true
+	title_panel.visible = false
+	pause_panel.visible = false
+	settings_panel.visible = true
+	vignette.visible = true
+	settings_panel.open()
+
+func _close_settings() -> void:
+	settings_shown = false
+	settings_panel.visible = false
+	if _from_title:
+		title_panel.visible = true
+		vignette.visible = false
+		$Title/VBox/Play.grab_focus()
+	else:
+		pause_panel.visible = true
+		$Pause/VBox/Resume.grab_focus()
 
 func _on_restart() -> void:
 	get_tree().paused = false

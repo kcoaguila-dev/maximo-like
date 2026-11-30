@@ -157,6 +157,7 @@ def register_resources():
     ext("am", "Script", "res://src/audio/audio_manager.gd")
     ext("cv", "Script", "res://src/vfx/combat_vfx.gd")
     ext("mo", "Script", "res://src/ui/menu_overlay.gd")
+    ext("mset", "Script", "res://src/ui/settings_panel.gd")
     ext("am2", "Script", "res://src/vfx/ambient_motes.gd")
     ext("lk", "Script", P + "ambush_lockdown.gd")
     ext("hb", "Script", P + "hazard_basin.gd")
@@ -300,6 +301,9 @@ def infra_nodes():
     node('[node name="AmbientMotes" type="Node3D" parent="."]', ['script = ExtResource("am2")'])
     # Menu overlay (title + pause).
     node('[node name="MenuOverlay" type="CanvasLayer" parent="."]', ['script = ExtResource("mo")'])
+    node('[node name="Vignette" type="ColorRect" parent="MenuOverlay"]',
+         ["visible = false", "anchor_right = 1.0", "anchor_bottom = 1.0",
+          "mouse_filter = 2", "color = Color(0.02, 0.02, 0.05, 0.55)"])
     node('[node name="Title" type="PanelContainer" parent="MenuOverlay"]',
          ["visible = false", "anchor_right = 1.0", "anchor_bottom = 1.0",
           'theme_override_styles/panel = SubResource("menubg")'])
@@ -314,10 +318,12 @@ def infra_nodes():
           "horizontal_alignment = 1"])
     node('[node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]',
          ['text = "Click to Play"'])
+    node('[node name="SettingsBtn" type="Button" parent="MenuOverlay/Title/VBox"]',
+         ['text = "Settings"'])
     node('[node name="Pause" type="PanelContainer" parent="MenuOverlay"]',
          ["visible = false", "anchor_left = 0.5", "anchor_top = 0.5",
-          "anchor_right = 0.5", "anchor_bottom = 0.5", "offset_left = -320.0",
-          "offset_top = -190.0", "offset_right = 320.0", "offset_bottom = 190.0",
+          "anchor_right = 0.5", "anchor_bottom = 0.5", "offset_left = -330.0",
+          "offset_top = -265.0", "offset_right = 330.0", "offset_bottom = 265.0",
           'theme_override_styles/panel = SubResource("menupanel")'])
     node('[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Pause"]',
          ["theme_override_constants/separation = 10"])
@@ -325,11 +331,22 @@ def infra_nodes():
          ['text = "PAUSED"', "horizontal_alignment = 1"])
     node('[node name="Resume" type="Button" parent="MenuOverlay/Pause/VBox"]',
          ['text = "Resume"'])
+    node('[node name="SettingsBtn" type="Button" parent="MenuOverlay/Pause/VBox"]',
+         ['text = "Settings"'])
     node('[node name="Restart" type="Button" parent="MenuOverlay/Pause/VBox"]',
          ['text = "Restart Stage"'])
-    node('[node name="ControlsFull" type="Label" parent="MenuOverlay/Pause/VBox"]',
-         ['text = "WASD / Left Stick — Move\\nSpace / Cross — Jump (x2 in air)\\nLMB / J / Square — Attack (3-hit combo)\\nC / Circle, in air — Plunge (pogo off enemies)\\nRMB / K / L1 — Guard\\nE / L / R1 — Shield Throw (earns charges on kills)\\nTab / R3 — Lock-On\\nEsc / Options — Pause"',
-          "horizontal_alignment = 1"])
+    node('[node name="ControlsHead" type="Label" parent="MenuOverlay/Pause/VBox"]',
+         ['text = "— CONTROLS —"', "horizontal_alignment = 1"])
+    node('[node name="ControlsGrid" type="GridContainer" parent="MenuOverlay/Pause/VBox"]',
+         ["columns = 2", "theme_override_constants/h_separation = 26",
+          "theme_override_constants/v_separation = 8"])
+    node('[node name="Settings" type="PanelContainer" parent="MenuOverlay"]',
+         ["visible = false", "anchor_left = 0.5", "anchor_top = 0.5",
+          "anchor_right = 0.5", "anchor_bottom = 0.5", "offset_left = -320.0",
+          "offset_top = -250.0", "offset_right = 320.0", "offset_bottom = 250.0",
+          'script = ExtResource("mset")'])
+    node('[node name="Body" type="VBoxContainer" parent="MenuOverlay/Settings"]',
+         ["theme_override_constants/separation = 10"])
 
 
 # ---------------------------------------------------------------- zones 1-4

@@ -9,6 +9,8 @@ const StageValidatorScript := preload("res://src/core/stage_validator.gd")
 const MovementMathScript := preload("res://src/core/movement_math.gd")
 const CameraMathScript := preload("res://src/core/camera_math.gd")
 const StageScoreScript := preload("res://src/core/stage_score.gd")
+const CameraRigScript := preload("res://src/entities/player/camera_rig.gd")
+const PlayerInputScript := preload("res://src/entities/player/player_input.gd")
 
 var failures: int = 0
 var total: int = 0
@@ -130,6 +132,25 @@ func _initialize() -> void:
 	check(StageScoreScript.compute_rank(6, 12, 0, 4, 3) == "B", "rank B: 50% kills")
 	check(StageScoreScript.compute_rank(5, 12, 4, 4, 0) == "C", "rank C: cleared under 50% kills")
 	check(StageScoreScript.compute_rank(0, 0, 0, 0, 0) == "C", "rank: empty stage is C (no div by zero)")
+
+	# --- Gamepad camera shaping: deadzone / sensitivity / invert ---
+	var sh = CameraRigScript.shape_look
+	check(sh.call(Vector2(0.10, 0.0), 0.15, 2.4, false, false) == Vector2.ZERO,
+			"shape_look: inside deadzone reads zero")
+	check(approx(sh.call(Vector2(1, 0), 0.15, 2.4, false, false).x, 2.4),
+			"shape_look: full tilt = sensitivity (2.4 rad/s)")
+	check(approx(sh.call(Vector2(0.575, 0), 0.15, 2.4, false, false).x, 1.2),
+			"shape_look: radial rescale maps deadzone edge to 0, full to 1")
+	check(approx(sh.call(Vector2(1, 0), 0.15, 2.4, true, false).x, -2.4),
+			"shape_look: invert X flips yaw")
+	check(approx(sh.call(Vector2(0, 1), 0.15, 2.4, false, true).y, -2.4),
+			"shape_look: invert Y flips pitch")
+	check(approx(sh.call(Vector2(1, 0), 0.15, 5.0, false, false).x, 5.0),
+			"shape_look: sensitivity slider scales output")
+	var sl = PlayerInputScript.strongest_look
+	check(sl.call([Vector2(0.1, 0), Vector2(0.0, -0.8), Vector2(0.3, 0.3)]) == Vector2(0, -0.8),
+			"strongest_look: the pushed pad wins across devices")
+	check(sl.call([]) == Vector2.ZERO, "strongest_look: no pads reads zero")
 
 	_finish()
 

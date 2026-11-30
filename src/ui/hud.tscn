@@ -1,79 +1,19 @@
-[gd_scene load_steps=2 format=3 uid="uid://grim_hud"]
+[gd_scene load_steps=3 format=3 uid="uid://grim_hud"]
 
 [ext_resource type="Script" path="res://src/ui/hud.gd" id="1"]
+[ext_resource type="Script" path="res://src/ui/hud_art.gd" id="2"]
 
 [node name="HUD" type="CanvasLayer"]
 script = ExtResource("1")
 
-[node name="Panel" type="PanelContainer" parent="."]
-offset_left = 10.0
-offset_top = 10.0
-offset_right = 262.0
-offset_bottom = 122.0
-
-[node name="VBox" type="VBoxContainer" parent="Panel"]
-theme_override_constants/separation = 4
-
-[node name="ArmorRow" type="HBoxContainer" parent="Panel/VBox"]
-theme_override_constants/separation = 8
-
-[node name="Tier" type="Label" parent="Panel/VBox/ArmorRow"]
-text = "SILVER"
-
-[node name="Pips" type="HBoxContainer" parent="Panel/VBox/ArmorRow"]
-theme_override_constants/separation = 3
-
-[node name="Pip1" type="ColorRect" parent="Panel/VBox/ArmorRow/Pips"]
-custom_minimum_size = Vector2(14, 14)
-
-[node name="Pip2" type="ColorRect" parent="Panel/VBox/ArmorRow/Pips"]
-custom_minimum_size = Vector2(14, 14)
-
-[node name="Pip3" type="ColorRect" parent="Panel/VBox/ArmorRow/Pips"]
-custom_minimum_size = Vector2(14, 14)
-
-[node name="ShieldRow" type="HBoxContainer" parent="Panel/VBox"]
-theme_override_constants/separation = 8
-
-[node name="Cap" type="Label" parent="Panel/VBox/ShieldRow"]
-text = "SHIELD"
-
-[node name="Bar" type="ProgressBar" parent="Panel/VBox/ShieldRow"]
-custom_minimum_size = Vector2(0, 10)
-size_flags_horizontal = 3
-show_percentage = false
-
-[node name="ThrowRow" type="HBoxContainer" parent="Panel/VBox"]
-theme_override_constants/separation = 8
-
-[node name="Cap" type="Label" parent="Panel/VBox/ThrowRow"]
-text = "THROW"
-
-[node name="Pips" type="HBoxContainer" parent="Panel/VBox/ThrowRow"]
-theme_override_constants/separation = 3
-
-[node name="TPip1" type="ColorRect" parent="Panel/VBox/ThrowRow/Pips"]
-custom_minimum_size = Vector2(10, 10)
-
-[node name="TPip2" type="ColorRect" parent="Panel/VBox/ThrowRow/Pips"]
-custom_minimum_size = Vector2(10, 10)
-
-[node name="TPip3" type="ColorRect" parent="Panel/VBox/ThrowRow/Pips"]
-custom_minimum_size = Vector2(10, 10)
-
-[node name="SpiritRow" type="HBoxContainer" parent="Panel/VBox"]
-theme_override_constants/separation = 8
-
-[node name="Cap" type="Label" parent="Panel/VBox/SpiritRow"]
-text = "SPIRITS"
-
-[node name="Bar" type="ProgressBar" parent="Panel/VBox/SpiritRow"]
-custom_minimum_size = Vector2(0, 10)
-size_flags_horizontal = 3
-show_percentage = false
-
-[node name="Gold" type="Label" parent="Panel/VBox"]
-text = "GOLD 0"
+[node name="HudArt" type="Control" parent="."]
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 294.0
+offset_bottom = 152.0
+scale = Vector2(1.25, 1.25)
+mouse_filter = 2
+script = ExtResource("2")
 
 [node name="Label" type="Label" parent="."]
 visible = false

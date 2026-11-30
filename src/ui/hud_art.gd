@@ -1,0 +1,118 @@
+extends Control
+## Borderless gothic HUD art (drawn, no panel): Ember Core medallion,
+## diamond armor pips, tapered sapphire shield bar, gold throw
+## chevrons, slim spirit bar, coin + serif numeral. State is pushed
+## in by hud.gd from player signals — this control only draws.
+
+const FONT := preload("res://assets/fonts/Cinzel-Bold.ttf")
+const IRON := Color(0.10, 0.10, 0.13)
+const IRON_LINE := Color(0.48, 0.45, 0.52)
+const INNER := Color(0.06, 0.06, 0.09)
+const DARK := Color(0.13, 0.13, 0.17)
+const GOLD := Color(0.98, 0.80, 0.30)
+const SAPPHIRE := Color(0.30, 0.55, 0.98)
+const BROKEN := Color(0.45, 0.45, 0.52)
+const CYAN := Color(0.35, 0.90, 0.95)
+const GEM_COLORS: Array = [Color(0.35, 0.35, 0.40), Color(1.0, 0.55, 0.18),
+		Color(0.85, 0.90, 1.0), Color(1.0, 0.82, 0.32)]
+
+var tier: int = 2
+var hp: int = 2
+var shield_frac: float = 1.0
+var shield_broken: bool = false
+var throw_full: int = 3
+var throw_half: bool = false
+var spirit_frac: float = 0.0
+var gold: int = 0
+var _pulse: float = 0.0
+
+func _process(delta: float) -> void:
+	_pulse += delta
+	queue_redraw()
+
+func _draw() -> void:
+	_medallion(Vector2(40, 40))
+	for i in 3:
+		_diamond(Vector2(88 + i * 28, 27), i < hp)
+	_bar(Vector2(84, 47), shield_frac)
+	for i in 3:
+		_chevron(Vector2(94 + i * 28, 79), i < throw_full,
+				i == throw_full and throw_half)
+	_spirit(Vector2(14, 102))
+	_coin(Vector2(22, 124))
+
+func _medallion(c: Vector2) -> void:
+	var gem: Color = GEM_COLORS[tier]
+	var glow_a: float = 0.30 + (0.18 * sin(_pulse * 4.5) if tier == 1 else 0.0)
+	draw_circle(c, 27.0, Color(gem, glow_a))
+	draw_circle(c, 30.0, IRON)
+	draw_arc(c, 30.0, 0.0, TAU, 48, IRON_LINE, 2.5)
+	draw_arc(c, 24.5, 0.0, TAU, 40, Color(IRON_LINE, 0.5), 1.0)
+	for a in [0.78, 2.36, 3.93, 5.50]:
+		draw_circle(c + Vector2(cos(a), sin(a)) * 30.0, 2.0, IRON_LINE)
+	draw_circle(c, 22.0, INNER)
+	var pts := PackedVector2Array([c + Vector2(0, -16), c + Vector2(11, -5),
+			c + Vector2(6, 11), c + Vector2(0, 15), c + Vector2(-6, 11),
+			c + Vector2(-11, -5)])
+	draw_colored_polygon(pts, gem)
+	draw_colored_polygon(PackedVector2Array([pts[0], pts[1], pts[5]]),
+			Color(1, 1, 1, 0.30))
+	draw_line(pts[0], pts[3], Color(0, 0, 0, 0.25), 1.0)
+
+func _diamond(c: Vector2, lit: bool) -> void:
+	var pts := PackedVector2Array([c + Vector2(0, -11), c + Vector2(11, 0),
+			c + Vector2(0, 11), c + Vector2(-11, 0)])
+	if lit:
+		draw_colored_polygon(pts, Color(0.88, 0.92, 0.98))
+		draw_colored_polygon(PackedVector2Array([pts[0], pts[1], pts[3]]),
+				Color(1, 1, 1, 0.35))
+	else:
+		draw_colored_polygon(pts, DARK)
+	pts.append(pts[0])
+	draw_polyline(pts, IRON_LINE, 1.2)
+
+func _bar(o: Vector2, frac: float) -> void:
+	var full := PackedVector2Array([o, o + Vector2(168, 1.5),
+			o + Vector2(180, 7), o + Vector2(168, 12.5), o + Vector2(0, 14)])
+	draw_colored_polygon(full, DARK)
+	if frac > 0.01:
+		var w: float = 180.0 * frac
+		draw_colored_polygon(PackedVector2Array([o, o + Vector2(w - 12, 1.5),
+				o + Vector2(w, 7), o + Vector2(w - 12, 12.5), o + Vector2(0, 14)]),
+				BROKEN if shield_broken else SAPPHIRE)
+	if shield_broken:
+		for pts in [[Vector2(30, 1), Vector2(36, 6), Vector2(31, 13)],
+				[Vector2(95, 2), Vector2(90, 7), Vector2(97, 12)]]:
+			var line := PackedVector2Array()
+			for q in pts:
+				line.append(o + q)
+			draw_polyline(line, Color(0.05, 0.05, 0.07), 1.4)
+	full.append(full[0])
+	draw_polyline(full, IRON_LINE, 1.2)
+
+func _chevron(c: Vector2, full: bool, half: bool) -> void:
+	var pts := PackedVector2Array([c + Vector2(-12, -7), c + Vector2(0, 2),
+			c + Vector2(12, -7), c + Vector2(12, -2), c + Vector2(0, 7),
+			c + Vector2(-12, -2)])
+	if full:
+		draw_circle(c, 11.0, Color(GOLD, 0.22))
+		draw_colored_polygon(pts, GOLD)
+	elif half:
+		draw_colored_polygon(pts, GOLD.darkened(0.45))
+	else:
+		draw_colored_polygon(pts, DARK)
+		pts.append(pts[0])
+		draw_polyline(pts, Color(IRON_LINE, 0.6), 1.0)
+
+func _spirit(o: Vector2) -> void:
+	draw_rect(Rect2(o, Vector2(180, 6)), DARK)
+	if spirit_frac > 0.01:
+		draw_rect(Rect2(o, Vector2(180.0 * spirit_frac, 6)), CYAN)
+	draw_rect(Rect2(o, Vector2(180, 1.2)), Color(1, 1, 1, 0.18))
+
+func _coin(c: Vector2) -> void:
+	draw_circle(c, 8.0, Color(0.80, 0.60, 0.18))
+	draw_circle(c, 5.5, GOLD)
+	draw_arc(c, 8.0, 0.0, TAU, 24, Color(0.55, 0.40, 0.10), 1.2)
+	draw_string(FONT, Vector2(38, 130), str(gold), HORIZONTAL_ALIGNMENT_LEFT,
+			-1.0, 19, Color(0.96, 0.83, 0.42))
