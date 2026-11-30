@@ -33,10 +33,30 @@ func _on_switch_rung(_switch_node) -> void:
 		shape_node.disabled = true
 		opened.emit()
 
+var _prompt_on: bool = false
+
 func _physics_process(delta: float) -> void:
 	if unlocked and rise < 4.0:
 		rise = minf(rise + delta * 1.6, 4.0)
 		global_position.y = start_y + rise
+	_update_prompt()
+
+## Teaching, in the HUD's own context-prompt line (the shrine
+## pattern): while the player stands before the locked gate it
+## says what opens it. A floating billboard inscription was
+## tried first and looked awful - huge, clipped, mid-air.
+func _update_prompt() -> void:
+	var near: bool = false
+	if not unlocked:
+		var ps: Array = get_tree().get_nodes_in_group("player")
+		if ps.size() > 0:
+			near = global_position.distance_to((ps[0] as Node3D).global_position) < 5.0
+	if near == _prompt_on:
+		return
+	_prompt_on = near
+	var hud = get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("set_interact_prompt"):
+		hud.set_interact_prompt("THE GATE IS SEALED - RING BOTH BELLS ON THIS TERRACE\nONE BY SWORD · ONE BY PLUNGE FROM ABOVE" if near else "")
 
 func is_open() -> bool:
 	return unlocked and rise >= 4.0

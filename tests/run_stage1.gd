@@ -86,6 +86,28 @@ func _run() -> void:
 	# signal-driven cue (swings, barks, hits) unconnected.
 	var stage_am = stage.get_node("AudioManager")
 	check(stage_am._player != null, "stage audio: manager connected to the player after ready")
+	# Sealed gate teaching: standing before the locked gate puts
+	# the rule in the HUD context prompt (no floating billboard).
+	var gate_hud = stage.get_node("HUD")
+	p.global_position = Vector3(27, 6, -34)
+	for i in 20:
+		await physics_frame
+	check(gate_hud.prompt_label.text.contains("BELLS"), "gate prompt: locked gate explains itself nearby")
+	p.global_position = Vector3(-38, 1, 20)
+	for i in 20:
+		await physics_frame
+	check(gate_hud.prompt_label.text == "", "gate prompt: clears when the player walks away")
+	# Buried chest teaching: the seal explains itself nearby, a
+	# sword hit is refused (not silent), a plunge opens it.
+	var chest = stage.get_node("Zone1/ChestPlaza")
+	p.global_position = Vector3(-32.5, 1.5, 25.5)
+	for i in 20:
+		await physics_frame
+	check(gate_hud.prompt_label.text.contains("PLUNGE"), "chest prompt: buried chest names the plunge nearby")
+	check(chest.take_hit(10, p.global_position, {}) == false and not chest.opened, "chest: sword hit refused, stays sealed")
+	# (Plunge-open + payout are covered by the suite's own
+	# starter-pocket chest segment below; opening a second chest
+	# here would skew its secrets-found count.)
 
 	# Menu overlay must never block automated runs.
 	var overlay = stage.get_node("MenuOverlay")

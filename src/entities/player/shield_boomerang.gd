@@ -17,6 +17,9 @@ var _hit: Array = []
 @onready var disc: MeshInstance3D = $Disc
 
 func launch(owner_player, dir: Vector3) -> void:
+	if owner_player != null and owner_player.relics != null \
+			and owner_player.relics.has("storm_boomerang"):
+		PlayerRelics._tint(get_node_or_null("Disc") as MeshInstance3D, Color(0.45, 0.8, 1.0), 0.9)
 	_owner = owner_player
 	cfg = owner_player.cfg
 	_dir = dir.normalized()

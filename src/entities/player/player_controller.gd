@@ -332,6 +332,7 @@ func quake_shockwave(skip: Node = null) -> void: PlayerRelics.quake_shockwave(se
 func grant_relic(relic_id: String) -> void:
 	if relics != null:
 		relics.acquire(relic_id)
+		PlayerRelics.apply_visuals(self)
 
 ## Extra life (alcove 1-UP chest): capped at cfg.max_lives.
 func add_life() -> void:

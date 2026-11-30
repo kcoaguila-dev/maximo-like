@@ -17,6 +17,13 @@ var _go_panel: PanelContainer = null
 var _go_stats: Label = null
 var _go_retry: Button = null
 var _active: bool = false
+## The same physical Start press reaches this overlay twice: as
+## an _input event and as a _process poll edge. The first
+## delivery consumes the press; the echo is ignored until the
+## button is seen released (poll mask or release event). Without
+## this, Start paused and instantly resumed - "the pause button
+## does nothing".
+var _start_consumed: bool = false
 var _from_title: bool = false
 var _pad_mask_prev: int = 0
 var _pad_poll_t: float = 0.0
@@ -145,6 +152,8 @@ func _process(delta: float) -> void:
 				mask |= 1 << b
 	var edges: int = mask & ~_pad_mask_prev
 	_pad_mask_prev = mask
+	if mask & (1 << JOY_BUTTON_START) == 0:
+		_start_consumed = false
 	if title_shown:
 		var pads: Array = Input.get_connected_joypads()
 		var txt: String = "GAMEPAD: NONE — PRESS ANY PAD BUTTON TO WAKE IT" \
@@ -170,7 +179,8 @@ func _handle_pad_edges(edges: int) -> void:
 		return
 	# Start only: no other button may pause/resume from the poll
 	# (R3 is Lock-On in gameplay — it must never reach this branch).
-	if edges & (1 << JOY_BUTTON_START) != 0:
+	if edges & (1 << JOY_BUTTON_START) != 0 and not _start_consumed:
+		_start_consumed = true
 		if game_over_shown:
 			if not settings_shown:
 				_on_retry()
@@ -251,9 +261,16 @@ func _on_play() -> void:
 func _input(event: InputEvent) -> void:
 	if not _active:
 		return
+	if event is InputEventJoypadButton and not event.pressed \
+			and event.button_index == JOY_BUTTON_START:
+		_start_consumed = false
+		return
 	if event is InputEventJoypadButton and event.pressed:
 		_joy_input_frame = Engine.get_process_frames()
+		if event.button_index == JOY_BUTTON_START and _start_consumed:
+			return
 		if event.button_index == JOY_BUTTON_START:
+			_start_consumed = true
 			if title_shown:
 				_on_play()
 			elif not settings_shown:

@@ -22,16 +22,32 @@ var pop: float = 0.0
 @onready var seal_mesh: MeshInstance3D = $Seal
 @onready var chest_node: Node3D = $Chest
 
+var _seal_mat: StandardMaterial3D = null
+var _prompt_on: bool = false
+var _refusing: bool = false
+
 func _ready() -> void:
 	add_to_group("breakable")
 	add_to_group("secret")
 	chest_node.visible = false
 	chest_node.position.y = -0.55
+	# Per-instance copy so the seal can breathe a soft amber
+	# pulse (the shared tscn material would pulse every chest
+	# in the stage in lockstep).
+	if seal_mesh.material_override is StandardMaterial3D:
+		_seal_mat = (seal_mesh.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		seal_mesh.material_override = _seal_mat
+
+func _process(_delta: float) -> void:
+	if _seal_mat != null and not opened:
+		var t: float = Time.get_ticks_msec() / 1000.0 + global_position.x * 0.7
+		_seal_mat.emission_energy_multiplier = 0.38 + 0.17 * (0.5 + 0.5 * sin(t * 2.0))
 
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if opened or damage <= 0:
 		return false
 	if not bool(opts.get("plunge", false)):
+		_refuse()
 		return false
 	opened = true
 	seal_mesh.visible = false
@@ -51,7 +67,37 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	secret_found.emit()
 	return true
 
+## A wrong-move hit must SAY so: dull clang + the seal shudders.
+## Silent refusal taught Kazuo the chest "does nothing".
+func _refuse() -> void:
+	if _refusing or not is_inside_tree():
+		return
+	_refusing = true
+	var am = get_tree().get_first_node_in_group("audio_manager")
+	if am and am.has_method("play"):
+		am.play("shield_clang", 0.5)
+	var tw := create_tween()
+	tw.tween_property(seal_mesh, "scale", Vector3(1.1, 1.0, 1.1), 0.06)
+	tw.tween_property(seal_mesh, "scale", Vector3.ONE, 0.12)
+	tw.tween_callback(func() -> void: _refusing = false)
+
 func _physics_process(delta: float) -> void:
+	_update_prompt()
 	if opened and pop < 1.0:
 		pop = minf(pop + delta * 2.5, 1.0)
 		chest_node.position.y = -0.55 + 0.55 * pop
+
+## Teaching, same pattern as the sealed gate: stand near a
+## buried chest and the HUD prompt names the move it wants.
+func _update_prompt() -> void:
+	var near: bool = false
+	if not opened:
+		var ps: Array = get_tree().get_nodes_in_group("player")
+		if ps.size() > 0:
+			near = global_position.distance_to((ps[0] as Node3D).global_position) < 4.0
+	if near == _prompt_on:
+		return
+	_prompt_on = near
+	var hud = get_tree().get_first_node_in_group("hud")
+	if hud and hud.has_method("set_interact_prompt"):
+		hud.set_interact_prompt("BURIED CHEST - PLUNGE FROM ABOVE TO CRACK THE SEAL" if near else "")

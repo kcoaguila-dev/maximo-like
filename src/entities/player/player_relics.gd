@@ -43,3 +43,74 @@ static func quake_shockwave(p, skip: Node) -> void:
 	p.get_parent().add_child(ring)
 	ring.global_position = p.global_position + Vector3(0, 0.25, 0)
 	p.quake_performed.emit(p.global_position)
+
+## --- Persistent relic visuals ------------------------------------
+## A relic you cannot SEE is a relic that feels broken (Kazuo,
+## holding the storm badge: "no visual difference tho"). Each
+## relic marks the gear it empowers with a permanent emissive
+## tint: flameblade fires the sword (+ rising embers), storm
+## charges every shield (and the thrown disc), quake gilds the
+## legs that drive the plunge. Tints duplicate the live material
+## so the Fresnel rim next_pass survives.
+
+static func _find_mesh(root: Node, mesh_name: String) -> MeshInstance3D:
+	for n in root.find_children(mesh_name, "MeshInstance3D", true, false):
+		return n as MeshInstance3D
+	return null
+
+static func _tint(mesh: MeshInstance3D, color: Color, energy: float) -> void:
+	if mesh == null or mesh.has_meta("relic_tint"):
+		return
+	var m: Material = mesh.get_active_material(0)
+	if m is StandardMaterial3D:
+		var d: StandardMaterial3D = (m as StandardMaterial3D).duplicate() as StandardMaterial3D
+		d.emission_enabled = true
+		d.emission = color
+		d.emission_energy_multiplier = energy
+		mesh.material_override = d
+		mesh.set_meta("relic_tint", true)
+
+static func apply_visuals(p: Node) -> void:
+	if p.relics == null:
+		return
+	var visual: Node = p.body_pivot.get_node_or_null("Visual")
+	if visual == null:
+		return
+	if p.relics.has("flameblade"):
+		_tint(_find_mesh(visual, "1H_Sword"), Color(1.0, 0.42, 0.08), 1.1)
+		_tint(_find_mesh(visual, "2H_Sword"), Color(1.0, 0.42, 0.08), 1.1)
+		_add_embers(visual)
+	if p.relics.has("storm_boomerang"):
+		for shield_name in ["Badge_Shield", "Rectangle_Shield", "Round_Shield", "Spike_Shield"]:
+			_tint(_find_mesh(visual, shield_name), Color(0.45, 0.8, 1.0), 0.85)
+	if p.relics.has("quake_plunge"):
+		_tint(_find_mesh(visual, "Knight_LegLeft"), Color(0.9, 0.58, 0.14), 0.5)
+		_tint(_find_mesh(visual, "Knight_LegRight"), Color(0.9, 0.58, 0.14), 0.5)
+
+static func _add_embers(visual: Node) -> void:
+	var sword: MeshInstance3D = _find_mesh(visual, "1H_Sword")
+	if sword == null or sword.get_parent() == null:
+		return
+	var host: Node = sword.get_parent()
+	if host.get_node_or_null("FlameEmbers") != null:
+		return
+	var em := CPUParticles3D.new()
+	em.name = "FlameEmbers"
+	em.amount = 10
+	em.lifetime = 0.55
+	em.local_coords = false
+	em.direction = Vector3(0, 1, 0)
+	em.spread = 28.0
+	em.gravity = Vector3(0, 1.4, 0)
+	em.initial_velocity_min = 0.25
+	em.initial_velocity_max = 0.5
+	em.scale_amount_min = 0.012
+	em.scale_amount_max = 0.03
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.05, 0.05)
+	var qm := StandardMaterial3D.new()
+	qm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.albedo_color = Color(1.0, 0.55, 0.15)
+	quad.material = qm
+	em.mesh = quad
+	host.add_child(em)

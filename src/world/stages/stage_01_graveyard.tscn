@@ -2608,7 +2608,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 8, -54)
 [node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/WallBody2"]
 shape = SubResource("shape_4p2_4p4_1p2")
 
-[node name="Wall3" parent="Zone5/Dressing" instance=ExtResource("dg_wall_doorway")]
+[node name="Wall3" parent="Zone5/Dressing" instance=ExtResource("dg_wall_arched")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 6, -54)
 
 [node name="Wall4" parent="Zone5/Dressing" instance=ExtResource("dg_wall")]
@@ -2665,7 +2665,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 8, -56)
 [node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/WallBody8"]
 shape = SubResource("shape_1p2_4p4_4p2")
 
-[node name="Wall10" parent="Zone5/Dressing" instance=ExtResource("dg_wall_doorway")]
+[node name="Wall10" parent="Zone5/Dressing" instance=ExtResource("dg_wall_arched")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 20, 6, -60)
 
 [node name="Wall11" parent="Zone5/Dressing" instance=ExtResource("dg_wall")]
@@ -2686,7 +2686,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20, 8, -68)
 [node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/WallBody10"]
 shape = SubResource("shape_1p2_4p4_4p2")
 
-[node name="Wall13" parent="Zone5/Dressing" instance=ExtResource("dg_wall_doorway")]
+[node name="Wall13" parent="Zone5/Dressing" instance=ExtResource("dg_wall_arched")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 36, 6, -56)
 
 [node name="SecretWall1" parent="Zone5" instance=ExtResource("sw")]
@@ -2809,7 +2809,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 8, -40)
 [node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/WallBody21"]
 shape = SubResource("shape_4p2_4p4_1p2")
 
-[node name="Wall25" parent="Zone5/Dressing" instance=ExtResource("dg_wall_doorway")]
+[node name="Wall25" parent="Zone5/Dressing" instance=ExtResource("dg_wall_arched")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 6, -40)
 
 [node name="Wall26" parent="Zone5/Dressing" instance=ExtResource("dg_wall_arched")]
@@ -2965,7 +2965,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 8, -54)
 [node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/WallBody38"]
 shape = SubResource("shape_4p2_4p4_1p2")
 
-[node name="ExitArch1" parent="Zone5/Dressing" instance=ExtResource("dg_wall_doorway")]
+[node name="ExitArch1" parent="Zone5/Dressing" instance=ExtResource("dg_wall_arched")]
 transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 49, 6, -56)
 
 [node name="Tile1" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]

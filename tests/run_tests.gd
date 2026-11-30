@@ -45,6 +45,18 @@ func _initialize() -> void:
 				has_joy = true
 		check(has_joy, "InputMap joypad bound: " + action)
 
+	# Norm layout: LT locks on, RT is the heavy/plunge alt.
+	var lt_ok: bool = false
+	for e2 in InputMap.action_get_events("lock_on"):
+		if e2 is InputEventJoypadMotion and (e2 as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_LEFT:
+			lt_ok = true
+	check(lt_ok, "input: LT (left trigger) also locks on - the norm")
+	var rt_ok: bool = false
+	for e3 in InputMap.action_get_events("plunge"):
+		if e3 is InputEventJoypadMotion and (e3 as InputEventJoypadMotion).axis == JOY_AXIS_TRIGGER_RIGHT:
+			rt_ok = true
+	check(rt_ok, "input: RT (right trigger) also plunges/chops - the norm")
+
 	# --- ArmorState ---
 	var a = ArmorStateScript.new(ArmorStateScript.Tier.GOLD)
 	check(a.hp(cfg) == 3, "gold hp 3")
@@ -287,6 +299,10 @@ func _scene_checks() -> void:
 	ev_start.pressed = true
 	mo._input(ev_start)
 	check(not mo.title_shown and not paused, "menu: gamepad Start starts the game from title")
+	var ev_start_rel := InputEventJoypadButton.new()
+	ev_start_rel.button_index = JOY_BUTTON_START
+	ev_start_rel.pressed = false
+	mo._input(ev_start_rel)
 	mo._show_title()
 	play.grab_focus()
 	var ev_a := InputEventJoypadButton.new()
@@ -301,6 +317,19 @@ func _scene_checks() -> void:
 	mo._handle_pad_edges(1 << JOY_BUTTON_START)
 	check(mo.pause_shown and paused, "menu poll: Start pauses")
 	mo._on_resume()
+	mo._input(ev_start_rel)  # the poll press ends (button up)
+	# Start double-delivery (the shipped "pause button does
+	# nothing" bug): one physical press arrives as an _input
+	# event AND as a poll edge - it must pause ONCE, not toggle
+	# straight back off.
+	mo._input(ev_start)
+	check(mo.pause_shown and paused, "menu: Start event pauses during gameplay")
+	mo._handle_pad_edges(1 << JOY_BUTTON_START)
+	check(mo.pause_shown and paused, "menu: poll echo of the same Start press does not unpause")
+	mo._input(ev_start_rel)
+	mo._handle_pad_edges(1 << JOY_BUTTON_START)
+	check(not mo.pause_shown and not paused, "menu: fresh Start press after release resumes")
+	mo._input(ev_start_rel)
 	mo._show_title()
 	play.grab_focus()
 	mo._joy_input_frame = Engine.get_process_frames()

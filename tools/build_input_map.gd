@@ -38,11 +38,12 @@ func _initialize() -> void:
 		"move_back": [key(KEY_S), key(KEY_DOWN), joy_axis(JOY_AXIS_LEFT_Y, 1.0)],
 		"jump": [key(KEY_SPACE), joy_btn(JOY_BUTTON_A)],
 		"attack": [mouse(MOUSE_BUTTON_LEFT), key(KEY_J), joy_btn(JOY_BUTTON_X)],
-		"plunge": [key(KEY_C), key(KEY_Q), joy_btn(JOY_BUTTON_Y)],
+		"plunge": [key(KEY_C), key(KEY_Q), joy_btn(JOY_BUTTON_Y), joy_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0)],
 		"guard": [mouse(MOUSE_BUTTON_RIGHT), key(KEY_K), joy_btn(JOY_BUTTON_LEFT_SHOULDER)],
 		"shield_throw": [key(KEY_L), key(KEY_E), joy_btn(JOY_BUTTON_RIGHT_SHOULDER)],
 		"dodge": [key(KEY_SHIFT), joy_btn(JOY_BUTTON_B)],
-		"lock_on": [key(KEY_TAB), mouse(MOUSE_BUTTON_MIDDLE), joy_btn(JOY_BUTTON_RIGHT_STICK)],
+		"lock_on": [key(KEY_TAB), mouse(MOUSE_BUTTON_MIDDLE), joy_btn(JOY_BUTTON_RIGHT_STICK), joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
+		"interact": [key(KEY_F), joy_btn(JOY_BUTTON_LEFT_STICK)],
 	}
 	for action in table:
 		ProjectSettings.set_setting("input/" + action, {"deadzone": 0.2, "events": table[action]})

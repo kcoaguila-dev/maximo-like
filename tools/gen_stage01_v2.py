@@ -662,7 +662,12 @@ def _wall_seg(parent, x, z, along_z, kind):
     if kind == "S":
         inst(uniq("SecretWall"), "Zone5", "sw", x, 6.0, z, yaw=yaw)
         return
-    eid = {"W": "dg_wall", "D": "dg_wall_doorway", "A": "dg_wall_arched",
+    # "D" (a passage) renders the OPEN arch, never wall_doorway:
+    # that model carries a shut wooden door leaf, and players
+    # stood in front of it asking how to open a door that was
+    # never locked - it has no collision and was always walk-
+    # through. A passage must LOOK like a passage.
+    eid = {"W": "dg_wall", "D": "dg_wall_arched", "A": "dg_wall_arched",
            "C": "dg_wall_cracked"}[kind]
     inst(uniq("Wall"), parent, eid, x, 6.0, z, yaw=yaw)
     if kind in ("W", "A", "C"):
@@ -721,7 +726,7 @@ def zone5():
         _wall_seg(D, x, -58, False, kind)
     for x, kind in ((38, "W"), (42, "A"), (46, "W")):  # exit corridor south
         _wall_seg(D, x, -54, False, kind)
-    inst(uniq("ExitArch"), D, "dg_wall_doorway", 49, 6.0, -56, yaw=math.pi / 2)
+    inst(uniq("ExitArch"), D, "dg_wall_arched", 49, 6.0, -56, yaw=math.pi / 2)
     # Floor + roof tiles.
     grid = [(x, z) for x in (22, 26, 30, 34) for z in (-56, -60, -64, -68)]
     grid += [(30, z) for z in (-42, -46, -50)]

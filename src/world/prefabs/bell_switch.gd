@@ -13,9 +13,25 @@ var has_rung: bool = false
 
 @onready var bell_mesh: MeshInstance3D = $Bell
 
+var _pulse_mat: StandardMaterial3D = null
+
 func _ready() -> void:
 	add_to_group("breakable")
 	add_to_group("switch")
+	# An un-rung bell breathes a soft bronze glow - a switch you
+	# are meant to find should catch the eye from across the
+	# terrace (Kazuo walked past both bells without seeing them).
+	if bell_mesh.material_override is StandardMaterial3D:
+		_pulse_mat = (bell_mesh.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		_pulse_mat.emission_enabled = true
+		_pulse_mat.emission = Color(0.85, 0.55, 0.18)
+		_pulse_mat.emission_energy_multiplier = 0.3
+		bell_mesh.material_override = _pulse_mat
+
+func _process(_delta: float) -> void:
+	if _pulse_mat != null and not has_rung:
+		var t: float = Time.get_ticks_msec() / 1000.0
+		_pulse_mat.emission_energy_multiplier = 0.35 + 0.3 * (0.5 + 0.5 * sin(t * 2.2))
 
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if has_rung or damage <= 0:

@@ -13,6 +13,9 @@ const FONT_R := preload("res://assets/fonts/Cinzel-Regular.ttf")
 var player: Node = null
 var toast: Label = null
 var prompt_label: Label = null
+var banner_title: Label = null
+var banner_sub: Label = null
+var _banner_tween: Tween = null
 var _toast_left: float = 0.0
 var death_rect: ColorRect = null
 var death_banner: Label = null
@@ -40,6 +43,7 @@ func _ready() -> void:
 	add_to_group("hud")
 	_build_toast()
 	_build_prompt()
+	_build_banner()
 	_build_death_overlay()
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
@@ -112,6 +116,62 @@ func set_interact_prompt(text: String) -> void:
 	prompt_label.text = text
 	prompt_label.visible = text != ""
 
+## --- Relic grant banner -----------------------------------------
+## Picking up a relic must SAY what it does (a name-only toast
+## taught Kazuo nothing; he held the storm badge and saw "no
+## visual difference"). Title + one plain line, top-center.
+const RELIC_BLURBS: Dictionary = {
+	"flameblade": "YOUR SWORD BURNS - MELEE HITS DEAL +50%",
+	"storm_boomerang": "YOUR SHIELD THROW CHAINS LIGHTNING TO FOES NEARBY",
+	"quake_plunge": "YOUR PLUNGE SLAMS OUT A SHOCKWAVE",
+}
+
+func _build_banner() -> void:
+	banner_title = _banner_label(30, 118.0)
+	banner_sub = _banner_label(15, 158.0)
+
+func _banner_label(size: int, top: float) -> Label:
+	var l := Label.new()
+	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	l.anchor_left = 0.5
+	l.anchor_right = 0.5
+	l.offset_left = -420.0
+	l.offset_right = 420.0
+	l.offset_top = top
+	l.offset_bottom = top + 34.0
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_override("font", FONT_B)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
+	l.add_theme_constant_override("shadow_offset_x", 2)
+	l.add_theme_constant_override("shadow_offset_y", 2)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	l.visible = false
+	add_child(l)
+	return l
+
+func show_relic_banner(relic_id: String) -> void:
+	if banner_title == null or not RELIC_BLURBS.has(relic_id):
+		return
+	banner_title.text = str(RELIC_NAMES.get(relic_id, relic_id.to_upper()))
+	banner_sub.text = str(RELIC_BLURBS[relic_id])
+	if _banner_tween != null and _banner_tween.is_valid():
+		_banner_tween.kill()
+	for l in [banner_title, banner_sub]:
+		l.visible = true
+		l.modulate.a = 0.0
+	_banner_tween = create_tween()
+	_banner_tween.tween_property(banner_title, "modulate:a", 1.0, 0.25)
+	_banner_tween.parallel().tween_property(banner_sub, "modulate:a", 1.0, 0.25)
+	_banner_tween.tween_interval(2.6)
+	_banner_tween.tween_property(banner_title, "modulate:a", 0.0, 0.5)
+	_banner_tween.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.5)
+	_banner_tween.tween_callback(func() -> void:
+		banner_title.visible = false
+		banner_sub.visible = false)
+
+
 func show_toast(text: String) -> void:
 	toast.text = text
 	toast.visible = true
@@ -119,7 +179,7 @@ func show_toast(text: String) -> void:
 	_toast_left = 2.2
 
 func _on_relic(relic_id: String) -> void:
-	show_toast("RELIC ACQUIRED — %s" % RELIC_NAMES.get(relic_id, relic_id.to_upper()))
+	show_relic_banner(relic_id)
 	_refresh()
 
 func _build_death_overlay() -> void:
