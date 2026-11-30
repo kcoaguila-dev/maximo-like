@@ -4,21 +4,25 @@ extends RefCounted
 ## ps2_textures.gd), nearest-neighbor + triplanar so CSG geometry tiles
 ## cleanly. apply_to_stage routes by node-name prefix so outdoor zones
 ## read as turf + cobble + crag while interiors read as ashlar crypt.
+## Roughness (Phase D audit): the KayKit pack props measure
+## 0.45-0.6; the CSG set used to sit at 0.9-1.0 and read chalky
+## beside them, so the band now runs 0.62-0.85 (grass roughest,
+## timber smoothest) with the ordering preserved.
 
 static func grass_earth_material() -> StandardMaterial3D:
-	return _material(Ps2Textures.grass_image(), 1.0)
+	return _material(Ps2Textures.grass_image(), 0.85)
 
 static func cobble_path_material() -> StandardMaterial3D:
-	return _material(Ps2Textures.cobble_image(), 0.94)
+	return _material(Ps2Textures.cobble_image(), 0.70)
 
 static func cliff_rock_material() -> StandardMaterial3D:
-	return _material(Ps2Textures.cliff_image(), 0.98)
+	return _material(Ps2Textures.cliff_image(), 0.80)
 
 static func crypt_brick_material() -> StandardMaterial3D:
-	return _material(Ps2Textures.brick_image(), 0.95)
+	return _material(Ps2Textures.brick_image(), 0.72)
 
 static func timber_material() -> StandardMaterial3D:
-	return _material(Ps2Textures.timber_image(), 0.9)
+	return _material(Ps2Textures.timber_image(), 0.62)
 
 # Back-compat aliases (older callers/tests).
 static func flagstone_material() -> StandardMaterial3D:

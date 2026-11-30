@@ -155,6 +155,104 @@ func _run() -> void:
 		await physics_frame
 	check(vfx.get_child_count() == base_children, "vfx nodes freed after lifetime (no leaks)")
 
+	# --- Phase D: slash shader, spark pool, flasher, reticle, FOV ---
+	# Freeze the gym roster for this section: it runs ~700 extra
+	# frames with the player teleporting, and a chasing skeleton
+	# otherwise wanders off the gym floor, dies in the void, and
+	# its death fountain spawns 77 m below the loot checks.
+	var foes_d: Array = [gym.get_node("Skeleton"), gym.get_node("Boneguard")]
+	for f in foes_d:
+		f.set_physics_process(false)
+	var arc_shader: Shader = load("res://assets/slash_arc.gdshader")
+	check(arc_shader != null, "slash arc shader loads")
+	var arc_arrays: Array = vfx._get_arc_mesh().surface_get_arrays(0)
+	check(arc_arrays[Mesh.ARRAY_TEX_UV] != null and arc_arrays[Mesh.ARRAY_TEX_UV].size() == arc_arrays[Mesh.ARRAY_VERTEX].size(), "arc mesh carries sweep UVs for the shader")
+	check(vfx._spark_pool.get_child_count() == vfx.cfg.vfx_spark_pool_size, "spark streak pool pre-allocated at tuning size")
+	p.swing_performed.emit(0)
+	var arc_mi: MeshInstance3D = null
+	for c in vfx.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh == vfx._get_arc_mesh():
+			arc_mi = c
+	check(arc_mi != null and arc_mi.material_override is ShaderMaterial
+			and (arc_mi.material_override as ShaderMaterial).shader == arc_shader,
+			"swing arc wears the slash shader material")
+	var arc_col: Color = (arc_mi.material_override as ShaderMaterial).get_shader_parameter("arc_color")
+	check(arc_col.r > 0.85 and arc_col.b > 0.9, "arc color rides the shader parameter (pale steel)")
+	p.hit_landed.emit(p.global_position + Vector3(0, 1, 0), false, false)
+	var streaks_out: int = 0
+	for c in vfx.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh is QuadMesh:
+			streaks_out += 1
+	check(streaks_out == 6, "hit sparks are pooled velocity streaks (quads, not cubes)")
+	# Flasher: dark at rest, never more than the pooled pair lit.
+	check(vfx._flasher != null and vfx._flasher.active_count() == 0, "impact flasher idle-dark")
+	p.parry_landed.emit(p.global_position)
+	check(vfx._flasher.active_count() == 1, "parry lights one impact flash")
+	var lit_col: Color = Color.BLACK
+	for l in vfx._flasher._lights:
+		if (l as OmniLight3D).visible:
+			lit_col = (l as OmniLight3D).light_color
+	check(lit_col.is_equal_approx(vfx.cfg.impact_flash_parry_color), "parry flash is gold (tuning color)")
+	p.storm_arc.emit(p.global_position, p.global_position + Vector3(2, 0, 0))
+	p.flame_hit_landed.emit(p.global_position)
+	check(vfx._flasher.active_count() == 2, "flasher caps at the pooled pair under a burst")
+	for i in 30:
+		await physics_frame
+	check(vfx._flasher.active_count() == 0, "impact flashes die after their pulse")
+	# Reticle: gothic diamond + chevron container, no torus.
+	check(vfx._reticle != null and not (vfx._reticle is MeshInstance3D) and vfx._reticle.get_child_count() == 6, "reticle is a 6-bar diamond + chevron (torus gone)")
+	var ret_mat = (vfx._reticle.get_child(0) as MeshInstance3D).material_override as StandardMaterial3D
+	check(ret_mat != null and ret_mat.albedo_color.r > 0.9 and ret_mat.albedo_color.g > 0.6 and ret_mat.albedo_color.b < 0.4, "reticle wears amber bronze, not red")
+	var sk_r = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
+	gym.add_child(sk_r)
+	sk_r.global_position = p.global_position + Vector3(3, 0, 0)
+	p.rig.lock_target = sk_r
+	for i in 10:
+		await physics_frame
+	check(vfx._reticle.visible, "reticle shows over the lock target")
+	p.rig.lock_target = null
+	sk_r.queue_free()
+	# FOV kicks: dodge (state-driven) and heavy hit (pulse).
+	# Invulnerable so a gym enemy can't interrupt the dodge.
+	p.invuln_left = 999.0
+	var fov_base: float = cam.fov
+	p.global_position = Vector3(3, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	for i in 20:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.dodge_cooldown_left = 0.0
+	p.do_dodge_press()
+	var fov_peak: float = fov_base
+	for i in 16:
+		await physics_frame
+		fov_peak = maxf(fov_peak, cam.fov)
+	check(fov_peak > fov_base + 2.0, "dodge kicks FOV up (toward +3.5 in tuning)")
+	for i in 90:
+		await physics_frame
+	check(cam.fov < fov_base + 0.6, "FOV eases back to base after the dodge")
+	p.hit_landed.emit(p.global_position, true, false)
+	var fov_peak2: float = fov_base
+	for i in 12:
+		await physics_frame
+		fov_peak2 = maxf(fov_peak2, cam.fov)
+	check(fov_peak2 > fov_base + 1.5, "heavy hit pulses FOV (toward +3.0 in tuning)")
+	check(p.cfg.fov_kick_dodge == 3.5 and p.cfg.fov_kick_plunge == 4.5 and p.cfg.fov_kick_heavy == 3.0, "FOV kick values live in tuning")
+	for i in 60:
+		await physics_frame
+	check(vfx.get_child_count() == base_children and vfx._spark_pool.get_child_count() == vfx.cfg.vfx_spark_pool_size, "phase D fx all settle: arcs freed, streaks back in the pool")
+	p.invuln_left = 0.0
+	p.global_position = p_home
+	p.velocity = Vector3.ZERO
+	for i in 30:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	for f in foes_d:
+		if is_instance_valid(f):
+			f.set_physics_process(true)
+
 	# --- LootOrb: pops, magnet-tracks the player, frees cleanly ---
 	var orb = LootOrb.new()
 	vfx.add_child(orb)
@@ -216,6 +314,9 @@ func _run() -> void:
 	var sword_mat = sword_j.get_active_material(0) as StandardMaterial3D if sword_j != null else null
 	check(sword_mat != null and sword_mat.emission_enabled, "relic visual: flameblade fires the sword")
 	check(p.body_pivot.get_node("Visual/SwordMesh").get_node_or_null("FlameEmbers") != null, "relic visual: flameblade sheds embers")
+	# Phase C: flameblade landing on top of quake_plunge
+	# completes CINDER QUAKE — the synergy banner takes the slot.
+	check(hud_j.banner_title.text == "CINDER QUAKE" and hud_j.banner_sub.text.contains("SYNERGY"), "synergy banner: completing grant announces CINDER QUAKE")
 	p.grant_relic("storm_boomerang")
 	var shield_j: MeshInstance3D = null
 	for n in p.body_pivot.get_node("Visual/ShieldMesh").find_children("", "MeshInstance3D", true, false):
@@ -223,6 +324,9 @@ func _run() -> void:
 		break
 	var shield_mat = shield_j.get_active_material(0) as StandardMaterial3D if shield_j != null else null
 	check(shield_mat != null and shield_mat.emission_enabled, "relic visual: storm charges the shield")
+	# Phase C: storm landing on flameblade completes CINDER
+	# DISC — announced the same way.
+	check(hud_j.banner_title.text == "CINDER DISC" and hud_j.banner_sub.text.contains("SYNERGY"), "synergy banner: completing grant announces CINDER DISC")
 	check(hud_j.art.lives == p.lives, "hud art: lives mirror the player")
 	am.cue_log.clear()
 	p.spin_slash_performed.emit(p.global_position)
@@ -252,6 +356,33 @@ func _run() -> void:
 	am.cue_log.clear()
 	p.game_over.emit()
 	check(am.cue_log.has("bell_chime"), "audio: game over tolls the low bell")
+
+	# --- Phase B: armor-strip shards, 1 HP vignette, chime ---
+	p.armor_changed.emit(3, 3)  # sync the vfx tier tracker upward
+	var debris_before: int = vfx._debris.size()
+	p.armor_changed.emit(2, 2)  # tier LOSS: plates burst off
+	check(vfx._debris.size() == debris_before + p.cfg.armor_shard_count, "armor strip: losing a tier spawns 5 tumbling shards")
+	var HudArtScript = load("res://src/ui/hud_art.gd")
+	var ha = HudArtScript.new()
+	ha.tier = 2
+	ha.hp = 2
+	check(ha.low_hp_vignette_alpha() == 0.0, "vignette: hidden above BOXERS tier")
+	ha.tier = 1
+	ha.hp = 1
+	ha._pulse = 0.0
+	check(ha.low_hp_vignette_alpha() > 0.25, "vignette: pulsing crimson at 1 HP (BOXERS)")
+	ha.queue_free()
+	am.play_pickup()
+	check(absf(am.last_pickup_pitch - 1.0) < 0.001, "chime: first orb at base pitch")
+	am.play_pickup()
+	am.play_pickup()
+	check(absf(am.last_pickup_pitch - (1.0 + 2.0 * am.cfg.orb_chime_step)) < 0.001, "chime: rapid pickups climb +4% each")
+	for i in 20:
+		am.play_pickup()
+	check(absf(am.last_pickup_pitch - am.cfg.orb_chime_max_mult) < 0.001, "chime: pitch caps at 1.45x")
+	await create_timer(am.cfg.orb_chime_window + 0.15).timeout
+	am.play_pickup()
+	check(absf(am.last_pickup_pitch - 1.0) < 0.001, "chime: chain resets after the window")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

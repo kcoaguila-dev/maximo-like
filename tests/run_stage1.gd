@@ -86,6 +86,22 @@ func _run() -> void:
 	# signal-driven cue (swings, barks, hits) unconnected.
 	var stage_am = stage.get_node("AudioManager")
 	check(stage_am._player != null, "stage audio: manager connected to the player after ready")
+	# Same tree-order trap for CombatVfx (it readies before the
+	# Player too): its deferred hookup must land or the stage
+	# gets no slash arcs, loot fountains or reticle at all.
+	check(stage.get_node("CombatVfx")._player != null, "stage vfx: CombatVfx connected to the player after ready")
+	# Phase D: emerald mist quads drift over the Acid Bog
+	# (built by stage_01.gd, count from tuning, all over the bog
+	# rect around the AcidBog disc at (-4, -20)).
+	var mist = stage.get_node_or_null("BogMist")
+	check(mist != null and mist.get_child_count() == cfg.bog_mist_count, "bog mist: tuning-count quads built over the Acid Bog")
+	var mist_in_area: bool = mist != null
+	if mist != null:
+		for q in mist.get_children():
+			var gp: Vector3 = (q as Node3D).global_position
+			if gp.x < -16.0 or gp.x > 8.0 or gp.z < -30.0 or gp.z > -10.0:
+				mist_in_area = false
+	check(mist_in_area, "bog mist: every quad hangs over the bog area")
 	# Sealed gate teaching: standing before the locked gate puts
 	# the rule in the HUD context prompt (no floating billboard).
 	var gate_hud = stage.get_node("HUD")

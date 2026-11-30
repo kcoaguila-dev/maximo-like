@@ -52,6 +52,11 @@ var _telegraph_on: bool = false
 var cooldown: float = 0.0
 var windup: float = -1.0
 var stagger: float = 0.0
+## Dual-sided hitstop (Phase B): when the player lands a hit, the
+## struck enemy freezes for the same duration the player does —
+## brain, windup and animation all pause, then resume.
+var hitstop_left: float = 0.0
+var _hitstop_ap_speed: float = -1.0
 var launched_timer: float = 0.0
 var corpse_flight: bool = false
 var _domino_hit: Array = []
@@ -87,6 +92,17 @@ func _ready() -> void:
 		_anim_driver = EnemyAnim.new()
 		add_child(_anim_driver)
 
+func _exit_tree() -> void:
+	# Never leak a director token into the next scene.
+	CombatDirector.shared().release(self)
+
+## Dual-sided hitstop entry (called by PlayerCombat with the exact
+## duration the player just froze for). Corpses never freeze.
+func apply_hitstop(seconds: float) -> void:
+	if dead:
+		return
+	hitstop_left = maxf(hitstop_left, seconds)
+
 func _physics_process(delta: float) -> void:
 	if launched_timer > 0.0 and not dead:
 		launched_timer -= delta
@@ -97,6 +113,19 @@ func _physics_process(delta: float) -> void:
 			for mi in _telegraph_meshes:
 				if mi.material_override and _base_albedos.has(mi):
 					mi.material_override.albedo_color = _base_albedos[mi]
+	if hitstop_left > 0.0 and not dead:
+		# Frozen solid: no gravity, no brain, no windup progress.
+		# (Driverless rigs pause their AnimationPlayer here; the
+		# EnemyAnim driver handles its own pause/resume.)
+		hitstop_left -= delta
+		if _anim_player != null and _anim_driver == null:
+			if _hitstop_ap_speed < 0.0:
+				_hitstop_ap_speed = _anim_player.speed_scale
+			_anim_player.speed_scale = 0.0
+			if hitstop_left <= 0.0:
+				_anim_player.speed_scale = _hitstop_ap_speed
+				_hitstop_ap_speed = -1.0
+		return
 	if dead:
 		if corpse_flight:
 			# A heavy killing blow launched this corpse: it arcs,
@@ -131,26 +160,44 @@ func _physics_process(delta: float) -> void:
 			cooldown = attack_cooldown
 			if dist <= strike_gate_radius():
 				on_strike(dist)
+			# The attack token frees when the strike resolves —
+			# unless on_strike chained straight into a new windup
+			# (Warden Phase 2 Sweep -> Whirlwind keeps its seat).
+			if windup < 0.0:
+				CombatDirector.shared().release(self)
 		move_and_slide()
 		return
+	var cfg_d: TuningConfig = tuning_cfg()
+	var holds_token: bool = CombatDirector.shared().holds(self)
 	if dist <= aggro_range and dist > attack_range:
-		var dir: Vector3 = to_p.normalized()
-		if dist < aggro_range * 0.8:
-			# Deterministic flank bias: packs spread instead of stacking.
-			var side: float = 1.0 if get_instance_id() % 2 == 0 else -1.0
-			dir = (dir + Vector3(-dir.z, 0, dir.x) * side * 0.35).normalized()
-		var push: Vector3 = _separation_push()
-		if push.length() > 0.01:
-			dir = (dir + push * 1.4).normalized()
-		velocity.x = dir.x * move_speed
-		velocity.z = dir.z * move_speed
-		_face(dir)
+		# Attack director: tokenless enemies stop at the flank
+		# ring (attack_range + director_flank_distance) and circle
+		# there instead of crowding into the player's face.
+		var stop: float = attack_range if holds_token \
+			else attack_range + cfg_d.director_flank_distance
+		if dist > stop:
+			var dir: Vector3 = to_p.normalized()
+			if dist < aggro_range * 0.8:
+				# Deterministic flank bias: packs spread instead of stacking.
+				var side: float = 1.0 if get_instance_id() % 2 == 0 else -1.0
+				dir = (dir + Vector3(-dir.z, 0, dir.x) * side * 0.35).normalized()
+			var push: Vector3 = _separation_push()
+			if push.length() > 0.01:
+				dir = (dir + push * 1.4).normalized()
+			velocity.x = dir.x * move_speed
+			velocity.z = dir.z * move_speed
+			_face(dir)
+		else:
+			_circle_player(to_p, dist)
 	elif dist <= attack_range and cooldown <= 0.0:
-		windup = 0.0
-		attack_variant = pick_attack()
-		cur_telegraph = telegraph_time * telegraph_scale(attack_variant)
-		attack_started.emit(attack_variant)
-		_face(to_p.normalized())
+		if holds_token or CombatDirector.shared().try_acquire(self, cfg_d):
+			windup = 0.0
+			attack_variant = pick_attack()
+			cur_telegraph = telegraph_time * telegraph_scale(attack_variant)
+			attack_started.emit(attack_variant)
+			_face(to_p.normalized())
+		else:
+			_circle_player(to_p, dist)
 	else:
 		# Even at rest, packmates shuffle apart instead of
 		# standing stacked inside each other.
@@ -162,6 +209,23 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			velocity.z = 0.0
 	move_and_slide()
+
+## Attack-director holding pattern: circle the player at the
+## flank ring, drifting tangentially (deterministic side per
+## instance) with a soft radial spring onto the ring itself.
+func _circle_player(to_p: Vector3, dist: float) -> void:
+	var hold: float = attack_range + tuning_cfg().director_flank_distance
+	var inward: Vector3 = to_p.normalized()
+	var side: float = 1.0 if get_instance_id() % 2 == 0 else -1.0
+	var tangent := Vector3(-inward.z, 0, inward.x) * side
+	var radial: Vector3 = inward * clampf((dist - hold) * 1.5, -1.0, 1.0)
+	var dir: Vector3 = (tangent * 0.8 + radial).normalized()
+	var push: Vector3 = _separation_push()
+	if push.length() > 0.01:
+		dir = (dir + push * 1.4).normalized()
+	velocity.x = dir.x * move_speed * 0.7
+	velocity.z = dir.z * move_speed * 0.7
+	_face(inward)
 
 ## Boids-lite separation: packmates inside ~1.15 m push apart,
 ## so a hunting pack rings the player instead of stacking into
@@ -208,6 +272,8 @@ func apply_stagger(seconds: float) -> void:
 	if dead:
 		return
 	stagger = maxf(stagger, seconds)
+	if windup >= 0.0:
+		CombatDirector.shared().release(self)
 	windup = -1.0
 	_clear_telegraph()
 
@@ -260,17 +326,24 @@ func on_strike(_dist: float) -> void:
 	if _strike_lands():
 		player.take_damage(1, global_position)
 
-## Telegraph: a crisp red-orange weapon/eye glint ramps while
-## winding up. No body scale swell — the rubber-balloon pulse
-## lied about the enemy's real silhouette (and stomped authored
-## instance scales like the Warden's 1.45x).
+## Telegraph glint color for the CURRENT attack (Phase B): the
+## player reads parryable vs heavy/unblockable off the color.
+## Base melee is parryable (warm amber-gold); the Warden
+## overrides for its AoE patterns (crimson).
+func telegraph_color() -> Color:
+	return tuning_cfg().telegraph_parryable_color
+
+## Telegraph: a crisp weapon/eye glint ramps while winding up.
+## No body scale swell — the rubber-balloon pulse lied about the
+## enemy's real silhouette (and stomped authored instance
+## scales like the Warden's 1.45x).
 func _apply_telegraph(progress: float) -> void:
 	_telegraph_on = true
 	for mi in _telegraph_meshes:
 		var m: StandardMaterial3D = mi.material_override
 		if m:
 			m.emission_enabled = true
-			m.emission = Color(1.0, 0.35, 0.1)
+			m.emission = telegraph_color()
 			m.emission_energy_multiplier = 0.4 + 1.2 * progress
 
 func _clear_telegraph() -> void:
@@ -316,6 +389,7 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	damaged.emit(low_hp)
 	if hp <= 0:
 		dead = true
+		CombatDirector.shared().release(self)
 		died.emit(self)
 		if _anim_player != null:
 			# Animated death: the rig plays its collapse clip while
@@ -351,6 +425,8 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 		return false
 	# Never shorten an existing longer window (Warden slam recovery = 2.0s).
 	stagger = maxf(stagger, 0.25)
+	if windup >= 0.0:
+		CombatDirector.shared().release(self)
 	windup = -1.0
 	_clear_telegraph()
 	var away: Vector3 = global_position - attacker_pos

@@ -13,11 +13,14 @@ const NAMES: Dictionary = {
 	"shield_refill": "REPAIR SHIELD + REFILL THROWS",
 	"relic": "RELIC OFFERING",
 	"extra_life": "EXTRA LIFE (+1)",
+	# The curse is labeled in plain terms on the offering
+	# itself — nobody buys a curse by accident.
+	"glass_ember": "GLASS EMBER — CURSED: 1 HP, MELEE +40%, GAINS X2",
 }
 const RELIC_NAMES: Dictionary = {"flameblade": "FLAMEBLADE",
 		"storm_boomerang": "STORM BOOMERANG", "quake_plunge": "QUAKE PLUNGE"}
 const CUES: Dictionary = {"gold_armor": "armor_upgrade", "relic": "armor_upgrade",
-		"shield_refill": "pickup", "extra_life": "pickup"}
+		"shield_refill": "pickup", "extra_life": "pickup", "glass_ember": "armor_upgrade"}
 
 var _player: Node = null
 var _gold_label: Label = null

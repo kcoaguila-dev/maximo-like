@@ -6,7 +6,15 @@ extends CanvasLayer
 
 const TIER_NAMES: Array = ["DEAD", "EMBER", "SILVER", "GOLD"]
 const RELIC_NAMES: Dictionary = {"flameblade": "FLAMEBLADE",
-		"storm_boomerang": "STORM BOOMERANG", "quake_plunge": "QUAKE PLUNGE"}
+		"storm_boomerang": "STORM BOOMERANG", "quake_plunge": "QUAKE PLUNGE",
+		"glass_ember": "GLASS EMBER"}
+const SYNERGY_NAMES: Dictionary = {"cinder_quake": "CINDER QUAKE",
+		"cinder_disc": "CINDER DISC", "tempest_counter": "TEMPEST COUNTER"}
+const SYNERGY_BLURBS: Dictionary = {
+	"cinder_quake": "SYNERGY - YOUR QUAKE PLUNGE LEAVES BURNING GROUND",
+	"cinder_disc": "SYNERGY - YOUR THROWS BURN AND THE CHAIN LIGHTNING IGNITES",
+	"tempest_counter": "SYNERGY - PERFECT PARRIES ANSWER WITH CHAIN LIGHTNING",
+}
 const FONT_B := preload("res://assets/fonts/Cinzel-Bold.ttf")
 const FONT_R := preload("res://assets/fonts/Cinzel-Regular.ttf")
 
@@ -124,7 +132,10 @@ const RELIC_BLURBS: Dictionary = {
 	"flameblade": "YOUR SWORD BURNS - MELEE HITS DEAL +50%",
 	"storm_boomerang": "YOUR SHIELD THROW CHAINS LIGHTNING TO FOES NEARBY",
 	"quake_plunge": "YOUR PLUNGE SLAMS OUT A SHOCKWAVE",
+	"glass_ember": "CURSED - ARMOR CAPPED AT EMBER (1 HP), MELEE +40%, GAINS X2",
 }
+
+var _synergies_seen: Dictionary = {}
 
 func _build_banner() -> void:
 	banner_title = _banner_label(30, 118.0)
@@ -154,8 +165,16 @@ func _banner_label(size: int, top: float) -> Label:
 func show_relic_banner(relic_id: String) -> void:
 	if banner_title == null or not RELIC_BLURBS.has(relic_id):
 		return
-	banner_title.text = str(RELIC_NAMES.get(relic_id, relic_id.to_upper()))
-	banner_sub.text = str(RELIC_BLURBS[relic_id])
+	_show_banner(str(RELIC_NAMES.get(relic_id, relic_id.to_upper())), str(RELIC_BLURBS[relic_id]))
+
+func show_synergy_banner(synergy_id: String) -> void:
+	if banner_title == null or not SYNERGY_BLURBS.has(synergy_id):
+		return
+	_show_banner(str(SYNERGY_NAMES.get(synergy_id, synergy_id.to_upper())), str(SYNERGY_BLURBS[synergy_id]))
+
+func _show_banner(title_text: String, sub_text: String) -> void:
+	banner_title.text = title_text
+	banner_sub.text = sub_text
 	if _banner_tween != null and _banner_tween.is_valid():
 		_banner_tween.kill()
 	for l in [banner_title, banner_sub]:
@@ -181,6 +200,14 @@ func show_toast(text: String) -> void:
 func _on_relic(relic_id: String) -> void:
 	show_relic_banner(relic_id)
 	_refresh()
+	# Phase C: a grant that completes a synergy is bigger news
+	# than the relic itself — its banner takes the slot.
+	if player != null and player.relics != null:
+		for sid in RelicState.SYNERGIES:
+			if not _synergies_seen.has(sid) and player.relics.has_synergy(sid):
+				_synergies_seen[sid] = true
+				show_synergy_banner(sid)
+				break
 
 func _build_death_overlay() -> void:
 	death_rect = ColorRect.new()

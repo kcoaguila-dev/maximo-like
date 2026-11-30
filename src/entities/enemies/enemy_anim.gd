@@ -10,6 +10,7 @@ extends Node
 var e: Node = null
 var ap: AnimationPlayer = null
 var _oneshot_left: float = 0.0
+var _pre_freeze_speed: float = -1.0
 var _hit_flip: bool = false
 var _taunted: bool = false
 var _was_broken: bool = false
@@ -62,6 +63,17 @@ func play_death() -> void:
 func _process(delta: float) -> void:
 	if e == null or not is_instance_valid(e) or ap == null or e.dead:
 		return
+	# Dual-sided hitstop (Phase B): while the parent is frozen,
+	# the clip hangs mid-pose and the one-shot clock pauses; the
+	# pre-freeze speed comes back untouched when it thaws.
+	if e.get("hitstop_left") != null and float(e.hitstop_left) > 0.0:
+		if ap.speed_scale != 0.0:
+			_pre_freeze_speed = ap.speed_scale
+		ap.speed_scale = 0.0
+		return
+	if _pre_freeze_speed >= 0.0:
+		ap.speed_scale = _pre_freeze_speed
+		_pre_freeze_speed = -1.0
 	# Boneguard stagger bookkeeping runs even mid-one-shot so the
 	# rising edge is never lost: a parry or shield crack that
 	# staggers him (no HP lost, so no damaged signal) still earns

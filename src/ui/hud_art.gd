@@ -33,7 +33,42 @@ func _process(delta: float) -> void:
 	_pulse += delta
 	queue_redraw()
 
+## 1 HP danger vignette (Phase B): at BOXERS tier the screen
+## edges breathe crimson. Alpha is a pure function of the pulse
+## clock so headless tests can assert it without a canvas.
+func low_hp_vignette_alpha() -> float:
+	if tier != 1 or hp > 1:  # ArmorState.Tier.BOXERS == 1
+		return 0.0
+	return 0.30 + 0.18 * sin(_pulse * 5.0)
+
+func _vignette() -> void:
+	var a: float = low_hp_vignette_alpha()
+	if a <= 0.0:
+		return
+	# The vignette frames the SCREEN, not this control: HudArt is
+	# a small badge cluster in the corner (294x152 at 1.25x), and
+	# drawing to its own rect boxed the crimson into the corner
+	# (caught by the Phase D capture pass). Map the viewport
+	# rect into local draw space and band around that.
+	var inv: Transform2D = get_global_transform().affine_inverse()
+	var r: Rect2 = Rect2(inv * Vector2.ZERO, inv * get_viewport_rect().size - inv * Vector2.ZERO)
+	var crimson := Color(0.85, 0.08, 0.12)
+	var steps: int = 6
+	var band: float = 46.0
+	for i in steps:
+		var f: float = float(i) / float(steps)
+		var ca: Color = Color(crimson, a * (1.0 - f) * 0.55)
+		var inset: float = band * f
+		var w: float = band / float(steps) + 1.0
+		var o: Vector2 = r.position + Vector2(inset, inset)
+		var s: Vector2 = r.size - Vector2(inset * 2.0, inset * 2.0)
+		draw_rect(Rect2(o, Vector2(s.x, w)), ca)
+		draw_rect(Rect2(o + Vector2(0, s.y - w), Vector2(s.x, w)), ca)
+		draw_rect(Rect2(o, Vector2(w, s.y)), ca)
+		draw_rect(Rect2(o + Vector2(s.x - w, 0), Vector2(w, s.y)), ca)
+
 func _draw() -> void:
+	_vignette()
 	_medallion(Vector2(40, 40))
 	for i in 3:
 		_heart(Vector2(88 + i * 28, 27), i < hp)

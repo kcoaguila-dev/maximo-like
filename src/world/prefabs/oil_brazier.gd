@@ -10,6 +10,9 @@ var exploded: bool = false
 
 func _ready() -> void:
 	add_to_group("breakable")
+	# Phase C: an ignited shield disc finds oil braziers by
+	# this group and detonates them by proximity alone.
+	add_to_group("oil_brazier")
 
 func take_hit(damage: int, _attacker_pos: Vector3, _opts: Dictionary = {}) -> bool:
 	if exploded or damage <= 0:

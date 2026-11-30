@@ -28,12 +28,18 @@ signal plunge_bounced(world_pos: Vector3)
 signal shield_blocked(world_pos: Vector3, broken: bool)
 signal parry_landed(world_pos: Vector3)
 signal spin_slash_performed(world_pos: Vector3)
+## Presentation-only (Phase D): a melee hit connected while the
+## Flameblade is owned, so VFX can flash amber without reading
+## relic state. Gameplay never listens to this.
+signal flame_hit_landed(world_pos: Vector3)
+signal mantle_landed(world_pos: Vector3)
 
 const LocomotionStateScript := preload("res://src/entities/player/states/locomotion_state.gd")
 const AerialStateScript := preload("res://src/entities/player/states/aerial_state.gd")
 const MeleeStateScript := preload("res://src/entities/player/states/melee_combo_state.gd")
 const HeavyChopStateScript := preload("res://src/entities/player/states/heavy_chop_state.gd")
 const PlungeStateScript := preload("res://src/entities/player/states/plunge_state.gd")
+const MantleStateScript := preload("res://src/entities/player/states/mantle_state.gd")
 const GuardStateScript := preload("res://src/entities/player/states/shield_guard_state.gd")
 const DodgeStateScript := preload("res://src/entities/player/states/dodge_state.gd")
 const HurtStateScript := preload("res://src/entities/player/states/hurt_grim_state.gd")
@@ -85,6 +91,9 @@ var hurt_left: float = 0.0
 var invuln_left: float = 0.0
 var combo_step: int = 0
 var combo_idle_time: float = 0.0
+## Mantle arc endpoints, captured by try_mantle() for MantleState.
+var mantle_from: Vector3 = Vector3.ZERO
+var mantle_to: Vector3 = Vector3.ZERO
 var input_locked_for_test: bool = false
 var relics: RelicState = null
 var lives: int = 3
@@ -129,6 +138,7 @@ func _ready() -> void:
 	fsm.add("melee", MeleeStateScript.new())
 	fsm.add("heavy_chop", HeavyChopStateScript.new())
 	fsm.add("plunge", PlungeStateScript.new())
+	fsm.add("mantle", MantleStateScript.new())
 	fsm.add("guard", GuardStateScript.new())
 	fsm.add("dodge", DodgeStateScript.new())
 	fsm.add("hurt", HurtStateScript.new())
@@ -354,10 +364,14 @@ func try_mantle() -> bool:
 		return false
 	var fwd: Vector3 = -body_pivot.global_transform.basis.z
 	fwd.y = 0.0
-	global_position.y = ledge_y + 0.05
-	global_position += fwd.normalized() * 0.55
+	# Phase B: no teleport — capture the arc and hand over to the
+	# mantle state, which lands the knight on the ledge top.
+	mantle_from = global_position
+	mantle_to = global_position
+	mantle_to.y = ledge_y + 0.05
+	mantle_to += fwd.normalized() * 0.55
 	velocity = Vector3.ZERO
-	jumps_used = 0
+	fsm.transition("mantle", self)
 	return true
 
 func _face_movement(delta: float) -> void:
@@ -377,6 +391,10 @@ func try_throw_shield() -> bool: return PlayerCombat.try_throw_shield(self)
 ## Spirits bank through the pure auto-reforge: every full threshold
 ## immediately reforges one armor tier (overflow carries forward).
 func add_spirits(n: int) -> void:
+	# Glass Ember curse: spirit gains double (the reforge they
+	# feed still cannot raise the tier past the cap).
+	if n > 0 and relics != null and relics.has(RelicState.GLASS_EMBER):
+		n = int(round(float(n) * cfg.glass_ember_gain_mult))
 	var res: Dictionary = CombatMath.apply_spirits(spirits, n, armor.tier, cfg)
 	spirits = int(res["spirits"])
 	for i in int(res["upgrades"]):
@@ -393,7 +411,15 @@ func quake_shockwave(skip: Node = null) -> void: PlayerRelics.quake_shockwave(se
 
 func grant_relic(relic_id: String) -> void:
 	if relics != null:
-		relics.acquire(relic_id)
+		var fresh: bool = relics.acquire(relic_id)
+		# Glass Ember (Phase C): the curse lands the moment it
+		# is taken — armor is capped at EMBER and any finer
+		# armor is stripped on the spot.
+		if fresh and relic_id == RelicState.GLASS_EMBER:
+			armor.tier_cap = ArmorState.Tier.BOXERS
+			if armor.tier > ArmorState.Tier.BOXERS:
+				armor.tier = ArmorState.Tier.BOXERS
+				armor_changed.emit(armor.tier, armor.hp(cfg))
 		PlayerRelics.apply_visuals(self)
 
 ## Extra life (alcove 1-UP chest): capped at cfg.max_lives.
@@ -412,6 +438,9 @@ func notify_storm_arc(from_pos: Vector3, to_pos: Vector3) -> void:
 func complete_respawn() -> void: PlayerCombat.respawn(self)
 
 func add_gold(n: int) -> void:
+	# Glass Ember curse: gold gains double.
+	if n > 0 and relics != null and relics.has(RelicState.GLASS_EMBER):
+		n = int(round(float(n) * cfg.glass_ember_gain_mult))
 	unbanked_gold += n
 	gold_changed.emit(unbanked_gold)
 
@@ -470,14 +499,19 @@ func apply_shrine_offering(item_id: String) -> bool:
 			if lives >= cfg.max_lives:
 				return false
 			add_life()
+		ShrineShop.GLASS_EMBER:
+			grant_relic(RelicState.GLASS_EMBER)
+			return relics.has(RelicState.GLASS_EMBER)
 		_:
 			return false
 	return true
 
 # Combat delegators (implementation: player_combat.gd).
 func perform_swing_hit() -> void: PlayerCombat.perform_swing_hit(self)
+func perform_swing_hit_swept(hit_ids: Array, announce: bool) -> void: PlayerCombat.perform_swing_hit_swept(self, hit_ids, announce)
 func begin_swing_step() -> void: PlayerCombat.begin_swing_step(self)
 func perform_heavy_chop() -> void: PlayerCombat.perform_heavy_chop(self)
+func perform_heavy_chop_swept(hit_ids: Array, announce: bool) -> void: PlayerCombat.perform_heavy_chop_swept(self, hit_ids, announce)
 func begin_heavy_step() -> void: PlayerCombat.begin_heavy_step(self)
 func perform_spin_slash() -> void: PlayerCombat.perform_spin_slash(self)
 func perform_air_slash() -> void: PlayerCombat.perform_air_slash(self)

@@ -51,6 +51,44 @@ func _ready() -> void:
 	if player and player.has_signal("died"):
 		player.died.connect(_on_player_died)
 	$ClearUI/Panel/VBox/PlayAgain.pressed.connect(_on_play_again)
+	_spawn_bog_mist()
+
+## Emerald bog mist (Phase D): a handful of large horizontal
+## soft quads layered over the Acid Bog (generator places the
+## AcidBog disc at (-4, -1.25, -20), scale 1.58). Drift is
+## shader-TIME driven (assets/bog_mist.gdshader) — no per-frame
+## code, no allocation after this build. Built here, not in the
+## generated .tscn.
+func _spawn_bog_mist() -> void:
+	var cfg: TuningConfig = load("res://config/tuning.tres")
+	var mist_shader: Shader = load("res://assets/bog_mist.gdshader")
+	var soft_tex: Texture2D = load("res://assets/textures/flame_soft.png")
+	var mist := Node3D.new()
+	mist.name = "BogMist"
+	add_child(mist)
+	var spots: Array = [
+		[Vector3(-4, -0.1, -20), Vector2(15, 11)],
+		[Vector3(-8, 0.5, -23), Vector2(11, 8)],
+		[Vector3(0, 0.4, -17), Vector2(10, 8)],
+		[Vector3(-5, 1.1, -19), Vector2(13, 9)],
+		[Vector3(-10, 0.2, -16), Vector2(9, 7)],
+		[Vector3(2, 0.9, -23), Vector2(9, 7)],
+	]
+	for i in mini(cfg.bog_mist_count, spots.size()):
+		var q := MeshInstance3D.new()
+		var quad := QuadMesh.new()
+		quad.size = spots[i][1]
+		q.mesh = quad
+		var m := ShaderMaterial.new()
+		m.shader = mist_shader
+		m.set_shader_parameter("soft_tex", soft_tex)
+		m.set_shader_parameter("seed", float(i) * 1.37 + 0.5)
+		m.set_shader_parameter("alpha", 0.10 + 0.02 * float(i % 3))
+		q.material_override = m
+		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mist.add_child(q)
+		q.global_position = spots[i][0]
+		q.rotation_degrees = Vector3(-90, 0, float(i) * 23.0)
 
 func _process(delta: float) -> void:
 	if not scorecard_shown:

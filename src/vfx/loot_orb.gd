@@ -82,8 +82,8 @@ func _physics_process(delta: float) -> void:
 		var to: Vector3 = target.global_position + Vector3(0, 1.0, 0) - global_position
 		if to.length() < 0.55:
 			var am = get_tree().get_first_node_in_group("audio_manager")
-			if am and am.has_method("play"):
-				am.play("pickup")
+			if am and am.has_method("play_pickup"):
+				am.play_pickup()
 			queue_free()
 			return
 		vel = vel.lerp(to.normalized() * 11.0, clampf(delta * 7.0, 0.0, 1.0))
@@ -103,11 +103,12 @@ func _placed_tick(delta: float) -> void:
 		return
 	var to: Vector3 = target.global_position + Vector3(0, 1.0, 0) - global_position
 	if to.length() < 0.55:
-		target.unbanked_gold += coin_value
-		target.gold_changed.emit(target.unbanked_gold)
+		# Route through add_gold so gain modifiers (the Glass
+		# Ember curse's x2) apply to placed coins too.
+		target.add_gold(coin_value)
 		var am = get_tree().get_first_node_in_group("audio_manager")
-		if am and am.has_method("play"):
-			am.play("pickup")
+		if am and am.has_method("play_pickup"):
+			am.play_pickup()
 		queue_free()
 		return
 	global_position += to.normalized() * 7.0 * delta

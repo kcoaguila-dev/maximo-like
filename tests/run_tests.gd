@@ -11,6 +11,7 @@ const CameraMathScript := preload("res://src/core/camera_math.gd")
 const StageScoreScript := preload("res://src/core/stage_score.gd")
 const CameraRigScript := preload("res://src/entities/player/camera_rig.gd")
 const PlayerInputScript := preload("res://src/entities/player/player_input.gd")
+const CombatDirectorScript := preload("res://src/core/combat_director.gd")
 
 var failures: int = 0
 var total: int = 0
@@ -97,6 +98,32 @@ func _initialize() -> void:
 	check(not relic_rs.acquire("flameblade") and relic_hits.size() == 1, "relic: duplicate acquire is a silent no-op")
 	check(relic_rs.count() == 1 and relic_rs.ids() == ["flameblade"], "relic: count + ids")
 
+	# --- Relic synergies (Phase C): has_synergy truth table ---
+	var syn = RelicState.new()
+	check(not syn.has_synergy(RelicState.CINDER_QUAKE) and not syn.has_synergy(RelicState.CINDER_DISC) and not syn.has_synergy(RelicState.TEMPEST_COUNTER), "synergy: none owned, none active")
+	syn.acquire(RelicState.FLAMEBLADE)
+	check(not syn.has_synergy(RelicState.CINDER_QUAKE) and not syn.has_synergy(RelicState.CINDER_DISC) and not syn.has_synergy(RelicState.TEMPEST_COUNTER), "synergy: flameblade alone completes nothing")
+	syn.acquire(RelicState.QUAKE_PLUNGE)
+	check(syn.has_synergy(RelicState.CINDER_QUAKE) and not syn.has_synergy(RelicState.CINDER_DISC) and not syn.has_synergy(RelicState.TEMPEST_COUNTER), "synergy: flameblade + quake = cinder_quake only")
+	syn.acquire(RelicState.STORM_BOOMERANG)
+	check(syn.has_synergy(RelicState.CINDER_DISC) and syn.has_synergy(RelicState.TEMPEST_COUNTER), "synergy: + storm completes cinder_disc and arms tempest_counter")
+	var syn2 = RelicState.new()
+	syn2.acquire(RelicState.STORM_BOOMERANG)
+	check(syn2.has_synergy(RelicState.TEMPEST_COUNTER) and not syn2.has_synergy(RelicState.CINDER_DISC) and not syn2.has_synergy(RelicState.CINDER_QUAKE), "synergy: storm alone arms tempest_counter (parry is the other half)")
+	var syn3 = RelicState.new()
+	syn3.acquire(RelicState.QUAKE_PLUNGE)
+	syn3.acquire(RelicState.STORM_BOOMERANG)
+	check(not syn3.has_synergy(RelicState.CINDER_QUAKE) and not syn3.has_synergy(RelicState.CINDER_DISC), "synergy: quake + storm without flameblade completes no pair")
+
+	# --- ArmorState tier cap (Phase C: the Glass Ember curse) ---
+	var cap_armor = ArmorState.new()
+	check(cap_armor.upgrade() == ArmorState.Tier.GOLD, "armor cap: default cap lets upgrades reach GOLD")
+	cap_armor.tier = ArmorState.Tier.BOXERS
+	cap_armor.tier_cap = ArmorState.Tier.BOXERS
+	check(cap_armor.upgrade() == ArmorState.Tier.BOXERS, "armor cap: cursed upgrade cannot leave BOXERS")
+	check(cap_armor.restore_to_silver() == ArmorState.Tier.BOXERS, "armor cap: cursed shrine restore cannot reach SILVER")
+	check(cap_armor.respawn() == ArmorState.Tier.BOXERS, "armor cap: cursed respawn returns in BOXERS, not Silver")
+
 	# --- ShrineShop ---
 	var facts: Dictionary = {"armor_tier": 2, "shield_broken": false,
 		"shield_durability": cfg.shield_max_durability,
@@ -115,6 +142,15 @@ func _initialize() -> void:
 	check(not ShrineShop.can_buy(ShrineShop.RELIC, 500, facts, cfg), "shop: relic sold out when all three owned")
 	facts["lives"] = cfg.max_lives
 	check(not ShrineShop.can_buy(ShrineShop.EXTRA_LIFE, 500, facts, cfg), "shop: extra life capped at max_lives (99)")
+	# Glass Ember (Phase C): priced from tuning, one-time, and
+	# it bars the Gold Armor offering while owned.
+	facts["relics"] = []
+	check(ShrineShop.cost(ShrineShop.GLASS_EMBER, cfg) == cfg.shop_cost_glass_ember, "shop: glass ember cost comes from tuning")
+	check(ShrineShop.can_buy(ShrineShop.GLASS_EMBER, cfg.shop_cost_glass_ember, facts, cfg), "shop: glass ember buyable when unowned")
+	check(not ShrineShop.can_buy(ShrineShop.GLASS_EMBER, cfg.shop_cost_glass_ember - 1, facts, cfg), "shop: glass ember denied below its cost")
+	facts["relics"] = ["glass_ember"]
+	check(not ShrineShop.can_buy(ShrineShop.GLASS_EMBER, 500, facts, cfg), "shop: glass ember is a one-time curse")
+	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 500, facts, cfg), "shop: gold armor refused while the curse is owned")
 	check(ShrineShop.spend_gold(30, 40, 50) == [0, 20], "shop: spend drains banked first, then unbanked")
 	check(ShrineShop.spend_gold(60, 0, 50) == [10, 0], "shop: spend within banked only")
 	check(ShrineShop.spend_gold(10, 10, 50) == [10, 10], "shop: unaffordable spend changes nothing")
@@ -414,5 +450,32 @@ func _scene_checks() -> void:
 	ea._process(0.016)
 	check(ea.ap.speed_scale == 1.0, "enemy anim: locomotion resets speed_scale to 1.0")
 	sk_a.queue_free()
+
+	# --- CombatDirector (Phase B): windup token rules ---
+	var cfg: TuningConfig = load("res://config/tuning.tres")
+	var dir1 = CombatDirectorScript.new()
+	var ea1 := RefCounted.new()
+	var ea2 := RefCounted.new()
+	var ea3 := RefCounted.new()
+	check(dir1.try_acquire(ea1, cfg), "director: first attacker takes a token")
+	check(dir1.try_acquire(ea2, cfg), "director: second attacker takes a token")
+	check(not dir1.try_acquire(ea3, cfg), "director: third attacker is refused at the cap (2)")
+	check(dir1.try_acquire(ea1, cfg), "director: re-acquiring while holding still succeeds")
+	check(dir1.attacker_count() == 2, "director: count tracks holders")
+	dir1.release(ea1)
+	check(dir1.try_acquire(ea3, cfg), "director: a released token frees a seat")
+	var dir2 = CombatDirectorScript.new()
+	check(dir2.try_acquire(ea1, cfg) and dir2.attacker_count() == 1, "director: a lone enemy always gets a token")
+
+	# --- Combo cadence + plunge magnetism (Phase B) ---
+	check(cfg.combo_durations == [0.26, 0.28, 0.44] and cfg.combo_active_starts == [0.06, 0.07, 0.14]
+			and cfg.combo_active_ends == [0.14, 0.15, 0.24] and cfg.combo_ranges == [2.0, 2.1, 2.4],
+			"combo cadence arrays live in tuning")
+	var mv1: Vector3 = MovementMathScript.plunge_magnet_velocity(Vector3(0, 5, 0), Vector3(1.5, 0, 0), 6.0, 1.0 / 60.0)
+	check(mv1.x > 0.0 and approx(mv1.z, 0.0) and mv1.length() <= 6.01, "plunge magnet: steers toward the target at capped speed")
+	check(MovementMathScript.plunge_magnet_velocity(Vector3(2, 5, 2), Vector3(2, 0, 2), 6.0, 1.0 / 60.0) == Vector3.ZERO,
+			"plunge magnet: zero when already on top of the target")
+	var mv3: Vector3 = MovementMathScript.plunge_magnet_velocity(Vector3(0, 5, 0), Vector3(0.05, 0, 0), 6.0, 1.0 / 60.0)
+	check(mv3.length() * (1.0 / 60.0) <= 0.051, "plunge magnet: one frame never overshoots the target")
 
 	_finish()

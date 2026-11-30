@@ -21,6 +21,11 @@ var _last_state: String = ""
 var _step_t: float = 0.0
 var _fall_min: float = 0.0
 var _duck: float = 0.0
+## LootOrb chime chain (Phase B): pickups landing inside
+## cfg.orb_chime_window of the previous one climb the pitch.
+var _chime_chain: int = 0
+var _chime_last_msec: int = -1000000
+var last_pickup_pitch: float = 1.0
 var _bgm_base_db: float = 0.0
 var _vol_bgm: float = -1.0
 var _vol_sfx: float = -1.0
@@ -154,6 +159,21 @@ func _apply_volumes() -> void:
 func _on_enemy_damaged(low_hp: bool) -> void:
 	if low_hp:
 		_low_hp_frame = Engine.get_physics_frames()
+
+## Pickup chime with escalation (Phase B): each orb collected
+## within cfg.orb_chime_window of the last raises the pitch by
+## cfg.orb_chime_step, capped at cfg.orb_chime_max_mult; a quiet
+## gap longer than the window resets the chain to the base note.
+func play_pickup() -> void:
+	var now: int = Time.get_ticks_msec()
+	if now - _chime_last_msec <= int(cfg.orb_chime_window * 1000.0):
+		_chime_chain += 1
+	else:
+		_chime_chain = 0
+	_chime_last_msec = now
+	last_pickup_pitch = minf(1.0 + cfg.orb_chime_step * float(_chime_chain),
+			cfg.orb_chime_max_mult)
+	play("pickup", last_pickup_pitch)
 
 func play(cue: String, pitch_mult: float = 1.0) -> void:
 	if not streams.has(cue):

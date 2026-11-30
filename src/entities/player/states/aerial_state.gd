@@ -18,7 +18,9 @@ func physics_update(p, delta: float) -> String:
 	if p.consume_jump_if_possible():
 		return ""
 	if p.try_mantle():
-		return "locomotion"
+		# try_mantle already moved the FSM into the mantle state;
+		# returning a state name here would stomp it.
+		return ""
 	if p.is_on_floor():
 		p.land()
 		return "locomotion"

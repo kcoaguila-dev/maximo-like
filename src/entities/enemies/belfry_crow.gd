@@ -63,6 +63,11 @@ func _physics_process(delta: float) -> void:
 					mi.material_override.albedo_color = _base_albedos[mi]
 	if dead:
 		return
+	# Dual-sided hitstop (Phase B): this override replaces the
+	# base process, so the freeze ticks here instead.
+	if hitstop_left > 0.0:
+		hitstop_left -= delta
+		return
 	_flap += delta
 	_animate_wings()
 	if stagger > 0.0:

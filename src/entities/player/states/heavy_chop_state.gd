@@ -4,25 +4,31 @@ extends RefCounted
 ## a deliberate, weighty two-handed cleave — long windup, heavy
 ## damage that cracks Boneguard shields and pierces the Warden's
 ## guarded stance. Committed through the swing, but guard/dodge
-## defensive cancels open just after the hit connects
+## defensive cancels open just after the active window opens
 ## (active_at + 0.08). The same button in mid-air is the Plunge
 ## instead (input routes by floor).
+##
+## Phase B: the hit is a swept window [active_at, active_end]
+## queried every physics frame with a per-swing hit set, like
+## the melee combo — a target stepping in late still gets cleaved.
 
 var t: float = 0.0
-var hit_done: bool = false
+var _hit_ids: Array = []
+var _announced: bool = false
 
 func enter(p) -> void:
 	t = 0.0
-	hit_done = false
+	_hit_ids.clear()
+	_announced = false
 	p.heavy_buffered = false
 	p.begin_heavy_step()
 
 func physics_update(p, delta: float) -> String:
 	t += delta
 	p.apply_horizontal(delta, 0.2)
-	if not hit_done and t >= p.cfg.heavy_chop_active_at:
-		hit_done = true
-		p.perform_heavy_chop()
+	if t >= p.cfg.heavy_chop_active_at and t <= p.cfg.heavy_chop_active_end:
+		p.perform_heavy_chop_swept(_hit_ids, not _announced)
+		_announced = true
 	if t >= p.cfg.heavy_chop_active_at + 0.08:
 		if p.dodge_buffered and p.dodge_cooldown_left <= 0.0:
 			p.dodge_buffered = false

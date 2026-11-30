@@ -15,6 +15,11 @@ signal slam_impacted(world_pos: Vector3)
 
 var _spark_t: float = 0.0
 var _cycle: int = 0
+## Phase 2 (Phase B): below cfg.warden_phase2_hp_fraction HP the
+## Warden enrages — faster cycle, Sweep chains into Whirlwind,
+## and the Slam rings a second time. Still no boss bar.
+var phase2: bool = false
+var _slam2_left: float = -1.0
 
 func _init() -> void:
 	hp_max = 95
@@ -37,6 +42,12 @@ func pick_attack() -> int:
 func telegraph_scale(v: int) -> float:
 	return [0.6, 1.0, 0.8][v]
 
+## The Sweep is the parryable one (amber-gold); the Slam and the
+## Whirlwind are heavy AoE and flash crimson (Phase B telegraphs).
+func telegraph_color() -> Color:
+	return tuning_cfg().telegraph_parryable_color if attack_variant == 0 \
+		else tuning_cfg().telegraph_heavy_color
+
 func attack_clip(v: int) -> String:
 	return ["1H_Melee_Attack_Slice_Horizontal", "2H_Melee_Attack_Chop",
 			"2H_Melee_Attack_Spin"][v]
@@ -46,7 +57,15 @@ func death_clip() -> String:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	if dead or hp > hp_max * 0.5:
+	if dead:
+		return
+	# Phase 2 Slam echo: the second shockwave ring lands
+	# cfg.warden_phase2_slam_delay after the first.
+	if _slam2_left >= 0.0:
+		_slam2_left -= delta
+		if _slam2_left < 0.0:
+			_spawn_slam_ring()
+	if hp > hp_max * 0.5:
 		return
 	_spark_t -= delta
 	if _spark_t <= 0.0:
@@ -59,12 +78,28 @@ func strike_gate_radius() -> float:
 		return 3.45
 	return attack_range + 0.5
 
+func _spawn_slam_ring() -> void:
+	slam_impacted.emit(global_position)
+	var ring = ShockwaveScene.instantiate()
+	get_parent().add_child(ring)
+	ring.global_position = global_position
+	ring.source_pos = global_position
+
 func on_strike(_dist: float) -> void:
 	match attack_variant:
 		0:
 			# Wide Sweep: a direct lunge hit, short recovery.
 			super.on_strike(_dist)
-			stagger = 0.4
+			if phase2:
+				# Phase 2 chain: the Sweep flows straight into a
+				# Whirlwind windup (the director token is kept —
+				# EnemyBase only releases when no windup follows).
+				attack_variant = 2
+				windup = 0.0
+				cur_telegraph = telegraph_time * telegraph_scale(2)
+				attack_started.emit(2)
+			else:
+				stagger = 0.4
 		2:
 			# Whirlwind Cleave: a true 360° spin AoE — the one
 			# strike exempt from the frontal cone.
@@ -74,11 +109,9 @@ func on_strike(_dist: float) -> void:
 				player.take_damage(1, global_position)
 			stagger = 0.8
 		_:
-			slam_impacted.emit(global_position)
-			var ring = ShockwaveScene.instantiate()
-			get_parent().add_child(ring)
-			ring.global_position = global_position
-			ring.source_pos = global_position
+			_spawn_slam_ring()
+			if phase2:
+				_slam2_left = tuning_cfg().warden_phase2_slam_delay
 			stagger = 2.0  # exposed recovery window after the slam
 
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
@@ -108,4 +141,8 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	hp_changed.emit(maxi(hp, 0), hp_max)
 	if not was_dead and dead:
 		boss_died.emit()
+	elif not phase2 and hp <= int(float(hp_max) * tuning_cfg().warden_phase2_hp_fraction):
+		# Phase 2 begins: the cycle tightens by the tuning mult.
+		phase2 = true
+		attack_cooldown *= tuning_cfg().warden_phase2_cooldown_mult
 	return result

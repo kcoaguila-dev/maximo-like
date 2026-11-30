@@ -72,6 +72,7 @@ func _ready() -> void:
 		if not player.is_on_floor():
 			_force("1H_Melee_Attack_Slice_Diagonal", 0.35, 2.2))
 	player.died.connect(func() -> void: _force("Death_A", 0.9))
+	player.mantle_landed.connect(func(_p: Vector3) -> void: _force("Jump_Land", 0.22, 1.6))
 	_apply_tier()
 	_play("Idle")
 	player.relic_acquired.connect(func(id: String) -> void:
@@ -228,6 +229,8 @@ func _desired() -> String:
 			return "Blocking"
 		"aerial":
 			return "Jump_Full_Short" if player.velocity.y > 0.5 else "Jump_Idle"
+		"mantle":
+			return "Jump_Idle"
 		_:
 			var h := Vector2(player.velocity.x, player.velocity.z).length()
 			return "Running_A" if h > 0.6 else "Idle"
@@ -266,8 +269,10 @@ func _process(delta: float) -> void:
 	var restart: bool = st == "melee" and player.combo_step != last_combo
 	if want != current or restart:
 		if st == "melee":
-			# Sync the clip to the 0.34 s combo window (apex ~hit frame).
-			_play_timed(want, MeleeComboState.DURATION, 1.8, 4.2)
+			# Sync the clip to the step's combo window from
+			# tuning (Phase B cadence; apex ~hit frame).
+			var step: int = clampi(player.combo_step, 0, player.cfg.combo_durations.size() - 1)
+			_play_timed(want, player.cfg.combo_durations[step], 1.8, 4.2)
 		elif st == "heavy_chop":
 			# The full overhead windup + slam inside the 0.52 s
 			# window, apex aligned to heavy_chop_active_at.

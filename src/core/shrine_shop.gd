@@ -10,7 +10,8 @@ const GOLD_ARMOR := "gold_armor"
 const SHIELD_REFILL := "shield_refill"
 const RELIC := "relic"
 const EXTRA_LIFE := "extra_life"
-const ITEMS: Array = [GOLD_ARMOR, SHIELD_REFILL, RELIC, EXTRA_LIFE]
+const GLASS_EMBER := "glass_ember"
+const ITEMS: Array = [GOLD_ARMOR, SHIELD_REFILL, RELIC, EXTRA_LIFE, GLASS_EMBER]
 ## Stage relics are offered in a fixed pilgrimage order.
 const RELIC_ORDER: Array = ["flameblade", "storm_boomerang", "quake_plunge"]
 
@@ -20,6 +21,7 @@ static func cost(item_id: String, cfg: TuningConfig) -> int:
 		SHIELD_REFILL: return cfg.shop_cost_shield_refill
 		RELIC: return cfg.shop_cost_relic
 		EXTRA_LIFE: return cfg.shop_cost_extra_life
+		GLASS_EMBER: return cfg.shop_cost_glass_ember
 	return 0
 
 ## The next unowned stage relic, or "" when the set is complete.
@@ -37,7 +39,10 @@ static func can_buy(item_id: String, total_gold: int, facts: Dictionary, cfg: Tu
 		return false
 	match item_id:
 		GOLD_ARMOR:
-			return int(facts.get("armor_tier", 0)) < ArmorState.Tier.GOLD
+			# The Glass Ember curse forbids armor above EMBER:
+			# the shrine will not sell what the curse forbids.
+			return int(facts.get("armor_tier", 0)) < ArmorState.Tier.GOLD \
+					and not (facts.get("relics", []) as Array).has(RelicState.GLASS_EMBER)
 		SHIELD_REFILL:
 			return bool(facts.get("shield_broken", false)) \
 					or float(facts.get("shield_durability", 0.0)) < cfg.shield_max_durability \
@@ -46,6 +51,8 @@ static func can_buy(item_id: String, total_gold: int, facts: Dictionary, cfg: Tu
 			return next_relic(facts.get("relics", [])) != ""
 		EXTRA_LIFE:
 			return int(facts.get("lives", 0)) < cfg.max_lives
+		GLASS_EMBER:
+			return not (facts.get("relics", []) as Array).has(RelicState.GLASS_EMBER)
 	return false
 
 ## Spends banked gold first, then unbanked. Returns

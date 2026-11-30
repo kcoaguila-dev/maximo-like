@@ -15,12 +15,21 @@ var _smooth_init: bool = false
 var _hero_faded: bool = false
 var _hero_hidden: bool = false
 var _hero_meshes: Array = []
+# FOV juice (Phase D): _base_fov is the camera's authored FOV;
+# _fov_kick is the live additive kick (dodge/plunge state-driven,
+# heavy hits pulse it via _heavy_kick_left). _bias_rot is the
+# smoothed lock-on framing offset applied to the camera itself.
+var _base_fov: float = 75.0
+var _fov_kick: float = 0.0
+var _heavy_kick_left: float = 0.0
+var _bias_rot: Vector3 = Vector3.ZERO
 
 @onready var spring: SpringArm3D = $SpringArm3D
 @onready var cam: Camera3D = $SpringArm3D/Shake/Camera3D
 
 func _ready() -> void:
 	cfg = load("res://config/tuning.tres")
+	_base_fov = cam.fov
 	spring.spring_length = cfg.camera_distance
 	# A swept sphere catches thin geometry (fence rails, gravestone
 	# edges) that the default ray cast slips past — the camera used
@@ -45,7 +54,9 @@ func _connect_shake_sources() -> void:
 		# not exist yet, so the tier baseline starts unset (-1) if so.
 		_last_armor_tier = p.armor.tier if p.armor != null else -1
 		p.hit_landed.connect(func(_pos: Vector3, heavy: bool, plunge: bool) -> void:
-			add_shake(cfg.shake_medium if (heavy or plunge) else cfg.shake_light))
+			add_shake(cfg.shake_medium if (heavy or plunge) else cfg.shake_light)
+			if heavy:
+				_heavy_kick_left = cfg.fov_kick_heavy_hold)
 		p.plunge_bounced.connect(func(_pos: Vector3) -> void: add_shake(cfg.shake_medium))
 		p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
 			add_shake(cfg.shake_heavy if broken else cfg.shake_medium))
@@ -132,6 +143,43 @@ func _process(delta: float) -> void:
 			cam.position = Vector3(randf_range(-m, m), randf_range(-m, m), randf_range(-m, m))
 		elif cam.position != Vector3.ZERO:
 			cam.position = Vector3.ZERO
+	_update_fov_and_bias(delta, parent_node)
+
+## FOV kicks + lock-on framing bias (Phase D). Kicks are purely
+## additive on the authored FOV and ease back at a tuning rate;
+## dodge/plunge hold their kick for the state's duration, heavy
+## hits pulse it. The bias leans the camera's own aim a tuning
+## fraction of the residual angle toward the lock target — the
+## rig's yaw/pitch (and every test that reads them) is untouched.
+func _update_fov_and_bias(delta: float, parent_node: Node3D) -> void:
+	if cfg == null or cam == null:
+		return
+	var desired: float = 0.0
+	var fsm = parent_node.get("fsm") if parent_node != null else null
+	var st: String = String(fsm.get("current_name")) if fsm != null else ""
+	if st == "dodge":
+		desired = maxf(desired, cfg.fov_kick_dodge)
+	elif st == "plunge":
+		desired = maxf(desired, cfg.fov_kick_plunge)
+	if _heavy_kick_left > 0.0:
+		_heavy_kick_left -= delta
+		desired = maxf(desired, cfg.fov_kick_heavy)
+	_fov_kick = move_toward(_fov_kick, desired, cfg.fov_kick_ease_rate * delta)
+	cam.fov = _base_fov + _fov_kick
+	var bias_target := Vector3.ZERO
+	if lock_target and is_instance_valid(lock_target):
+		var to_t: Vector3 = (lock_target.global_position + Vector3(0, 1.0, 0)) - cam.global_position
+		if to_t.length() > 0.05:
+			var local: Vector3 = cam.global_transform.basis.inverse() * to_t.normalized()
+			var yaw_off: float = atan2(-local.x, -local.z)
+			var pitch_off: float = atan2(local.y, -local.z)
+			# cam.rotation is (pitch, yaw, roll): pitch -> x, yaw -> y.
+			bias_target = Vector3(
+					clampf(pitch_off * cfg.camera_lockon_bias, -0.30, 0.30),
+					clampf(yaw_off * cfg.camera_lockon_bias, -0.30, 0.30),
+					0.0)
+	_bias_rot = _bias_rot.lerp(bias_target, clampf(delta * 8.0, 0.0, 1.0))
+	cam.rotation = _bias_rot
 
 ## Close-quarters fade: when a wall or prop compresses the spring
 ## until the camera sits within ~1 m of the knight, the knight

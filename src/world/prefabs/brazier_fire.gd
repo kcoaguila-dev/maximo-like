@@ -6,13 +6,30 @@ extends Node3D
 ## set flame_scale for torches (0.6) vs braziers (1.0).
 
 @export var flame_scale: float = 1.0
+## Lit state (Phase C): placed fires burn by default; an unlit
+## brazier is dark until an ignited shield disc passes and
+## lights it. Group "brazier" is how the disc finds us.
+var lit: bool = true
 
 func _ready() -> void:
+	add_to_group("brazier")
 	var light := $Light as OmniLight3D
 	light.omni_range = 6.5 * flame_scale
 	light.position.y = 0.35 * flame_scale
 	_configure_flame($Flame as CPUParticles3D)
 	_configure_embers($Embers as CPUParticles3D)
+	_apply_lit()
+
+func _apply_lit() -> void:
+	($Flame as CPUParticles3D).emitting = lit
+	($Embers as CPUParticles3D).emitting = lit
+	($Light as OmniLight3D).visible = lit
+
+func ignite() -> void:
+	if lit:
+		return
+	lit = true
+	_apply_lit()
 
 func _flame_quad(size: float) -> QuadMesh:
 	# Soft additive sprite: radial teardrop texture, no depth write —

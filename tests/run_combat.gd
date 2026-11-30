@@ -898,6 +898,329 @@ func _run() -> void:
 		if p.is_on_floor() and p.fsm.current_name == "locomotion":
 			break
 
+	# --- Phase B: dual hitstop, swept melee, heavy branch,
+	# attack director, Warden Phase 2 ---
+	var SkelSceneB = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	# Clear the stage: park leftover gym enemies far away, SPREAD
+	# OUT — stacking them on one point makes their separation /
+	# depenetration fling bodies across the gym at physics-solver
+	# speeds, and a flung enemy can intercept the player mid-test.
+	var park_i: int = 0
+	for e in get_nodes_in_group("enemies"):
+		e.global_position = Vector3(34 + park_i * 4, 0, 34)
+		park_i += 1
+	# Fight on solid FloorA interior: (0,0,0) is the FloorA/
+	# PlatformB CSG seam — bodies sink through it within a
+	# frame or two and mantle-grab passers-by (probe-verified).
+	p.global_position = Vector3(-2, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 999.0
+	p.combo_step = 0
+	await physics_frame
+	# Dual hitstop: a committed windup (past the 45% poise point,
+	# so the light hit cannot cancel it) freezes mid-swing for
+	# exactly the player's hitstop, then resumes.
+	var hs = SkelSceneB.instantiate()
+	root.add_child(hs)
+	hs.global_position = Vector3(-2, 0.3, -1.3)
+	hs.hp = 200
+	hs.cooldown = 999.0
+	hs.windup = 0.30  # >= 45% of the 0.42 s telegraph: committed
+	await physics_frame
+	face(p, hs.global_position)
+	p.perform_swing_hit()
+	check(hs.hitstop_left > 0.0, "dual hitstop: a landed hit freezes the struck enemy")
+	var hs_windup: float = hs.windup
+	for i in 2:
+		await physics_frame
+	check(hs.windup == hs_windup, "dual hitstop: windup does not advance while frozen")
+	for i in 12:
+		await physics_frame
+	check(hs.windup > hs_windup or hs.windup < 0.0, "dual hitstop: windup resumes after the freeze")
+	hs.queue_free()
+	# Swept melee: the target starts OUTSIDE step-0 range and is
+	# moved into the arc mid-window — the swept query must catch
+	# it, and the per-swing hit set must hit it exactly once.
+	var sw = SkelSceneB.instantiate()
+	root.add_child(sw)
+	sw.global_position = Vector3(1.2, 0.3, 0)
+	sw.hp = 200
+	sw.cooldown = 999.0
+	sw.windup = -1.0
+	p.global_position = Vector3(-2, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	face(p, p.global_position + Vector3(5, 0, 0))
+	# The hitstop segment can leave the knight airborne (the
+	# struck skeleton lunges under him); settle before pressing.
+	for i in 12:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.do_attack_press()
+	for i in 4:
+		await physics_frame
+	check(p.fsm.current_name == "melee", "swept: combo swing started")
+	sw.global_position = p.global_position + Vector3(1.5, 0, 0)
+	for i in 30:
+		await physics_frame
+		if p.fsm.current_name == "locomotion":
+			break
+	check(sw.hp == 200 - p.cfg.combo_damage[0], "swept: target entering mid-window is hit exactly once")
+	sw.queue_free()
+	# Light -> Heavy branch: heavy pressed inside the cancel
+	# window (t >= active_end) chains into the chop on combo end.
+	var hb = SkelSceneB.instantiate()
+	root.add_child(hb)
+	hb.global_position = Vector3(-0.8, 0.3, 0)
+	hb.hp = 200
+	hb.cooldown = 999.0
+	hb.windup = -1.0
+	p.global_position = Vector3(-2, 0.3, 0)
+	p.velocity = Vector3.ZERO
+	face(p, hb.global_position)
+	for i in 12:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	p.do_attack_press()
+	for i in 14:  # t ~= 0.17: past step-0 active_end (0.14)
+		await physics_frame
+	check(p.fsm.current_name == "melee", "heavy branch: still in the combo step at the cancel window")
+	p.do_heavy_attack_press()
+	var saw_chop: bool = false
+	for i in 40:
+		await physics_frame
+		if p.fsm.current_name == "heavy_chop":
+			saw_chop = true
+			break
+	check(saw_chop, "heavy branch: combo chains into heavy_chop on combo end")
+	for i in 40:
+		await physics_frame
+		if p.fsm.current_name == "locomotion":
+			break
+	# The knight still wears GOLD armor from the armor segment,
+	# so the chop carries the gold finisher bonus like any other
+	# heavy (same rule the direct-call chop checks use).
+	var chop_expected: int = p.cfg.heavy_chop_damage
+	if p.armor.tier == 3:  # ArmorState.Tier.GOLD
+		chop_expected += p.cfg.gold_finisher_bonus_damage
+	check(hb.hp == 200 - p.cfg.combo_damage[0] - chop_expected, "heavy branch: light hit then full chop damage")
+	hb.queue_free()
+	# Attack director: 3 skeletons in range, never more than 2
+	# winding up at once, and the pack still attacks.
+	var dir_pack: Array = []
+	for k in 3:
+		var pkb = SkelSceneB.instantiate()
+		root.add_child(pkb)
+		var ang: float = TAU * float(k) / 3.0
+		pkb.global_position = p.global_position + Vector3(cos(ang) * 1.6, 0, sin(ang) * 1.6)
+		pkb.cooldown = 0.0
+		dir_pack.append(pkb)
+	var peak_windups_b: int = 0
+	var windup_starts_b: int = 0
+	var was_winding: Array = [false, false, false]
+	for i in 150:
+		await physics_frame
+		var now_winding: int = 0
+		for k in 3:
+			var w: bool = is_instance_valid(dir_pack[k]) and dir_pack[k].windup >= 0.0
+			if w:
+				now_winding += 1
+				if not was_winding[k]:
+					windup_starts_b += 1
+			was_winding[k] = w
+		peak_windups_b = maxi(peak_windups_b, now_winding)
+	check(peak_windups_b >= 1 and peak_windups_b <= p.cfg.max_simultaneous_attackers, "director: simultaneous windups never exceed the token cap")
+	check(windup_starts_b >= 2, "director: the pack still attacks in turns")
+	for pkb in dir_pack:
+		if is_instance_valid(pkb):
+			pkb.queue_free()
+	# Warden Phase 2: enrage below 50% (cooldown tightens), the
+	# Sweep chains into a Whirlwind, and the Slam rings twice.
+	var wd4 = load("res://src/entities/enemies/bell_tower_warden.tscn").instantiate()
+	root.add_child(wd4)
+	wd4.global_position = Vector3(-14, 0.3, 10)
+	wd4.cooldown = 999.0
+	await physics_frame
+	var cd_before: float = wd4.attack_cooldown
+	wd4.hp = int(wd4.hp_max * 0.6)
+	wd4.take_hit(20, wd4.global_position + Vector3(0, 0, 2), {"heavy": true})
+	check(wd4.phase2, "warden P2: dropping below 50% HP enrages")
+	check(absf(wd4.attack_cooldown - cd_before * p.cfg.warden_phase2_cooldown_mult) <= 0.01, "warden P2: attack cooldown x0.75")
+	check(wd4.show_boss_bar == false, "warden P2: still no boss bar in Stage 1")
+	wd4.attack_variant = 0
+	wd4.on_strike(2.0)
+	check(wd4.attack_variant == 2 and wd4.windup >= 0.0, "warden P2: Sweep chains into a Whirlwind windup")
+	wd4.windup = -1.0
+	wd4.attack_variant = 1
+	var rings_before: int = 0
+	for ch in wd4.get_parent().get_children():
+		if ch is Node3D and ch.get("source_pos") != null and ch != wd4:
+			rings_before += 1
+	wd4.on_strike(2.0)
+	for i in 45:  # 0.75 s: past the 0.45 s echo delay
+		await physics_frame
+	var rings_after: int = 0
+	for ch in wd4.get_parent().get_children():
+		if ch is Node3D and ch.get("source_pos") != null and ch != wd4:
+			rings_after += 1
+	check(rings_after >= rings_before + 2, "warden P2: Slam emits a second shockwave ring")
+	wd4.queue_free()
+	p.invuln_left = 0.0
+
+	# --- Phase C: return-leg hits, mid-air throw, disc ignition ---
+	# (Runs BEFORE any relic grant: ignition here must come from
+	# a brazier, never from the Flameblade.)
+	p.invuln_left = 999.0
+	p.rig.lock_target = null
+	p.repair_shield()
+	var SkelSceneC = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	# Return leg: the outbound target sits on the throw line; a
+	# stationary spitter sits on the RETURN line only (the
+	# knight steps north after the disc passes, bending the
+	# homeward path onto it). The hit set clears at the
+	# turnaround, so the spitter is a fresh target coming home.
+	var ret_a = SkelSceneC.instantiate()
+	root.add_child(ret_a)
+	ret_a.global_position = Vector3(-3, 0.3, -4)
+	ret_a.hp = 100
+	ret_a.move_speed = 0.0
+	ret_a.cooldown = 999.0
+	var ret_b = load("res://src/entities/enemies/grave_spitter.tscn").instantiate()
+	root.add_child(ret_b)
+	ret_b.global_position = Vector3(-0.7, 0.3, -2.5)
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	face(p, ret_a.global_position)
+	p.throw_charges = 3.0
+	check(p.try_throw_shield(), "phase C: throw launches on the return-leg row")
+	for i in 90:
+		await physics_frame
+		if ret_a.hp < 100:
+			break
+	check(ret_a.hp == 100 - p.cfg.throw_damage, "return leg: outbound target hit once on the way out")
+	p.global_position = Vector3(-6, 0.3, -1)
+	p.velocity = Vector3.ZERO
+	var ret_hit: bool = false
+	for i in 150:
+		await physics_frame
+		if ret_b.hp < ret_b.hp_max:
+			ret_hit = true
+			break
+	check(ret_hit and ret_b.hp == ret_b.hp_max - p.cfg.throw_damage, "return leg: disc hits a fresh target on the way home")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	ret_a.queue_free()
+	ret_b.queue_free()
+	# Mid-air throw: launched while falling, the throw grants
+	# hang-time (velocity.y floored at the tuning value).
+	p.global_position = Vector3(-2, 3.0, -4)
+	p.velocity = Vector3(0, -5.0, 0)
+	await physics_frame
+	p.velocity = Vector3(0, -5.0, 0)
+	face(p, p.global_position + Vector3(5, 0, 0))
+	p.throw_charges = 3.0
+	check(p.try_throw_shield(), "mid-air throw: launches while airborne")
+	check(absf(p.velocity.y - p.cfg.throw_air_hang_velocity) < 0.001, "mid-air throw: hang-time floors velocity.y at the tuning value")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	check(not p.shield_in_flight, "mid-air throw: disc comes home")
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	# Disc ignition: a lit brazier on the flight line sets the
+	# disc ablaze — it lights the unlit brazier beyond it,
+	# deals +50% to the skeleton, and detonates the oil
+	# brazier past the skeleton (all proximity, ground plane).
+	var brz_lit = load("res://src/world/prefabs/brazier_fire.tscn").instantiate()
+	root.add_child(brz_lit)
+	brz_lit.global_position = Vector3(-4, 0.3, -4)
+	var brz_unlit = load("res://src/world/prefabs/brazier_fire.tscn").instantiate()
+	brz_unlit.lit = false
+	root.add_child(brz_unlit)
+	brz_unlit.global_position = Vector3(-2, 0.3, -4)
+	var ign_skel = SkelSceneC.instantiate()
+	root.add_child(ign_skel)
+	ign_skel.global_position = Vector3(0, 0.3, -4)
+	ign_skel.hp = 100
+	ign_skel.move_speed = 0.0
+	ign_skel.cooldown = 999.0
+	var oil_c = load("res://src/world/prefabs/oil_brazier.tscn").instantiate()
+	root.add_child(oil_c)
+	oil_c.global_position = Vector3(5, 0.3, -3.3)
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	face(p, ign_skel.global_position)
+	p.throw_charges = 3.0
+	check(p.try_throw_shield(), "ignition: throw launches along the brazier row")
+	for i in 150:
+		await physics_frame
+		if ign_skel.hp < 100:
+			break
+	check(ign_skel.hp == 100 - int(round(p.cfg.throw_damage * p.cfg.disc_ignite_damage_mult)), "ignition: brazier-lit disc deals +50%")
+	check(brz_unlit.lit, "ignition: the burning disc lights the unlit brazier it passes")
+	var oil_gone: bool = false
+	for i in 150:
+		await physics_frame
+		if not is_instance_valid(oil_c) or oil_c.exploded:
+			oil_gone = true
+			break
+	check(oil_gone, "ignition: the burning disc detonates the oil brazier it passes")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	brz_lit.queue_free()
+	brz_unlit.queue_free()
+	ign_skel.queue_free()
+	if is_instance_valid(oil_c):
+		oil_c.queue_free()
+	# Ignition rings plunge bells: a plain disc is refused by
+	# the plunge bell (wrong tool), but once a lit brazier on
+	# the flight line sets it ablaze, the same pass rings it.
+	# The knight stays on the proven z=-4 floor and throws a
+	# diagonal; the bell and brazier float on that line (the
+	# z=-8 row has no floor — standing there drops the knight
+	# out of the world, as a probe run proved by his death).
+	var bell_c = load("res://src/world/prefabs/bell_switch.tscn").instantiate()
+	root.add_child(bell_c)
+	bell_c.global_position = Vector3(0, 0.3, -8)
+	bell_c.requires_plunge = true
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	face(p, bell_c.global_position)
+	p.throw_charges = 3.0
+	check(p.try_throw_shield(), "bell: plain throw launches")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	check(not bell_c.has_rung, "bell: plain disc cannot ring a plunge bell")
+	var brz_bell = load("res://src/world/prefabs/brazier_fire.tscn").instantiate()
+	root.add_child(brz_bell)
+	brz_bell.global_position = Vector3(-3, 0.3, -6)
+	p.throw_charges = 3.0
+	face(p, bell_c.global_position)
+	check(p.try_throw_shield(), "bell: second throw launches")
+	for i in 150:
+		await physics_frame
+		if bell_c.has_rung:
+			break
+	check(bell_c.has_rung, "bell: ignited disc rings the plunge bell across the row")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	bell_c.queue_free()
+	brz_bell.queue_free()
+
 	# --- Relics, bone debris, the honest arc & lives (Arcade) ----
 	p.invuln_left = 999.0
 	p.global_position = Vector3(0, 0.3, 0)
@@ -1062,7 +1385,10 @@ func _run() -> void:
 		if st1.hp < st1.hp_max:
 			break
 	check(st1.hp < st1.hp_max, "storm: primary target struck by the throw")
-	check(st2.hp == st2.hp_max - 10, "storm: chain lightning arcs 10 to the bystander")
+	# Phase C: flameblade was granted BEFORE storm in this
+	# segment, so Cinder Disc is live — the chain hit carries
+	# the fire bonus on top of the storm damage.
+	check(st2.hp == st2.hp_max - p.cfg.relic_storm_damage - p.cfg.cinder_disc_chain_fire_damage, "storm: chain lightning arcs 10 to the bystander (+6 cinder fire)")
 	st1.queue_free()
 	st2.queue_free()
 	# Quake plunge: any-tier shockwave around the plunge strike.
@@ -1123,6 +1449,134 @@ func _run() -> void:
 			returned = true
 			break
 	check(returned and p.get_node("BodyPivot/Visual/ShieldMesh").visible, "shield returns: state + mesh restored")
+	# --- Phase C: pre-ignited throws, cinder chain, tempest ---
+	# (flameblade + storm + quake all owned since the relic
+	# segment above: every synergy is live here.)
+	p.invuln_left = 999.0
+	p.rig.lock_target = null
+	p.repair_shield()
+	# Pre-ignition: no brazier anywhere near this row, yet the
+	# throw burns from the hand (flameblade) and hits for +50%;
+	# the chain bystander off the line takes storm + fire.
+	var pre_skel = SkelScene.instantiate()
+	root.add_child(pre_skel)
+	pre_skel.global_position = Vector3(-2, 0.3, -4)
+	pre_skel.hp = 100
+	pre_skel.move_speed = 0.0
+	pre_skel.cooldown = 999.0
+	var chain_b = SkelScene.instantiate()
+	root.add_child(chain_b)
+	chain_b.global_position = Vector3(0.5, 0.3, -1.5)
+	chain_b.hp = 100
+	chain_b.move_speed = 0.0
+	chain_b.cooldown = 999.0
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	await physics_frame
+	face(p, pre_skel.global_position)
+	p.throw_charges = 3.0
+	check(p.try_throw_shield(), "cinder disc: throw launches")
+	for i in 120:
+		await physics_frame
+		if pre_skel.hp < 100:
+			break
+	check(pre_skel.hp == 100 - int(round(p.cfg.throw_damage * p.cfg.disc_ignite_damage_mult)), "cinder disc: flameblade pre-ignites the throw (+50%, no brazier)")
+	check(chain_b.hp == 100 - p.cfg.relic_storm_damage - p.cfg.cinder_disc_chain_fire_damage, "cinder disc: storm chain hits carry fire damage")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	pre_skel.queue_free()
+	chain_b.queue_free()
+	# Tempest Counter: a perfect parry answers with chain
+	# lightning — the attacker is only staggered, its two
+	# nearest allies take the storm (plus cinder fire).
+	var tmp_a = SkelScene.instantiate()
+	root.add_child(tmp_a)
+	tmp_a.global_position = Vector3(-4, 0.3, -4)
+	tmp_a.hp = 100
+	tmp_a.move_speed = 0.0
+	tmp_a.cooldown = 999.0
+	var tmp_b1 = SkelScene.instantiate()
+	root.add_child(tmp_b1)
+	tmp_b1.global_position = Vector3(-3.4, 0.3, -2.4)
+	tmp_b1.hp = 100
+	tmp_b1.move_speed = 0.0
+	tmp_b1.cooldown = 999.0
+	var tmp_b2 = SkelScene.instantiate()
+	root.add_child(tmp_b2)
+	tmp_b2.global_position = Vector3(-3.4, 0.3, -5.6)
+	tmp_b2.hp = 100
+	tmp_b2.move_speed = 0.0
+	tmp_b2.cooldown = 999.0
+	p.global_position = Vector3(-6, 0.3, -4)
+	p.velocity = Vector3.ZERO
+	for i in 12:
+		await physics_frame
+	p.repair_shield()
+	p.invuln_left = 0.0
+	p.hurt_left = 0.0
+	p.do_guard(true)
+	for i in 8:
+		await physics_frame
+	check(p.fsm.current_name == "guard", "tempest: guard state entered for the parry")
+	face(p, tmp_a.global_position)
+	p.guard_age = 0.05
+	var res_tmp: String = p.take_damage(1, tmp_a.global_position)
+	check(res_tmp == "parried", "tempest: the parry lands")
+	var chain_total: int = p.cfg.relic_storm_damage + p.cfg.cinder_disc_chain_fire_damage
+	check(tmp_b1.hp == 100 - chain_total and tmp_b2.hp == 100 - chain_total, "tempest counter: parry chains lightning to both bystanders")
+	check(tmp_a.hp == 100 and tmp_a.stagger >= 1.0, "tempest counter: the parried attacker is staggered, not chained")
+	p.do_guard(false)
+	p.invuln_left = 999.0
+	tmp_a.queue_free()
+	tmp_b1.queue_free()
+	tmp_b2.queue_free()
+	# Cinder Quake: the plunge leaves burning ground; a
+	# bystander standing in it keeps taking fire ticks after
+	# the shockwave itself has landed.
+	p.armor.tier = 2  # SILVER (the ring is the relic's, not Gold's)
+	var cq_a = SkelScene.instantiate()
+	root.add_child(cq_a)
+	cq_a.global_position = Vector3(6, 0.3, 6)
+	cq_a.hp = 200
+	cq_a.move_speed = 0.0
+	cq_a.cooldown = 999.0
+	var cq_b = SkelScene.instantiate()
+	root.add_child(cq_b)
+	cq_b.global_position = Vector3(6, 0.3, 7.8)
+	cq_b.hp = 100
+	cq_b.move_speed = 0.0
+	cq_b.cooldown = 999.0
+	await physics_frame
+	p.global_position = cq_a.global_position + Vector3(0, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	p.plunge_strike()
+	var ring_found: bool = false
+	for ch in gym.get_children():
+		if ch is BurningGroundRing:
+			ring_found = true
+	check(ring_found, "cinder quake: plunge leaves a burning ground ring")
+	# The shockwave's heavy launch throws the bystander — pin
+	# it back into the ring so the ticks measure standing in
+	# the fire, not the launch arc. The knight steps off the
+	# plunge target too: standing on a live enemy's capsule
+	# for the whole wait re-triggers mantle/bounce physics
+	# and rockets him skyward (probed: vel.y passed 370 and
+	# the poisoned fall-peak killed him two segments later).
+	cq_b.global_position = Vector3(6, 0.3, 7.8)
+	cq_b.velocity = Vector3.ZERO
+	cq_b.move_speed = 0.0
+	p.global_position = Vector3(6, 0.3, 3.5)
+	p.velocity = Vector3.ZERO
+	for i in 66:
+		await physics_frame
+	check(cq_b.hp == 100 - p.cfg.relic_quake_damage - 2 * p.cfg.cinder_quake_tick_damage, "cinder quake: two fire ticks land on the bystander in 1.1 s")
+	cq_a.queue_free()
+	cq_b.queue_free()
+	for ch in gym.get_children():
+		if ch is BurningGroundRing:
+			ch.queue_free()
 	# Bone-burst debris: a skeleton death scatters real bones.
 	var vfx = gym.get_node("CombatVfx")
 	var bs = SkelScene.instantiate()
@@ -1162,6 +1616,50 @@ func _run() -> void:
 	check(p.armor.tier < tier_full or p.hurt_left > 0.0, "frontal arc: player IN FRONT is hit")
 	p.invuln_left = 999.0
 	bk.queue_free()
+	# --- Phase C: Glass Ember — the cursed relic ---
+	# (Last combat segment on purpose: the curse persists on
+	# the shared gym knight for everything after it.)
+	# Bought through the shop path: priced by ShrineShop,
+	# applied by the offering; the curse clamps armor at once.
+	p.armor.tier = ArmorState.Tier.GOLD
+	var facts_g: Dictionary = p.shrine_facts()
+	check(ShrineShop.can_buy(ShrineShop.GLASS_EMBER, 500, facts_g, p.cfg), "glass ember: offering available before the curse")
+	check(p.apply_shrine_offering(ShrineShop.GLASS_EMBER), "glass ember: offering applies through the shop path")
+	check(p.relics.has(RelicState.GLASS_EMBER), "glass ember: relic owned")
+	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: taking the curse strips armor to EMBER at once")
+	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 500, p.shrine_facts(), p.cfg), "glass ember: gold armor offering barred while cursed")
+	# Tier lock: neither spirits, pickups nor shrine restores
+	# can raise the tier while the curse holds.
+	p.spirits = 0
+	p.add_spirits(200)
+	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: spirit reforge cannot raise the cursed tier")
+	p.upgrade_armor()
+	p.restore_armor()
+	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: upgrades and shrine restores stay capped")
+	# Gains x2 at the add_* choke points.
+	p.spirits = 0
+	p.add_spirits(10)
+	check(p.spirits == int(round(10 * p.cfg.glass_ember_gain_mult)), "glass ember: spirit gains double")
+	var gold_before_g: int = p.unbanked_gold
+	p.add_gold(10)
+	check(p.unbanked_gold == gold_before_g + int(round(10 * p.cfg.glass_ember_gain_mult)), "glass ember: gold gains double")
+	# Melee +40%, stacked on the Flameblade multiplier:
+	# 10 x 1.5 x 1.4 = 21.
+	var ge_skel = SkelScene.instantiate()
+	root.add_child(ge_skel)
+	ge_skel.global_position = p.global_position + Vector3(1.5, 0, 0)
+	ge_skel.hp = 100
+	ge_skel.move_speed = 0.0
+	ge_skel.cooldown = 999.0
+	await physics_frame
+	p.combo_step = 0
+	face(p, ge_skel.global_position)
+	p.perform_swing_hit()
+	check(ge_skel.hp == 100 - int(round(p.cfg.combo_damage[0] * p.cfg.relic_flameblade_mult * p.cfg.glass_ember_damage_mult)), "glass ember: melee deals +40% (stacked on flameblade)")
+	ge_skel.queue_free()
+	# Even respawn obeys the cap.
+	PlayerCombat.respawn(p)
+	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: respawn returns in EMBER while cursed")
 	# Lives: death at 1 life emits game_over (fast path in tests).
 	var go_flag: Array = [false]
 	p.game_over.connect(func() -> void: go_flag[0] = true)

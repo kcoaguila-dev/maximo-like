@@ -18,6 +18,11 @@ func _init() -> void:
 func _physics_process(delta: float) -> void:
 	if dead:
 		return
+	# Dual-sided hitstop (Phase B): the freeze ticks here because
+	# this override replaces the base process.
+	if hitstop_left > 0.0:
+		hitstop_left -= delta
+		return
 	velocity.y -= 22.0 * delta
 	move_and_slide()
 	if stagger > 0.0:

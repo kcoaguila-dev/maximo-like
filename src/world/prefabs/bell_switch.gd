@@ -36,7 +36,11 @@ func _process(_delta: float) -> void:
 func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool:
 	if has_rung or damage <= 0:
 		return false
-	if requires_plunge and not bool(opts.get("plunge", false)):
+	# Designed exception (Phase C): an IGNITED shield disc rings
+	# even a plunge bell — fire carries the strike the steel
+	# cannot. A plain disc still refuses like any wrong tool.
+	if requires_plunge and not bool(opts.get("plunge", false)) \
+			and not bool(opts.get("ignited", false)):
 		_refuse()
 		return false
 	has_rung = true

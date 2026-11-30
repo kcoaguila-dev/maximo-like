@@ -18,6 +18,13 @@ extends Resource
 @export var boxers_spirit_multiplier: float = 2.0
 
 @export var combo_damage: Array[int] = [10, 10, 14]
+# Combo cadence (Phase B): per-step swing duration, swept active
+# window [start, end] and reach. The hit query runs on every
+# physics frame inside the window; each target is hit once.
+@export var combo_durations: Array[float] = [0.26, 0.28, 0.44]
+@export var combo_active_starts: Array[float] = [0.06, 0.07, 0.14]
+@export var combo_active_ends: Array[float] = [0.14, 0.15, 0.24]
+@export var combo_ranges: Array[float] = [2.0, 2.1, 2.4]
 @export var hitstop_seconds: float = 0.04
 @export var plunge_damage: int = 24
 @export var plunge_bounce_velocity: float = 9.8
@@ -42,7 +49,14 @@ extends Resource
 @export var air_control: float = 0.8
 @export var mantle_min_rise: float = 0.25
 @export var mantle_max_rise: float = 1.1
+# Mantle rework (Phase B): a short arced state, not a teleport.
+@export var mantle_duration: float = 0.16
+@export var mantle_arc_height: float = 0.35
 @export var plunge_fall_speed: float = 22.0
+# Plunge magnetism (Phase B): while plunging, steer toward the
+# nearest enemy / unopened chest / plunge bell below in radius.
+@export var plunge_magnet_radius: float = 2.2
+@export var plunge_magnet_speed: float = 6.0
 
 @export var camera_distance: float = 5.3
 @export var camera_pitch_min: float = -0.95
@@ -72,10 +86,23 @@ extends Resource
 @export var relic_storm_damage: int = 10
 @export var relic_quake_radius: float = 3.8
 @export var relic_quake_damage: int = 14
+# Phase C: mid-air throw hang-time floor, disc ignition
+# (brazier proximity on the ground plane, damage multiplier),
+# synergy numbers and the Glass Ember curse.
+@export var throw_air_hang_velocity: float = 1.2
+@export var disc_ignite_radius: float = 1.1
+@export var disc_ignite_damage_mult: float = 1.5
+@export var cinder_quake_duration: float = 2.5
+@export var cinder_quake_tick_seconds: float = 0.5
+@export var cinder_quake_tick_damage: int = 6
+@export var cinder_disc_chain_fire_damage: int = 6
+@export var glass_ember_damage_mult: float = 1.4
+@export var glass_ember_gain_mult: float = 2.0
 @export var shop_cost_gold_armor: int = 50
 @export var shop_cost_shield_refill: int = 25
 @export var shop_cost_relic: int = 75
 @export var shop_cost_extra_life: int = 100
+@export var shop_cost_glass_ember: int = 50
 @export var starting_lives: int = 3
 @export var max_lives: int = 99
 
@@ -93,11 +120,56 @@ extends Resource
 @export var heavy_chop_damage: int = 25
 @export var heavy_chop_duration: float = 0.52
 @export var heavy_chop_active_at: float = 0.22
+@export var heavy_chop_active_end: float = 0.30
 @export var heavy_chop_impulse: float = 4.5
 @export var heavy_chop_range: float = 2.3
 @export var heavy_knockback_horizontal: float = 9.0
 @export var heavy_knockback_upward: float = 3.5
 @export var parry_stagger_seconds: float = 1.2
+
+# Attack director (Phase B): windup tokens cap simultaneous
+# attackers; tokenless enemies hold a flank ring instead.
+@export var max_simultaneous_attackers: int = 2
+@export var director_flank_distance: float = 1.1
+# Telegraph glint colors (Phase B): parryable attacks flash warm
+# amber-gold; heavy / unblockable AoE flashes crimson.
+@export var telegraph_parryable_color: Color = Color(1.0, 0.72, 0.22)
+@export var telegraph_heavy_color: Color = Color(1.0, 0.10, 0.16)
+# Bell Tower Warden Phase 2 (Phase B, below the HP fraction):
+# faster cycle, Sweep chains into Whirlwind, Slam rings twice.
+@export var warden_phase2_hp_fraction: float = 0.5
+@export var warden_phase2_cooldown_mult: float = 0.75
+@export var warden_phase2_slam_delay: float = 0.45
+# Armor-strip debris (Phase B): plates that fly off on a tier loss.
+@export var armor_shard_count: int = 5
+# LootOrb chime escalation (Phase B): rapid pickups climb in pitch.
+@export var orb_chime_window: float = 0.45
+@export var orb_chime_step: float = 0.04
+@export var orb_chime_max_mult: float = 1.45
+
+# Tech art (Phase D): camera FOV kicks ease back to base at
+# fov_kick_ease_rate deg/s; the heavy kick holds full for
+# fov_kick_heavy_hold seconds first. Lock-on framing bias is the
+# fraction of the residual target angle applied to the camera.
+@export var fov_kick_dodge: float = 3.5
+@export var fov_kick_plunge: float = 4.5
+@export var fov_kick_heavy: float = 3.0
+@export var fov_kick_heavy_hold: float = 0.18
+@export var fov_kick_ease_rate: float = 26.0
+@export var camera_lockon_bias: float = 0.16
+# Impact light flasher (Phase D): a pooled pair of OmniLights,
+# one 0.08 s pulse per parry / flame hit / storm arc.
+@export var impact_flash_seconds: float = 0.08
+@export var impact_flash_energy: float = 3.0
+@export var impact_flash_range: float = 4.5
+@export var impact_flash_parry_color: Color = Color(1.0, 0.84, 0.30)
+@export var impact_flash_flame_color: Color = Color(1.0, 0.55, 0.16)
+@export var impact_flash_storm_color: Color = Color(0.45, 0.90, 1.0)
+# VFX pools (Phase D): pre-allocated spark streaks / arc materials.
+@export var vfx_spark_pool_size: int = 48
+@export var vfx_arc_pool_size: int = 8
+# Bog mist (Phase D): soft emerald quads drifting over the Acid Bog.
+@export var bog_mist_count: int = 6
 
 @export var validator_safety_factor: float = 0.80
 @export var death_gold_drop_fraction: float = 0.5
