@@ -46,6 +46,11 @@ func _on_body(body: Node) -> void:
 	elif reflected and body.is_in_group("breakable"):
 		body.take_hit(20, global_position, {"heavy": true})
 		queue_free()
+	elif body is StaticBody3D or body is AnimatableBody3D:
+		# World geometry - walls, floors, pillars, the catacombs
+		# roof: the orb splats here instead of passing through
+		# (it previously ignored every body it had no rule for).
+		queue_free()
 
 func _reflect(p) -> void:
 	reflected = true

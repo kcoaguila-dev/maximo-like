@@ -30,9 +30,41 @@ func _physics_process(delta: float) -> void:
 		return
 	shoot_cooldown -= delta
 	var dist: float = global_position.distance_to(player.global_position)
-	if dist <= aggro_range and shoot_cooldown <= 0.0:
+	if dist <= aggro_range and shoot_cooldown <= 0.0 and _has_los():
 		shoot_cooldown = 2.6
 		spat.emit()
 		var ball = ProjectileScene.instantiate()
 		get_parent().add_child(ball)
 		ball.launch(global_position + Vector3(0, 1.6, 0), player.global_position + Vector3(0, 0.8, 0), 1.15, 22.0)
+
+## Flight-path check: a spitter only lobs when the orb's actual
+## ballistic arc can reach the player. Without this the terrace
+## spitter lobbed orbs through the catacombs roof at a player
+## indoors (Kazuo, 2026-11-30 23:10). A straight line-of-sight
+## ray is NOT enough - the bog spitter is designed to lob over
+## the low shore, so the check walks the same parabola launch()
+## will fly (8 segment rays) and stops at the first world hit.
+func _has_los() -> bool:
+	var from: Vector3 = global_position + Vector3(0, 1.6, 0)
+	var to: Vector3 = player.global_position + Vector3(0, 0.8, 0)
+	var ft: float = 1.15
+	var disp: Vector3 = to - from
+	var vel := Vector3(disp.x / ft, (disp.y + 0.5 * 22.0 * ft * ft) / ft, disp.z / ft)
+	var space := get_world_3d().direct_space_state
+	var prev: Vector3 = from
+	var steps: int = 8
+	for i in range(1, steps + 1):
+		var t: float = ft * float(i) / float(steps)
+		var pt: Vector3 = from + vel * t + Vector3(0, -11.0, 0) * t * t
+		var q := PhysicsRayQueryParameters3D.create(prev, pt)
+		q.exclude = [get_rid()]
+		var hit: Dictionary = space.intersect_ray(q)
+		if not hit.is_empty():
+			if hit.get("collider") == player:
+				return true
+			# Final-segment graze at the target's feet (a slope
+			# lip under a standing player) still counts as a
+			# reachable lob; anything earlier is real cover.
+			return i == steps and (hit["position"] as Vector3).distance_to(to) < 1.0
+		prev = pt
+	return true

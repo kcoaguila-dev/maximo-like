@@ -145,9 +145,31 @@ func _run() -> void:
 	# The catacombs are a true roofed pass-through: roof overhead, open
 	# facade doorway, open exit corridor through the east arch.
 	check(ground_y(30, -62, 14.0) > 9.9, "catacomb hall is roofed (ray from above stops at the roof)")
+	check(stage.get_node_or_null("Zone5/Dressing/Ceiling") != null, "catacombs have a visible ceiling from inside (roof tiles are single-sided)")
 	check(ray_hit(Vector3(30, 7, -36), Vector3(30, 7, -39.9)).is_empty(), "facade doorway is open (no wall collision in the door segment)")
 	var exit_ray = ray_hit(Vector3(37, 8.6, -56), Vector3(49.5, 8.6, -56))
 	check(exit_ray.is_empty() or Vector3(exit_ray["position"]).x > 48.5, "exit corridor runs open to the east arch (pass-through, not a dead end)")
+
+	# A passage must LOOK like a passage (Kazuo, 2026-11-30 23:02,
+	# standing before the catacombs entrance: "its blocked"). The
+	# physics checks above passed while every zone-5 passage wore
+	# wall_arched - a FILLED bricked-arch panel (20/20 doorway-zone
+	# triangle coverage), not a hole. Passages now wear
+	# wall_doorway_sides (a frame with a real hole), solid "A"
+	# segments wear plain wall, and wall_arched is banned in zone 5.
+	var z5_arched: int = 0
+	var z5_doorframes: int = 0
+	for c in stage.get_node("Zone5/Dressing").get_children():
+		if c.scene_file_path.contains("wall_arched"):
+			z5_arched += 1
+		if c.scene_file_path.contains("wall_doorway_sides"):
+			z5_doorframes += 1
+	check(z5_arched == 0, "zone 5 has no bricked-arch (wall_arched) segments - passages must look open")
+	check(z5_doorframes >= 4, "zone 5 passages wear real open door frames (wall_doorway_sides x%d)" % z5_doorframes)
+	check(not ray_hit(Vector3(26, 7, -36), Vector3(26, 7, -44)).is_empty(), "facade solid segment west of the door stays solid")
+	check(not ray_hit(Vector3(34, 7, -36), Vector3(34, 7, -44)).is_empty(), "facade solid segment east of the door stays solid")
+	check(ray_hit(Vector3(30, 7.2, -50), Vector3(30, 7.2, -58)).is_empty(), "hall south doorway is open")
+	check(ray_hit(Vector3(16, 7.2, -60), Vector3(24, 7.2, -60)).is_empty(), "hall west doorway is open")
 
 	# Perimeter: progression ridges and valley rims tower over the playfield.
 	check(ground_y(18, -34.5) > 9.5, "sealed-gate west ridge blocks the terrace shortcut")

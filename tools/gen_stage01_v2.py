@@ -243,7 +243,7 @@ def register_resources():
                  "bone_A", "bone_B", "bone_C"):
         ext("hw_" + name, "PackedScene", HW + name + ".gltf")
     DG = "res://assets/packs/dungeon/"
-    for name in ("wall", "wall_arched", "wall_broken",
+    for name in ("wall", "wall_arched", "wall_doorway_sides", "wall_broken",
                  "wall_cracked", "wall_half", "pillar", "torch_lit",
                  "torch_mounted", "floor_tile_large", "floor_tile_small",
                  "floor_tile_small_weeds_A", "floor_tile_small_broken_A",
@@ -274,6 +274,14 @@ def infra_subs():
                        "disable_fog = true")
     SUBS["moonmesh"] = ('[sub_resource type="SphereMesh" id="moonmesh"]\n'
                         "radius = 7.0\nheight = 14.0\nradial_segments = 32\nrings = 16")
+    # Catacombs ceiling visual: the roof tiles are single-sided
+    # (invisible from below - the sky showed through the "roof"),
+    # so a solid dark slab hangs just under them inside zone 5.
+    SUBS["ceilmesh"] = ('[sub_resource type="BoxMesh" id="ceilmesh"]\n'
+                        "size = Vector3(38, 0.3, 36)")
+    SUBS["ceilmat"] = ('[sub_resource type="StandardMaterial3D" id="ceilmat"]\n'
+                       "albedo_color = Color(0.13, 0.12, 0.17, 1)\n"
+                       "roughness = 1.0")
     # Soft halo: a billboarded radial-gradient sprite (a hard-edged
     # halo SPHERE read as a grey sticker ring in playtest shots).
     ext("glowtex", "Texture2D", "res://assets/textures/moon_glow.png")
@@ -662,12 +670,19 @@ def _wall_seg(parent, x, z, along_z, kind):
     if kind == "S":
         inst(uniq("SecretWall"), "Zone5", "sw", x, 6.0, z, yaw=yaw)
         return
-    # "D" (a passage) renders the OPEN arch, never wall_doorway:
-    # that model carries a shut wooden door leaf, and players
-    # stood in front of it asking how to open a door that was
-    # never locked - it has no collision and was always walk-
-    # through. A passage must LOOK like a passage.
-    eid = {"W": "dg_wall", "D": "dg_wall_arched", "A": "dg_wall_arched",
+    # "D" (a passage) renders wall_doorway_sides - a stone frame
+    # with a REAL hole (0/20 doorway-zone triangle coverage,
+    # render-verified). Two earlier picks failed the same way:
+    # wall_doorway carries a shut wooden door leaf, and
+    # wall_arched - despite the name - is a FILLED bricked-arch
+    # panel (20/20 coverage): passages wearing it were physically
+    # open but looked bricked up, and Kazuo stood in front of the
+    # catacombs entrance at 23:02 on 2026-11-30 reporting "its
+    # blocked". A passage must LOOK like a passage.
+    # "A" (a solid wall with arch relief) now renders plain
+    # dg_wall: a bricked arch still reads as a door, so solid
+    # walls must not wear one either.
+    eid = {"W": "dg_wall", "D": "dg_wall_doorway_sides", "A": "dg_wall",
            "C": "dg_wall_cracked"}[kind]
     inst(uniq("Wall"), parent, eid, x, 6.0, z, yaw=yaw)
     if kind in ("W", "A", "C"):
@@ -697,6 +712,12 @@ def zone5():
     body_box(uniq("PitStep"), D, 16.9, 4.8, -60, 1.0, 0.8, 2.6)
     # Roof collision over the whole building (tiles are visual only).
     body_box(uniq("RoofSlab"), D, 30, 10.25, -55, 36, 0.5, 34)
+    # Ceiling visual (see ceilmesh note): solid dark slab under the
+    # roof tiles so the interior reads as roofed from inside.
+    node('[node name="Ceiling" type="MeshInstance3D" parent="Zone5/Dressing"]',
+         ["transform = " + xform(30, 9.8, -55),
+          'material_override = SubResource("ceilmat")',
+          'mesh = SubResource("ceilmesh")'])
     # Wall runs (see floor plan in the header notes of this build).
     for x, kind in ((22, "W"), (26, "W"), (30, "D"), (34, "W")):   # hall south
         _wall_seg(D, x, -54, False, kind)
@@ -726,7 +747,7 @@ def zone5():
         _wall_seg(D, x, -58, False, kind)
     for x, kind in ((38, "W"), (42, "A"), (46, "W")):  # exit corridor south
         _wall_seg(D, x, -54, False, kind)
-    inst(uniq("ExitArch"), D, "dg_wall_arched", 49, 6.0, -56, yaw=math.pi / 2)
+    inst(uniq("ExitArch"), D, "dg_wall_doorway_sides", 49, 6.0, -56, yaw=math.pi / 2)
     # Floor + roof tiles.
     grid = [(x, z) for x in (22, 26, 30, 34) for z in (-56, -60, -64, -68)]
     grid += [(30, z) for z in (-42, -46, -50)]
@@ -746,10 +767,26 @@ def zone5():
         inst(uniq("FacadeFire"), D, "bf", x, 8.6, -38.9, props=["flame_scale = 0.85"])
     # Interior torches (mounted) + particle flames sized to engulf the
     # model's small built-in flame quad.
+    # Door torches: every zone-5 passage gets a lit torch beside it
+    # on each room side - inside the dark catacombs a doorway is
+    # otherwise the same grey as the wall around it (Kazuo,
+    # 2026-11-30 23:10: "i cant see wheres the door"). The last
+    # seven entries flank: facade door (corridor side), hall south
+    # door (both sides), hall west door (trap side; hall side is
+    # the first entry), hall east door (both sides), exit arch
+    # (both corridor walls).
     for x, y, z, yw, fx, fz in ((20.4, 8.2, -57, 1.57, 20.9, -57),
                                 (35.6, 8.2, -67, -1.57, 35.1, -67),
                                 (26, 8.2, -69.6, 3.14, 26, -69.1),
-                                (28.4, 8.0, -46, 1.57, 28.9, -46)):
+                                (28.4, 8.0, -46, 1.57, 28.9, -46),
+                                (31.6, 8.0, -42.2, -1.57, 31.1, -42.2),
+                                (27.9, 8.0, -54.5, 3.14, 27.9, -55.0),
+                                (32.1, 8.0, -53.5, 0.0, 32.1, -53.0),
+                                (19.6, 8.0, -62.1, -1.57, 19.1, -62.1),
+                                (35.6, 8.0, -58.1, -1.57, 35.1, -58.1),
+                                (36.4, 8.0, -53.9, 1.57, 36.9, -53.9),
+                                (47.5, 8.0, -54.4, 0.0, 47.5, -54.9),
+                                (47.5, 8.0, -57.6, 3.14, 47.5, -57.1)):
         inst(uniq("Torch"), D, "dg_torch_mounted", x, y, z, yaw=yw)
         inst(uniq("TorchFire"), D, "bf", fx, y + 0.45, fz, props=["flame_scale = 0.8"])
     # Hall dressing.

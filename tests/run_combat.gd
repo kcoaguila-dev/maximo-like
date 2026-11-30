@@ -552,6 +552,66 @@ func _run() -> void:
 	check(tennis_kill, "the reflected orb one-shots its own spitter (30 heavy)")
 	p.do_guard(false)
 
+	# Through-wall attacks (Kazuo, 2026-11-30 23:10: a spitter
+	# attacked him through the catacombs roof/walls): a spitter
+	# whose lob arc is blocked by real cover must hold fire, an
+	# orb in flight must splat on world geometry, and both must
+	# work again once the wall is gone. The wall here is building
+	# height (7 m) - a LOW wall can legitimately be lobbed over,
+	# which is the bog spitter's designed behaviour.
+	var spit_w = load("res://src/entities/enemies/grave_spitter.tscn").instantiate()
+	gym.add_child(spit_w)
+	spit_w.global_position = Vector3(6, 0.3, 2)
+	spit_w.shoot_cooldown = 0.05
+	p.global_position = Vector3(0, 0.3, 2)
+	p.velocity = Vector3.ZERO
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	var block_body := StaticBody3D.new()
+	var block_col := CollisionShape3D.new()
+	var block_box := BoxShape3D.new()
+	block_box.size = Vector3(0.6, 7.0, 4.0)
+	block_col.shape = block_box
+	block_col.position = Vector3(0, 3.5, 0)
+	block_body.add_child(block_col)
+	gym.add_child(block_body)
+	block_body.global_position = Vector3(3, 0, 2)
+	var fired_through_wall: bool = false
+	var hurt_through_wall: bool = false
+	for i in 150:
+		await physics_frame
+		if not get_nodes_in_group("projectiles").is_empty():
+			fired_through_wall = true
+		if p.hurt_left > 0.0:
+			hurt_through_wall = true
+	check(not fired_through_wall, "spitter holds fire with no line of sight (wall between)")
+	check(not hurt_through_wall, "player is never hurt through the wall")
+	var orb_w = load("res://src/entities/enemies/spitter_projectile.tscn").instantiate()
+	gym.add_child(orb_w)
+	orb_w.launch(Vector3(6, 1.6, 2), Vector3(0, 1.1, 2), 0.55, 22.0)
+	var orb_splatted: bool = false
+	for i in 60:
+		await physics_frame
+		if not is_instance_valid(orb_w):
+			orb_splatted = true
+			break
+		if orb_w.global_position.x < 2.6:
+			break  # crossed the wall plane still alive
+	check(orb_splatted and p.hurt_left <= 0.0, "orb splats on world geometry instead of passing through")
+	block_body.queue_free()
+	spit_w.shoot_cooldown = 0.05
+	var fired_open: bool = false
+	for i in 150:
+		await physics_frame
+		if not get_nodes_in_group("projectiles").is_empty():
+			fired_open = true
+			break
+	check(fired_open, "spitter fires again once line of sight is open")
+	spit_w.queue_free()
+	for leftover in get_nodes_in_group("projectiles"):
+		leftover.queue_free()
+	await physics_frame
+
 	# Domino: a launched skeleton bowls the one standing behind it.
 	var skel_d1 = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()
 	gym.add_child(skel_d1)
