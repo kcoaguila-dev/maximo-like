@@ -30,6 +30,7 @@ var _domino_hit: Array = []
 var dead: bool = false
 
 var _flash_left: float = 0.0
+var _anim_player: AnimationPlayer = null
 var _wounded: bool = false
 var attack_cooldown: float = 1.1
 var _base_albedos: Dictionary = {}
@@ -50,6 +51,9 @@ func _ready() -> void:
 	if ps.size() > 0:
 		player = ps[0]
 	add_child(BlobShadow.new())  # PS2 blob shadow grounds every enemy
+	# KayKit-rigged visuals expose an AnimationPlayer under Visual/;
+	# primitive greybox visuals have none and skip locomotion playback.
+	_anim_player = get_node_or_null("Visual/AnimationPlayer") as AnimationPlayer
 
 func _physics_process(delta: float) -> void:
 	if launched_timer > 0.0 and not dead:
@@ -63,6 +67,7 @@ func _physics_process(delta: float) -> void:
 					mi.material_override.albedo_color = _base_albedos[mi]
 	if dead:
 		return
+	_update_locomotion()
 	velocity.y -= 22.0 * delta
 	if stagger > 0.0:
 		stagger -= delta
@@ -104,6 +109,14 @@ func _physics_process(delta: float) -> void:
 		velocity.x = 0.0
 		velocity.z = 0.0
 	move_and_slide()
+
+## Rigged visuals play their walk cycle while moving, idle otherwise.
+func _update_locomotion() -> void:
+	if _anim_player == null:
+		return
+	var target: String = "Walking_A" if Vector2(velocity.x, velocity.z).length() > 0.6 else "Idle"
+	if _anim_player.has_animation(target) and (_anim_player.current_animation != target or not _anim_player.is_playing()):
+		_anim_player.play(target)
 
 ## External stagger (Timed Shield Parry): sets the stagger window and
 ## cancels any windup, without touching HP.

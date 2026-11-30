@@ -184,7 +184,7 @@ func _run() -> void:
 	for i in 12:
 		await physics_frame
 	check(guard_e.scale.x > 1.02, "telegraph swells enemy scale during windup")
-	check(guard_e.get_node("Body").material_override.emission_enabled, "telegraph tints enemy emissive during windup")
+	check(guard_e.get_node("Visual/Rig/Skeleton3D/Skeleton_Warrior_Body").material_override.emission_enabled, "telegraph tints enemy emissive during windup")
 	p.invuln_left = 0.0
 
 	# --- Post-hit i-frames outlast the hurt stun (regression) ---
@@ -317,7 +317,7 @@ func _run() -> void:
 	await physics_frame
 	var dmg_flags: Array = []
 	skel_d.damaged.connect(func(low: bool) -> void: dmg_flags.append(low))
-	var body_mat: StandardMaterial3D = skel_d.get_node("Ribs").material_override
+	var body_mat: StandardMaterial3D = skel_d.get_node("Visual/Rig/Skeleton3D/Skeleton_Minion_Body").material_override
 	var r_fresh: float = body_mat.albedo_color.r
 	skel_d.take_hit(10, p.global_position)  # 35 -> 25 (above half)
 	skel_d.take_hit(10, p.global_position)  # 25 -> 15 (<= 50%: wounded)
@@ -334,9 +334,9 @@ func _run() -> void:
 	await physics_frame
 	var front: Vector3 = guard_d.global_position + Vector3(0, 0, -2)
 	guard_d.take_hit(14, front, {"heavy": true})
-	check(not guard_d.shield_broken_guard and guard_d.get_node("BigShield").visible, "shield mesh stays while durability holds")
+	check(not guard_d.shield_broken_guard and guard_d.get_node("Visual/Rig/Skeleton3D/BigShield").visible, "shield mesh stays while durability holds")
 	guard_d.take_hit(14, front, {"heavy": true})
-	check(guard_d.shield_broken_guard and not guard_d.get_node("BigShield").visible, "shield mesh hides the moment the guard shield breaks")
+	check(guard_d.shield_broken_guard and not guard_d.get_node("Visual/Rig/Skeleton3D/BigShield").visible, "shield mesh hides the moment the guard shield breaks")
 
 	# --- Timed Shield Parry: early block parries, late block is normal ---
 	var skel_p = load("res://src/entities/enemies/crypt_skeleton.tscn").instantiate()

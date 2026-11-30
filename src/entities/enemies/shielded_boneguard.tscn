@@ -1,26 +1,14 @@
-[gd_scene load_steps=8 format=3 uid="uid://grim_guard"]
+[gd_scene load_steps=6 format=3 uid="uid://grim_guard"]
 
 [ext_resource type="Script" path="res://src/entities/enemies/shielded_boneguard.gd" id="1"]
 [ext_resource type="Script" path="res://src/entities/rim_light.gd" id="rim1"]
+[ext_resource type="PackedScene" path="res://assets/packs/skeletons/Skeleton_Warrior.glb" id="2"]
+[ext_resource type="PackedScene" path="res://assets/packs/skeletons/weapons/Skeleton_Blade.gltf" id="3"]
+[ext_resource type="PackedScene" path="res://assets/packs/skeletons/weapons/Skeleton_Shield_Large_A.gltf" id="4"]
 
 [sub_resource type="CapsuleShape3D" id="cap"]
 radius = 0.35
 height = 1.7
-
-[sub_resource type="StandardMaterial3D" id="mat"]
-albedo_color = Color(0.55, 0.5, 0.45, 1)
-
-[sub_resource type="CapsuleMesh" id="mesh"]
-radius = 0.35
-height = 1.7
-
-[sub_resource type="StandardMaterial3D" id="mat_sh"]
-albedo_color = Color(0.4, 0.38, 0.42, 1)
-metallic = 0.7
-roughness = 0.35
-
-[sub_resource type="BoxMesh" id="mesh_sh"]
-size = Vector3(0.85, 1.15, 0.12)
 
 [node name="ShieldedBoneguard" type="CharacterBody3D"]
 script = ExtResource("1")
@@ -29,15 +17,22 @@ script = ExtResource("1")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
 shape = SubResource("cap")
 
-[node name="Body" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, 0)
-material_override = SubResource("mat")
-mesh = SubResource("mesh")
+[node name="Visual" parent="." instance=ExtResource("2")]
 
-[node name="BigShield" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -0.5)
-material_override = SubResource("mat_sh")
-mesh = SubResource("mesh_sh")
+[node name="AnimationPlayer" parent="Visual" index="1"]
+autoplay = "Idle"
+
+[node name="BigShield" type="BoneAttachment3D" parent="Visual/Rig/Skeleton3D" index="10"]
+bone_name = "handslot.l"
+bone_idx = 8
+
+[node name="Shield" parent="Visual/Rig/Skeleton3D/BigShield" instance=ExtResource("4")]
+
+[node name="BladeHand" type="BoneAttachment3D" parent="Visual/Rig/Skeleton3D" index="11"]
+bone_name = "handslot.r"
+bone_idx = 13
+
+[node name="Blade" parent="Visual/Rig/Skeleton3D/BladeHand" instance=ExtResource("3")]
 
 [node name="RimLight" type="Node" parent="."]
 script = ExtResource("rim1")

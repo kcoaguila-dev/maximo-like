@@ -1,45 +1,35 @@
 class_name Stage01Layout
 extends RefCounted
-## Pure layout data for Stage 1 (5-zone S-curve): the validator checks
-## below describe the built stage's actual gaps/steps (see
-## stage_01_graveyard.tscn). If the scene changes, this data must change
-## with it — the stage test asserts both the validator pass and the
-## zone roster. Jump reach/height come from tuning via StageValidator.
+## Pure layout data for Stage 1 v2 (7-zone organic S-curve, KayKit build):
+## the validator checks below describe the built stage's actual discrete
+## gaps/steps on the critical path (see stage_01_graveyard.tscn, generated
+## by tools/gen_stage01_v2.py). Sloped terrain (terraces, ramps, the bog
+## carve) is walkable and needs no entry; double-jump exploration routes
+## (meadow boulders, springboard -> overlook) are asserted against
+## JumpMetrics.double_jump_height in the stage test instead, because
+## StageValidator models the single jump. If the scene changes, this data
+## must change with it — the stage test asserts both the validator pass
+## and the zone roster. Jump reach/height come from tuning via
+## StageValidator.
 
 static func validator_checks() -> Array:
 	return [
-		{"kind": "step", "size": 0.9, "name": "zone1 side ledge step"},
-		{"kind": "gap", "size": 2.7, "name": "zone2 entry gap (courtyard to stone A)"},
-		{"kind": "step", "size": 0.3, "name": "zone2 stone A rise"},
-		{"kind": "gap", "size": 1.7, "name": "zone2 gap A to crumbling ledge"},
-		{"kind": "gap", "size": 1.7, "name": "zone2 gap ledge to stone B"},
-		{"kind": "gap", "size": 1.7, "name": "zone2 gap stone B to crumbling ledge 2"},
-		{"kind": "gap", "size": 2.5, "name": "zone2 exit gap to terrace 1"},
-		{"kind": "gap", "size": 2.7, "name": "zone2 side island gap"},
-		{"kind": "step", "size": 0.75, "name": "zone3 terrace step A"},
-		{"kind": "step", "size": 0.75, "name": "zone3 terrace step B"},
-		{"kind": "step", "size": 0.75, "name": "zone3 terrace step C"},
-		{"kind": "step", "size": 0.75, "name": "zone3 terrace step D"},
-		{"kind": "gap", "size": 1.9, "name": "zone4 moving platform worst-case west gap"},
-		{"kind": "gap", "size": 1.9, "name": "zone4 moving platform worst-case east gap"},
-		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 1"},
-		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 2"},
-		{"kind": "step", "size": 0.5, "name": "zone5 summit stair 3"},
-		{"kind": "step", "size": 0.9, "name": "zone3 high road pillar rise"},
-		{"kind": "step", "size": 0.6, "name": "zone3 pillar to catwalk step"},
-		{"kind": "step", "size": 0.74, "name": "undercroft return stair rise"},
-		{"kind": "gap", "size": 1.1, "name": "meadow entry stone gap"},
-		{"kind": "gap", "size": 3.0, "name": "meadow exit gap to zone2 stone A"},
-		{"kind": "step", "size": 0.8, "name": "meadow terrace B rise"},
-		{"kind": "step", "size": 0.75, "name": "catacomb landing drop step"},
-		{"kind": "step", "size": 0.45, "name": "catacomb return rise"},
-		{"kind": "gap", "size": 1.0, "name": "catacomb return step gap"},
-		{"kind": "step", "size": 0.75, "name": "trap room return stair rise"},
+		{"kind": "gap", "size": 1.6, "name": "zone3 bog stepping-stone hop"},
+		{"kind": "step", "size": 0.95, "name": "zone3 alcove branch stone rise"},
+		{"kind": "step", "size": 0.75, "name": "zone4 undercroft exit step"},
+		{"kind": "step", "size": 0.8, "name": "zone5 trap pit escape step"},
+		{"kind": "step", "size": 0.3, "name": "zone5 catacomb threshold"},
+		{"kind": "step", "size": 0.75, "name": "zone6 bridge deck S1 to S2 rise"},
+		{"kind": "step", "size": 0.6, "name": "zone6 S2 to ferry platform rise"},
+		{"kind": "gap", "size": 1.6, "name": "zone6 ferry to S3 deck hop"},
+		{"kind": "step", "size": 0.4, "name": "zone6 S3 to summit landing rise"},
 	]
 
 static func zone_enemy_counts() -> Array:
-	# Z1: 2 skeletons; Z1B meadow: 2 skeletons + spitter + 3 ambush;
-	# Z2: 1 spitter; Z3: 2 boneguards + 2 skeletons; Z3B catacombs:
-	# 2 skeletons + boneguard + 1 ambush; Z4: boneguard + 2 skeletons
-	# + spitter; Z5: the Warden. (Ambush skeletons included.)
+	# Z1 courtyard: 2 skeletons. Z2 meadow: 3 skeletons + 1 spitter +
+	# 2 crows + 3 ambush graves. Z3 bog: 1 spitter + 1 crow. Z4 terraces:
+	# 2 boneguards + 1 skeleton + 1 spitter + 1 undercroft ambush.
+	# Z5 catacombs: 4 lockdown-wave enemies + 2 skeletons + 1 boneguard
+	# + 1 trap-room ambush. Z6 bridge: 2 skeletons + 1 spitter + 2 crows.
+	# Z7 summit: the Warden + 2 crows. Total 34.
 	return [2, 9, 2, 5, 8, 5, 3]

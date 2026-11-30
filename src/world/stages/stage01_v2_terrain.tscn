@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/stage01_v2_terrain.glb" id="1"]
+[ext_resource type="Script" path="res://src/world/stages/terrain_v2.gd" id="2"]
+
+[node name="Stage01V2Terrain" type="Node3D"]
+script = ExtResource("2")
+
+[node name="TerrainGlb" parent="." instance=ExtResource("1")]

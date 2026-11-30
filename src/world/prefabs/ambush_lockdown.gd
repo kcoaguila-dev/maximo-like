@@ -20,8 +20,11 @@ var _bars: Array = []
 
 func _ready() -> void:
 	add_to_group("ambush_lockdown")
-	_make_bar(Vector3(28.0, 6.05, -59.3))
-	_make_bar(Vector3(29.4, 6.05, -89.2))
+	# Bars and spawns are relative to this node's origin (the hall
+	# centre): the v2 catacombs place it at (30, 6, -58), doors 6.5 m
+	# to either side along the corridor axis.
+	_make_bar(global_position + Vector3(0, 0.05, 6.5))
+	_make_bar(global_position + Vector3(0, 0.05, -6.5))
 
 func _make_bar(at: Vector3) -> void:
 	var body := StaticBody3D.new()
@@ -54,7 +57,8 @@ func _physics_process(_delta: float) -> void:
 	if ps.size() == 0:
 		return
 	var pp: Vector3 = ps[0].global_position
-	if absf(pp.x - 30.0) < 3.5 and absf(pp.z + 72.0) < 4.0 and absf(pp.y - 6.0) < 1.5:
+	var c: Vector3 = global_position
+	if absf(pp.x - c.x) < 3.5 and absf(pp.z - c.z) < 4.0 and absf(pp.y - c.y) < 1.5:
 		_trigger()
 
 func _set_bar(b: Dictionary, down: bool) -> void:
@@ -75,13 +79,13 @@ func _spawn_wave(n: int) -> void:
 	wave_enemies.clear()
 	var specs: Array = []
 	if n == 1:
-		specs = [[SkeletonScene, Vector3(26, 6.05, -70)], [SkeletonScene, Vector3(34, 6.05, -70)]]
+		specs = [[SkeletonScene, Vector3(-4, 0.05, -4)], [SkeletonScene, Vector3(4, 0.05, -4)]]
 	else:
-		specs = [[BoneguardScene, Vector3(30, 6.05, -80)], [SpitterScene, Vector3(34.5, 6.05, -64)]]
+		specs = [[BoneguardScene, Vector3(0, 0.05, -5)], [SpitterScene, Vector3(4.5, 0.05, 3.5)]]
 	for s in specs:
 		var e = s[0].instantiate()
 		get_parent().add_child(e)
-		e.global_position = s[1]
+		e.global_position = global_position + s[1]
 		e.died.connect(_on_wave_enemy_died)
 		wave_enemies.append(e)
 		spawned.emit(e)

@@ -31,7 +31,7 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 				shield_durability -= float(damage)
 				if shield_durability <= 0.0:
 					shield_broken_guard = true
-					var sh: Node = get_node_or_null("BigShield")
+					var sh: Node = get_node_or_null("Visual/Rig/Skeleton3D/BigShield")
 					if sh:
 						sh.hide()  # the broken shield visibly comes off
 				stagger = 0.3

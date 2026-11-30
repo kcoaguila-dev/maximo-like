@@ -1,0 +1,728 @@
+#!/usr/bin/env python3
+"""Generate the clean-slate Stage 1 v2 scene (stage_01_graveyard.tscn).
+
+100% fresh layout on the v2 map's organic S-curve — no coordinates or
+blocks are read from the legacy scene. Terrain seating comes from
+tools/blender/stage01_v2_height.py (the same field the terrain GLB was
+built from). All dressing is real KayKit pack GLBs (assets/packs/);
+gameplay objects are the existing prefabs. Run:
+
+    python3 tools/gen_stage01_v2.py
+"""
+import math
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools", "blender"))
+import stage01_v2_height as HF
+
+OUT = os.path.join(ROOT, "src", "world", "stages", "stage_01_graveyard.tscn")
+
+EXT = {}    # id -> (type, path)
+SUBS = {}   # id -> body text
+NODES = []  # emitted node blocks
+_counter = {}
+
+
+def ext(eid, etype, path):
+    EXT[eid] = (etype, path)
+    return eid
+
+
+def _num(v):
+    s = f"{v:.3f}".rstrip("0").rstrip(".")
+    return s if s not in ("-0", "") else "0"
+
+
+def _basis(yaw=0.0, pitch=0.0, roll=0.0, scale=(1.0, 1.0, 1.0)):
+    """Godot basis columns for R = Ry(yaw) @ Rx(pitch) @ Rz(roll), scaled."""
+    cy, sy = math.cos(yaw), math.sin(yaw)
+    cp, sp = math.cos(pitch), math.sin(pitch)
+    cr, sr = math.cos(roll), math.sin(roll)
+    # Ry @ Rx @ Rz, worked out column by column.
+    m = [
+        [cy * cr + sy * sp * sr, -cy * sr + sy * sp * cr, sy * cp],
+        [cp * sr, cp * cr, -sp],
+        [-sy * cr + cy * sp * sr, sy * sr + cy * sp * cr, cy * cp],
+    ]
+    cols = []
+    for c in range(3):
+        cols.append((m[0][c] * scale[c], m[1][c] * scale[c], m[2][c] * scale[c]))
+    return cols  # [x_axis, y_axis, z_axis]
+
+
+def xform(x, y, z, yaw=0.0, pitch=0.0, roll=0.0, scale=(1.0, 1.0, 1.0)):
+    c = _basis(yaw, pitch, roll, scale)
+    vals = [c[0][0], c[0][1], c[0][2], c[1][0], c[1][1], c[1][2],
+            c[2][0], c[2][1], c[2][2], x, y, z]
+    return "Transform3D(" + ", ".join(_num(v) for v in vals) + ")"
+
+
+def node(header, lines=()):
+    block = [header]
+    block.extend(lines)
+    NODES.append("\n".join(block))
+
+
+def inst(name, parent, eid, x=0.0, y=0.0, z=0.0, yaw=0.0, pitch=0.0,
+         roll=0.0, scale=(1.0, 1.0, 1.0), props=()):
+    lines = []
+    if (x, y, z) != (0.0, 0.0, 0.0) or yaw or pitch or roll or scale != (1.0, 1.0, 1.0):
+        lines.append("transform = " + xform(x, y, z, yaw, pitch, roll, scale))
+    lines.extend(props)
+    node(f'[node name="{name}" parent="{parent}" instance=ExtResource("{eid}")]', lines)
+
+
+def plain(name, parent, ntype, x=0.0, y=0.0, z=0.0, yaw=0.0, props=()):
+    lines = []
+    if (x, y, z) != (0.0, 0.0, 0.0) or yaw:
+        lines.append("transform = " + xform(x, y, z, yaw))
+    lines.extend(props)
+    node(f'[node name="{name}" type="{ntype}" parent="{parent}"]', lines)
+
+
+def box_shape_id(sx, sy, sz):
+    raw = f"{_num(sx)}_{_num(sy)}_{_num(sz)}"
+    key = "shape_" + raw.replace(".", "p").replace("-", "m")
+    if key not in SUBS:
+        SUBS[key] = f'[sub_resource type="BoxShape3D" id="{key}"]\nsize = Vector3({_num(sx)}, {_num(sy)}, {_num(sz)})'
+    return key
+
+
+def body_box(name, parent, cx, cy, cz, sx, sy, sz, yaw=0.0):
+    """Invisible StaticBody3D blocker with a deduped box shape."""
+    sid = box_shape_id(sx, sy, sz)
+    node(f'[node name="{name}" type="StaticBody3D" parent="{parent}"]',
+         ["transform = " + xform(cx, cy, cz, yaw)])
+    node(f'[node name="Collision" type="CollisionShape3D" parent="{parent}/{name}"]',
+         [f'shape = SubResource("{sid}")'])
+
+
+def uniq(prefix):
+    _counter[prefix] = _counter.get(prefix, 0) + 1
+    return f"{prefix}{_counter[prefix]}"
+
+
+def H(x, z):
+    return HF.H_mesh(x, z)  # seat on the rendered mesh surface, not analytic H
+
+
+def seat(name, parent, eid, x, z, yaw=0.0, sink=0.15, scale=(1.0, 1.0, 1.0), props=()):
+    inst(name, parent, eid, x, H(x, z) - sink, z, yaw=yaw, scale=scale, props=props)
+
+
+# ---------------------------------------------------------------- resources
+def register_resources():
+    P = "res://src/world/prefabs/"
+    E = "res://src/entities/"
+    ext("ss", "Script", "res://src/world/stages/stage_01.gd")
+    ext("am", "Script", "res://src/audio/audio_manager.gd")
+    ext("cv", "Script", "res://src/vfx/combat_vfx.gd")
+    ext("mo", "Script", "res://src/ui/menu_overlay.gd")
+    ext("am2", "Script", "res://src/vfx/ambient_motes.gd")
+    ext("lk", "Script", P + "ambush_lockdown.gd")
+    ext("hb", "Script", P + "hazard_basin.gd")
+    ext("p", "PackedScene", E + "player/player.tscn")
+    ext("h", "PackedScene", "res://src/ui/hud.tscn")
+    ext("s", "PackedScene", E + "enemies/crypt_skeleton.tscn")
+    ext("g", "PackedScene", E + "enemies/shielded_boneguard.tscn")
+    ext("sp", "PackedScene", E + "enemies/grave_spitter.tscn")
+    ext("wd", "PackedScene", E + "enemies/bell_tower_warden.tscn")
+    ext("cr", "PackedScene", E + "enemies/belfry_crow.tscn")
+    ext("sh", "PackedScene", P + "checkpoint_shrine.tscn")
+    ext("ac", "PackedScene", P + "acid_pool.tscn")
+    ext("bs", "PackedScene", P + "bell_switch.tscn")
+    ext("sg", "PackedScene", P + "sealed_gate.tscn")
+    ext("bc", "PackedScene", P + "buried_chest.tscn")
+    ext("mp", "PackedScene", P + "moving_platform.tscn")
+    ext("ep", "PackedScene", P + "exit_portal.tscn")
+    ext("ag", "PackedScene", P + "ambush_grave.tscn")
+    ext("sw", "PackedScene", P + "secret_wall.tscn")
+    ext("tp", "PackedScene", P + "trap_floor.tscn")
+    ext("rb", "PackedScene", P + "rolling_bell.tscn")
+    ext("bp", "PackedScene", P + "breakable_prop.tscn")
+    ext("bf", "PackedScene", P + "brazier_fire.tscn")
+    ext("tv2", "PackedScene", "res://src/world/stages/stage01_v2_terrain.tscn")
+    HW = "res://assets/packs/halloween/gltf/"
+    for name in ("crypt", "arch_gate", "fence", "fence_broken", "fence_gate",
+                 "fence_pillar", "tree_dead_large", "tree_dead_medium",
+                 "tree_dead_small", "tree_pine_yellow_medium",
+                 "tree_pine_orange_small", "gravestone", "grave_A", "grave_B",
+                 "gravemarker_A", "gravemarker_B", "coffin", "lantern_standing",
+                 "pumpkin_orange_jackolantern", "pumpkin_orange_small",
+                 "skull", "ribcage", "bench", "pillar"):
+        ext("hw_" + name, "PackedScene", HW + name + ".gltf")
+    DG = "res://assets/packs/dungeon/"
+    for name in ("wall", "wall_arched", "wall_broken",
+                 "wall_cracked", "wall_half", "pillar", "torch_lit",
+                 "torch_mounted", "floor_tile_large", "floor_tile_small",
+                 "floor_tile_small_weeds_A", "floor_tile_small_broken_A",
+                 "rubble_large", "rubble_half",
+                 "banner_patternA_red", "barrier", "candle_triple"):
+        ext("dg_" + name, "PackedScene", DG + name + ".gltf.glb")
+    # A few dungeon models ship as plain .glb (no .gltf infix).
+    ext("dg_wall_doorway", "PackedScene", DG + "wall_doorway.glb")
+    ext("dg_chest_gold", "PackedScene", DG + "chest_gold.glb")
+
+
+# ---------------------------------------------------------------- infra
+def infra_subs():
+    SUBS["ls"] = ('[sub_resource type="LabelSettings" id="ls"]\n'
+                  "font_size = 42")
+    SUBS["skymat"] = ('[sub_resource type="ProceduralSkyMaterial" id="skymat"]\n'
+                      "sky_top_color = Color(0.035, 0.043, 0.102, 1)\n"
+                      "sky_horizon_color = Color(0.122, 0.133, 0.259, 1)\n"
+                      "sky_curve = 0.08\n"
+                      "ground_bottom_color = Color(0.027, 0.031, 0.07, 1)\n"
+                      "ground_horizon_color = Color(0.122, 0.133, 0.259, 1)")
+    SUBS["sky"] = ('[sub_resource type="Sky" id="sky"]\n'
+                   'sky_material = SubResource("skymat")')
+    SUBS["moonmat"] = ('[sub_resource type="StandardMaterial3D" id="moonmat"]\n'
+                       "shading_mode = 0\n"
+                       "albedo_color = Color(0.92, 0.95, 1, 1)\n"
+                       "disable_fog = true")
+    SUBS["moonmesh"] = ('[sub_resource type="SphereMesh" id="moonmesh"]\n'
+                        "radius = 6.0\nheight = 12.0\nradial_segments = 32\nrings = 16")
+    SUBS["halomat"] = ('[sub_resource type="StandardMaterial3D" id="halomat"]\n'
+                       "shading_mode = 0\ntransparency = 1\n"
+                       "albedo_color = Color(0.85, 0.9, 1, 0.15)\n"
+                       "disable_fog = true")
+    SUBS["halomesh"] = ('[sub_resource type="SphereMesh" id="halomesh"]\n'
+                        "radius = 9.0\nheight = 18.0\nradial_segments = 32\nrings = 16")
+    SUBS["menubg"] = ('[sub_resource type="StyleBoxFlat" id="menubg"]\n'
+                      "bg_color = Color(0.02, 0.02, 0.05, 0.78)")
+    SUBS["menupanel"] = ('[sub_resource type="StyleBoxFlat" id="menupanel"]\n'
+                         "bg_color = Color(0.05, 0.055, 0.1, 0.92)\n"
+                         "border_width_left = 1\nborder_width_top = 1\n"
+                         "border_width_right = 1\nborder_width_bottom = 1\n"
+                         "border_color = Color(0.42, 0.38, 0.47, 1)\n"
+                         "corner_radius_top_left = 8\ncorner_radius_top_right = 8\n"
+                         "corner_radius_bottom_right = 8\ncorner_radius_bottom_left = 8\n"
+                         "content_margin_left = 24.0\ncontent_margin_top = 18.0\n"
+                         "content_margin_right = 24.0\ncontent_margin_bottom = 18.0")
+    SUBS["env"] = ('[sub_resource type="Environment" id="env"]\n'
+                   "background_mode = 2\n"
+                   'sky = SubResource("sky")\n'
+                   "background_color = Color(0.04, 0.05, 0.08, 1)\n"
+                   "ambient_light_source = 2\n"
+                   "ambient_light_color = Color(0.45, 0.5, 0.62, 1)\n"
+                   "ambient_light_energy = 0.5\n"
+                   "fog_enabled = true\n"
+                   "fog_light_color = Color(0.106, 0.118, 0.22, 1)\n"
+                   "fog_density = 0.02\n"
+                   "fog_height_density = 0.09\n"
+                   "fog_height_min = -4.0\n"
+                   "fog_height_max = 2.5")
+
+
+def infra_nodes():
+    node('[node name="Stage01" type="Node3D" parent="."]' if False else
+         '[node name="WorldEnvironment" type="WorldEnvironment" parent="."]',
+         ['environment = SubResource("env")'])
+    node('[node name="Sun" type="DirectionalLight3D" parent="."]',
+         ["transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 20, 10.548, 0)",
+          "light_color = Color(0.71, 0.75, 1, 1)",
+          "light_energy = 1.25",
+          "shadow_enabled = true"])
+    node('[node name="Moon" type="MeshInstance3D" parent="."]',
+         ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 24, -44)",
+          "cast_shadow = 0",
+          'material_override = SubResource("moonmat")',
+          'mesh = SubResource("moonmesh")'])
+    node('[node name="MoonHalo" type="MeshInstance3D" parent="."]',
+         ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 100, 24, -44)",
+          "cast_shadow = 0",
+          'material_override = SubResource("halomat")',
+          'mesh = SubResource("halomesh")'])
+    node('[node name="AudioManager" type="Node" parent="."]', ['script = ExtResource("am")'])
+    node('[node name="CombatVfx" type="Node3D" parent="."]', ['script = ExtResource("cv")'])
+    # Scorecard UI (stage_01.gd contract).
+    node('[node name="ClearUI" type="CanvasLayer" parent="."]')
+    node('[node name="Panel" type="PanelContainer" parent="ClearUI"]',
+         ["visible = false", "offset_left = 370.0", "offset_top = 200.0",
+          "offset_right = 910.0", "offset_bottom = 510.0"])
+    node('[node name="VBox" type="VBoxContainer" parent="ClearUI/Panel"]',
+         ["theme_override_constants/separation = 8"])
+    node('[node name="Title" type="Label" parent="ClearUI/Panel/VBox"]',
+         ['label_settings = SubResource("ls")', 'text = "STAGE 1 CLEAR — RANK C"',
+          "horizontal_alignment = 1"])
+    for nm, txt in (("Time", "TIME: 00:00"), ("Enemies", "ENEMIES: 0/12"),
+                    ("Secrets", "SECRETS: 0/4"), ("Gold", "GOLD BANKED: 0")):
+        node(f'[node name="{nm}" type="Label" parent="ClearUI/Panel/VBox"]',
+             [f'text = "{txt}"', "horizontal_alignment = 1"])
+    node('[node name="PlayAgain" type="Button" parent="ClearUI/Panel/VBox"]',
+         ['text = "Play Again"'])
+    node('[node name="AmbientMotes" type="Node3D" parent="."]', ['script = ExtResource("am2")'])
+    # Menu overlay (title + pause).
+    node('[node name="MenuOverlay" type="CanvasLayer" parent="."]', ['script = ExtResource("mo")'])
+    node('[node name="Title" type="PanelContainer" parent="MenuOverlay"]',
+         ["visible = false", "anchor_right = 1.0", "anchor_bottom = 1.0",
+          'theme_override_styles/panel = SubResource("menubg")'])
+    node('[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Title"]',
+         ["alignment = 1", "theme_override_constants/separation = 14"])
+    node('[node name="GameTitle" type="Label" parent="MenuOverlay/Title/VBox"]',
+         ['label_settings = SubResource("ls")', 'text = "GRIMWARDEN"', "horizontal_alignment = 1"])
+    node('[node name="Tagline" type="Label" parent="MenuOverlay/Title/VBox"]',
+         ['text = "Stage 1 — Boneyard Causeway"', "horizontal_alignment = 1"])
+    node('[node name="Controls" type="Label" parent="MenuOverlay/Title/VBox"]',
+         ['text = "WASD Move · Space Jump · LMB/J Attack · C/Air-Atk Plunge · RMB/K Guard · E/L Shield Throw · Tab Lock-On · Esc Pause"',
+          "horizontal_alignment = 1"])
+    node('[node name="Play" type="Button" parent="MenuOverlay/Title/VBox"]',
+         ['text = "Click to Play"'])
+    node('[node name="Pause" type="PanelContainer" parent="MenuOverlay"]',
+         ["visible = false", "anchor_left = 0.5", "anchor_top = 0.5",
+          "anchor_right = 0.5", "anchor_bottom = 0.5", "offset_left = -320.0",
+          "offset_top = -190.0", "offset_right = 320.0", "offset_bottom = 190.0",
+          'theme_override_styles/panel = SubResource("menupanel")'])
+    node('[node name="VBox" type="VBoxContainer" parent="MenuOverlay/Pause"]',
+         ["theme_override_constants/separation = 10"])
+    node('[node name="PausedLabel" type="Label" parent="MenuOverlay/Pause/VBox"]',
+         ['text = "PAUSED"', "horizontal_alignment = 1"])
+    node('[node name="Resume" type="Button" parent="MenuOverlay/Pause/VBox"]',
+         ['text = "Resume"'])
+    node('[node name="Restart" type="Button" parent="MenuOverlay/Pause/VBox"]',
+         ['text = "Restart Stage"'])
+    node('[node name="ControlsFull" type="Label" parent="MenuOverlay/Pause/VBox"]',
+         ['text = "WASD / Left Stick — Move\\nSpace / Cross — Jump (x2 in air)\\nLMB / J / Square — Attack (3-hit combo)\\nC / Circle, in air — Plunge (pogo off enemies)\\nRMB / K / L1 — Guard\\nE / L / R1 — Shield Throw (earns charges on kills)\\nTab / R3 — Lock-On\\nEsc / Options — Pause"',
+          "horizontal_alignment = 1"])
+
+
+# ---------------------------------------------------------------- zones 1-4
+def zone1():
+    P = "Zone1"
+    plain("Zone1", ".", "Node3D")
+    D = "Zone1/Dressing"
+    plain("Dressing", P, "Node3D")
+    # Mausoleum landmark (KayKit crypt) NW of the plaza, facing SE.
+    inst("Mausoleum", D, "hw_crypt", -40, H(-40, 7) - 0.1, 7, yaw=2.75)
+    body_box("MausoleumBody", D, -40, H(-40, 7) + 2.5, 7, 6.4, 5.5, 8.4, yaw=2.75)
+    # Starter pocket: lone gnarly tree + buried chest, fenced with a gap.
+    inst("PocketTree", D, "hw_tree_dead_large", -47, H(-47, 21) - 0.2, 21, yaw=0.7)
+    inst("ChestPocket", P, "bc", -49, H(-49, 15), 15)
+    for i, z in enumerate((9.5, 13.5, 21.5, 25.5)):
+        inst(uniq("PocketFence"), D, "hw_fence", -44, H(-44, z) - 0.1, z, yaw=math.pi / 2)
+    body_box("PocketFenceBody", D, -44, H(-44, 17) + 0.9, 17, 0.6, 2.0, 17.5)
+    # Courtyard fence ring with gaps at the gate (NE) and pocket (W).
+    import random
+    rng = random.Random(11)
+    for k in range(18):
+        ang = k * (2 * math.pi / 18)
+        x, z = -34 + 11.5 * math.cos(ang), 16 + 11.5 * math.sin(ang)
+        if 5.4 < ang < 5.75:      # gate opening toward (-26, 10)
+            continue
+        if 2.6 < ang < 3.6:       # pocket opening
+            continue
+        eid = "hw_fence_broken" if k % 5 == 3 else "hw_fence"
+        inst(uniq("Fence"), D, eid, x, H(x, z) - 0.12, z, yaw=-ang + math.pi / 2)
+    # Iron gate on the path NE.
+    inst("CourtyardGate", D, "hw_arch_gate", -26, H(-26, 10) - 0.1, 10, yaw=-3.0)
+    inst(uniq("GatePillar"), D, "hw_fence_pillar", -28.6, H(-28.6, 12.4) - 0.1, 12.4)
+    inst(uniq("GatePillar"), D, "hw_fence_pillar", -23.2, H(-23.2, 7.4) - 0.1, 7.4)
+    # Brazier torches with real particle flames.
+    for i, (x, z) in enumerate(((-29, 21), (-39, 11), (-28.5, 15.5))):
+        inst(uniq("Torch"), D, "dg_torch_lit", x, H(x, z) + 0.35, z)
+        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.05, z)
+    # Plaza dressing: graves, coffin, bench, pumpkins, breakables.
+    seat(uniq("Grave"), D, "hw_gravestone", -43, 24, yaw=0.4)
+    seat(uniq("Grave"), D, "hw_grave_A", -25, 24.5, yaw=-0.3)
+    seat(uniq("Grave"), D, "hw_grave_B", -24.5, 6, yaw=0.9)
+    seat(uniq("Grave"), D, "hw_gravemarker_A", -42, 27, yaw=0.2)
+    seat(uniq("Grave"), D, "hw_gravemarker_B", -27, 27.5, yaw=-0.7)
+    seat(uniq("Coffin"), D, "hw_coffin", -44.5, 19.5, yaw=1.2)
+    seat(uniq("Bench"), D, "hw_bench", -31, 8.5, yaw=2.6)
+    seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_jackolantern", -36.5, 24.5)
+    seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_small", -25.8, 13)
+    seat(uniq("Skull"), D, "hw_skull", -30, 18.5)
+    inst("ChestPlaza", P, "bc", -31, H(-31, 24), 24)
+    for i, (x, z, v) in enumerate(((-36, 9, 0), (-29.5, 26, 1), (-41, 13.5, 0))):
+        inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
+    inst("Shrine1", P, "sh", -28, H(-28, 20), 20)
+    # Enemies: 2 skeletons.
+    inst(uniq("Skeleton"), P, "s", -31, H(-31, 13) + 0.3, 13)
+    inst(uniq("Skeleton"), P, "s", -27, H(-27, 22) + 0.3, 22)
+
+
+def zone2():
+    P = "Zone2"
+    plain("Zone2", ".", "Node3D")
+    D = "Zone2/Dressing"
+    plain("Dressing", P, "Node3D")
+    # Three climbable mossy boulders (rubble with snug box collision).
+    for i, (x, z, yw) in enumerate(((-36, -8, 0.4), (-24, -18, 2.2), (-31, -24, 1.1))):
+        inst(uniq("Boulder"), D, "dg_rubble_large", x, H(x, z) - 0.5, z,
+             yaw=yw, scale=(0.5, 0.5, 0.5))
+        body_box(uniq("BoulderBody"), D, x, H(x, z) + 0.45, z, 3.6, 1.5, 1.6, yaw=yw)
+    # Springboard: tilted broken slab on a rubble base under the overlook.
+    sx, sz = -19.5, -25.5
+    base_y = H(sx, sz)
+    inst("SpringboardBase", D, "dg_rubble_half", sx, base_y - 0.6, sz, yaw=2.36)
+    inst("Springboard", D, "dg_floor_tile_small_broken_A", sx, base_y + 0.95, sz,
+         yaw=2.36, pitch=-0.38, scale=(1.4, 1.0, 1.9))
+    body_box("SpringboardBody", D, sx, base_y + 0.8, sz, 2.6, 0.35, 3.6, yaw=2.36)
+    # Overlook ledge: golden chest + lantern + fence posts.
+    inst("ChestOverlook", P, "bc", -15, H(-15, -30), -30)
+    seat(uniq("Lantern"), D, "hw_lantern_standing", -13.2, -28.6)
+    seat(uniq("Post"), D, "hw_fence_pillar", -17.5, -27.5)
+    seat(uniq("Post"), D, "hw_fence_pillar", -12.5, -32)
+    # Trees, graves, weeds, breakables.
+    seat(uniq("Tree"), D, "hw_tree_dead_large", -41, -4, yaw=1.9)
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", -17, -16, yaw=0.3)
+    seat(uniq("Tree"), D, "hw_tree_pine_yellow_medium", -38, -26, yaw=0.0)
+    seat(uniq("Tree"), D, "hw_tree_pine_orange_small", -23, -3, yaw=0.0)
+    for x, z, yw in ((-33, -19, 0.5), (-27, -8, -0.4), (-36, -13, 1.2),
+                     (-22, -26, 0.1), (-40, -19, -0.9), (-25, -12, 2.0)):
+        seat(uniq("Grave"), D, "hw_gravestone", x, z, yaw=yw)
+    for x, z in ((-28, -6), (-34, -22), (-21, -13), (-30, -27), (-37, -9), (-26, -29)):
+        seat(uniq("Weeds"), D, "dg_floor_tile_small_weeds_A", x, z, sink=0.02)
+    for x, z, v in ((-28.5, -17.5, 1), (-33.5, -5.5, 0)):
+        inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
+    # Enemies: 3 skeletons + spitter + 2 crows + 3 ambush graves = 9.
+    for x, z in ((-33, -10), (-26, -20), (-36, -17)):
+        inst(uniq("Skeleton"), P, "s", x, H(x, z) + 0.3, z)
+    inst(uniq("Spitter"), P, "sp", -20, H(-20, -9) + 0.3, -9)
+    for x, z in ((-30, -14), (-24, -24)):
+        inst(uniq("Crow"), P, "cr", x, H(x, z) + 3.5, z)
+    for x, z in ((-24, -6), (-38, -20), (-27, -27)):
+        inst(uniq("Ambush"), P, "ag", x, H(x, z), z)
+
+
+def _stone(parent, x, z, top, size=2.0):
+    inst(uniq("Stone"), parent, "dg_floor_tile_small", x, top - 0.06, z,
+         yaw=(x * 7.3) % 1.2)
+    body_box(uniq("StoneBody"), parent, x, top - 0.3, z, size, 0.55, size)
+
+
+def zone3():
+    P = "Zone3"
+    plain("Zone3", ".", "Node3D")
+    D = "Zone3/Dressing"
+    plain("Dressing", P, "Node3D")
+    # Acid pools — ONLY in the bog.
+    for x, z, sc in ((-6, -15.5, 0.55), (1, -25.5, 0.5), (-11, -23, 0.45)):
+        inst(uniq("Acid"), P, "ac", x, -1.25, z, scale=(sc, 1.0, sc))
+    # Main stepping-stone crossing (tops at -0.5).
+    for x, z in ((-13, -18), (-9.5, -20.5), (-6, -19), (-2.5, -21.5), (1.5, -22.5)):
+        _stone(D, x, z, -0.5)
+    # Branch stones climbing the north cliff to the alcove shelf.
+    for x, z, top in ((-7.5, -26.5, 0.0), (-8.5, -28, 0.9), (-9.5, -29.5, 1.85),
+                      (-10.3, -31, 2.8), (-10.8, -32.2, 3.75)):
+        _stone(D, x, z, top, size=1.7)
+    inst("ChestAlcove", P, "bc", -11.5, H(-11.5, -33.5), -33.5)
+    seat(uniq("Lantern"), D, "hw_lantern_standing", -12.8, -31.8)
+    # Crypt hut decor on the south shore + coffin + pumpkins.
+    inst("BogHut", D, "hw_crypt", 1, H(1, -10.5) - 0.1, -10.5, yaw=0.5,
+         scale=(0.55, 0.55, 0.55))
+    body_box("BogHutBody", D, 1, H(1, -10.5) + 1.4, -10.5, 3.6, 3.0, 4.4, yaw=0.5)
+    seat(uniq("Coffin"), D, "hw_coffin", 3.5, -13, yaw=0.8)
+    seat(uniq("Pumpkin"), D, "hw_pumpkin_orange_jackolantern", -1.5, -12.5)
+    seat(uniq("Ribcage"), D, "hw_ribcage", -8, -27.5)
+    seat(uniq("Tree"), D, "hw_tree_dead_small", -13, -14, sink=1.2)
+    seat(uniq("Tree"), D, "hw_tree_dead_small", -1, -28, sink=1.2)
+    # Enemies: 1 spitter (south shore) + 1 crow = 2.
+    inst(uniq("Spitter"), P, "sp", 3, H(3, -14.5) + 0.3, -14.5)
+    inst(uniq("Crow"), P, "cr", -4, H(-4, -20) + 3.5, -20)
+
+
+def zone4():
+    P = "Zone4"
+    plain("Zone4", ".", "Node3D")
+    D = "Zone4/Dressing"
+    plain("Dressing", P, "Node3D")
+    # Bell switches: T1 plain, T3 plunge-gated.
+    inst("Bell1", P, "bs", 14, H(14, -20), -20)
+    inst("Bell2", P, "bs", 28, H(28, -30), -30, props=["requires_plunge = true"])
+    # Sealed gate on the ridge line + flanking walls and pillars.
+    gy = H(30, -34)
+    inst("SealedGate", P, "sg", 30, gy, -34, yaw=math.pi / 2)
+    for x in (24.5, 35.5):
+        wy = H(x, -34.5)
+        inst(uniq("GateWall"), D, "dg_wall", x, wy - 0.4, -34.5)
+        body_box(uniq("GateWallBody"), D, x, wy + 1.6, -34.5, 4.2, 4.4, 1.2)
+    for x in (27.3, 32.7):
+        py = H(x, -34.5)
+        inst(uniq("GatePillar"), D, "dg_pillar", x, py - 0.4, -34.5)
+        body_box(uniq("GatePillarBody"), D, x, py + 1.6, -34.5, 1.6, 4.4, 1.6)
+    # Ridge crest dressing (rocks on the progression ridge).
+    for x, z in ((16, -35.5), (21, -33.5), (40, -36.5), (48, -38.5)):
+        seat(uniq("RidgeRock"), D, "dg_rubble_half", x, z, sink=0.8)
+    # Undercroft pit: chest, ambush, entry pillars, exit steps east.
+    inst("ChestUndercroft", P, "bc", 14.5, H(14.5, -7.5), -7.5)
+    inst(uniq("Ambush"), P, "ag", 18, H(18, -4.5), -4.5)
+    seat(uniq("PitPillar"), D, "dg_pillar", 12.5, -9.5)
+    seat(uniq("PitPillar"), D, "dg_pillar", 19.5, -9.5)
+    seat(uniq("Lantern"), D, "hw_lantern_standing", 16, -10.5)
+    for i, (x, top) in enumerate(((19.8, -0.75), (21.2, 0.0), (22.6, 0.75))):
+        inst(uniq("PitStep"), D, "dg_floor_tile_small", x, top - 0.06, -6)
+        body_box(uniq("PitStepBody"), D, x, top - 0.3, -6, 1.6, 0.55, 2.2)
+    seat(uniq("Bones"), D, "hw_ribcage", 13, -4)
+    # Terraces dressing.
+    seat(uniq("Grave"), D, "hw_gravestone", 12, -23, yaw=0.6)
+    seat(uniq("Grave"), D, "hw_grave_A", 24.5, -27, yaw=-0.5)
+    seat(uniq("Grave"), D, "hw_gravemarker_B", 30, -24.5, yaw=1.4)
+    seat(uniq("Tree"), D, "hw_tree_dead_medium", 20, -27.5, yaw=2.4)
+    for x, z, v in ((26, -21, 0), (16.5, -26.5, 1)):
+        inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
+    inst("Shrine2", P, "sh", 22, H(22, -21.5), -21.5)
+    inst("ChestT3", P, "bc", 30.5, H(30.5, -32.5), -32.5)
+    # Enemies: 2 boneguards + 1 skeleton + 1 spitter (+1 ambush above) = 5.
+    inst(uniq("Boneguard"), P, "g", 16, H(16, -22) + 0.3, -22)
+    inst(uniq("Boneguard"), P, "g", 26, H(26, -28) + 0.3, -28)
+    inst(uniq("Skeleton"), P, "s", 22, H(22, -24) + 0.3, -24)
+    inst(uniq("Spitter"), P, "sp", 30, H(30, -27) + 0.3, -27)
+
+
+# ---------------------------------------------------------------- zone 5
+def _wall_seg(parent, x, z, along_z, kind):
+    """One 4 m dungeon wall segment on the interior floor (Y 6)."""
+    yaw = math.pi / 2 if along_z else 0.0
+    if kind == "S":
+        inst(uniq("SecretWall"), "Zone5", "sw", x, 6.0, z, yaw=yaw)
+        return
+    eid = {"W": "dg_wall", "D": "dg_wall_doorway", "A": "dg_wall_arched",
+           "C": "dg_wall_cracked"}[kind]
+    inst(uniq("Wall"), parent, eid, x, 6.0, z, yaw=yaw)
+    if kind in ("W", "A", "C"):
+        if along_z:
+            body_box(uniq("WallBody"), parent, x, 8.0, z, 1.2, 4.4, 4.2)
+        else:
+            body_box(uniq("WallBody"), parent, x, 8.0, z, 4.2, 4.4, 1.2)
+
+
+def _tile(parent, eid, x, y, z, yaw=0.0):
+    inst(uniq("Tile"), parent, eid, x, y, z, yaw=yaw)
+
+
+def zone5():
+    P = "Zone5"
+    plain("Zone5", ".", "Node3D")
+    D = "Zone5/Dressing"
+    plain("Dressing", P, "Node3D")
+    # Floor slab collision (tops at Y 6.0) under the whole building. The
+    # trap room slab is split around a pit (floor top 4.4, one step at 5.2)
+    # that the trap floor drops the player into; ChestTrap sits in the pit.
+    for cx, cz, sx, sz in ((28, -62, 18, 18), (30, -47, 6, 15),
+                           (18.7, -60, 2.6, 6), (12.8, -60, 1.6, 6),
+                           (40, -60, 10, 6), (43, -56, 15, 6), (30, -40, 30, 3)):
+        body_box(uniq("FloorSlab"), D, cx, 5.7, cz, sx, 0.6, sz)
+    body_box(uniq("PitFloor"), D, 15.5, 4.1, -60, 4.6, 0.6, 4.6)
+    body_box(uniq("PitStep"), D, 16.9, 4.8, -60, 1.0, 0.8, 2.6)
+    # Roof collision over the whole building (tiles are visual only).
+    body_box(uniq("RoofSlab"), D, 30, 10.25, -55, 36, 0.5, 34)
+    # Wall runs (see floor plan in the header notes of this build).
+    for x, kind in ((22, "W"), (26, "W"), (30, "D"), (34, "W")):   # hall south
+        _wall_seg(D, x, -54, False, kind)
+    for x, kind in ((22, "W"), (26, "A"), (30, "W"), (34, "W")):   # hall north
+        _wall_seg(D, x, -70, False, kind)
+    for z, kind in ((-56, "W"), (-60, "D"), (-64, "W"), (-68, "W")):  # hall west
+        _wall_seg(D, 20, z, True, kind)
+    for z, kind in ((-56, "D"), (-60, "S"), (-64, "W"), (-68, "W")):  # hall east
+        _wall_seg(D, 36, z, True, kind)
+    for z in (-42, -46, -50):  # entry corridor sides
+        _wall_seg(D, 28, z, True, "W")
+        _wall_seg(D, 32, z, True, "C" if z == -42 else "W")
+    for x in (28, 32):  # plugs where the corridor meets the hall wall
+        inst(uniq("WallPlug"), D, "dg_wall_half", x, 6.0, -52, yaw=math.pi / 2)
+        body_box(uniq("WallPlugBody"), D, x, 8.0, -53, 1.2, 4.4, 2.2)
+    for x, kind in ((18, "W"), (22, "W"), (26, "A"), (30, "D"), (34, "A"),
+                    (38, "W"), (42, "W")):  # facade
+        _wall_seg(D, x, -40, False, kind)
+    for x in (14, 18):  # trap room north + south
+        _wall_seg(D, x, -62, False, "W")
+        _wall_seg(D, x, -58, False, "A" if x == 18 else "W")
+    _wall_seg(D, 12, -60, True, "W")  # trap room west
+    for x in (38, 42):  # nook north
+        _wall_seg(D, x, -62, False, "W")
+    _wall_seg(D, 44, -60, True, "W")  # nook east
+    for x, kind in ((38, "W"), (42, "W"), (46, "W")):  # exit corridor north (shared with nook south)
+        _wall_seg(D, x, -58, False, kind)
+    for x, kind in ((38, "W"), (42, "A"), (46, "W")):  # exit corridor south
+        _wall_seg(D, x, -54, False, kind)
+    inst(uniq("ExitArch"), D, "dg_wall_doorway", 49, 6.0, -56, yaw=math.pi / 2)
+    # Floor + roof tiles.
+    grid = [(x, z) for x in (22, 26, 30, 34) for z in (-56, -60, -64, -68)]
+    grid += [(30, z) for z in (-42, -46, -50)]
+    grid += [(x, -60) for x in (14, 18, 38, 42)]
+    grid += [(x, -56) for x in (38, 42, 46)]
+    grid += [(x, -40) for x in (18, 22, 26, 30, 34, 38, 42)]
+    for x, z in grid:
+        if not (x == 14 and z == -60):  # trap panel covers this square
+            _tile(D, "dg_floor_tile_large", x, 5.97, z)
+        _tile(D, "dg_floor_tile_large", x, 9.95, z)
+    _tile(D, "dg_floor_tile_large", 30, 9.97, -53)  # corridor/hall roof seam
+    # Facade pillars + torches.
+    for x in (27, 33):
+        inst(uniq("FacadePillar"), D, "dg_pillar", x, 5.9, -38.6)
+    for x in (26, 34):
+        inst(uniq("FacadeTorch"), D, "dg_torch_mounted", x, 7.9, -39.2)
+        inst(uniq("FacadeFire"), D, "bf", x, 8.6, -38.9, props=["flame_scale = 0.6"])
+    # Interior torches (mounted) + particle flames.
+    for x, y, z, yw, fx, fz in ((20.4, 8.2, -57, 1.57, 20.9, -57),
+                                (35.6, 8.2, -67, -1.57, 35.1, -67),
+                                (26, 8.2, -69.6, 3.14, 26, -69.1),
+                                (28.4, 8.0, -46, 1.57, 28.9, -46)):
+        inst(uniq("Torch"), D, "dg_torch_mounted", x, y, z, yaw=yw)
+        inst(uniq("TorchFire"), D, "bf", fx, y + 0.45, fz, props=["flame_scale = 0.55"])
+    # Hall dressing.
+    for x, z in ((21.2, -55.2), (34.8, -55.2), (21.2, -68.8), (34.8, -68.8)):
+        inst(uniq("HallPillar"), D, "dg_pillar", x, 6.0, z)
+    inst(uniq("Banner"), D, "dg_banner_patternA_red", 30, 6.3, -69.4, yaw=math.pi)
+    inst(uniq("Rubble"), D, "dg_rubble_half", 22.5, 5.7, -67.5, yaw=0.8,
+         scale=(0.7, 0.7, 0.7))
+    inst(uniq("Candles"), D, "dg_candle_triple", 24, 6.0, -57)
+    inst(uniq("Candles"), D, "dg_candle_triple", 13.0, 6.0, -61)
+    inst(uniq("Coffin"), D, "hw_coffin", 33, 6.0, -67.5, yaw=0.4)
+    inst(uniq("GoldChestDecor"), D, "dg_chest_gold", 42.5, 6.0, -58.8, yaw=-0.7)
+    # Gameplay: lockdown, trap room, secret nook, chests, enemies.
+    plain("AmbushLockdown", P, "Node3D", 30, 6.0, -62, props=['script = ExtResource("lk")'])
+    inst("ChestTrap", P, "bc", 14.2, 4.4, -60.5)
+    inst(uniq("TrapFloor"), P, "tp", 15.5, 6.02, -60)
+    inst(uniq("Ambush"), P, "ag", 13.2, 6.0, -58.9)
+    inst("ChestNook", P, "bc", 40, 6.0, -60)
+    inst(uniq("Skeleton"), P, "s", 30, 6.3, -46)
+    inst(uniq("Skeleton"), P, "s", 24, 6.3, -66)
+    inst(uniq("Boneguard"), P, "g", 44, 6.3, -56)
+
+
+# ---------------------------------------------------------------- zone 6
+def _deck(parent, cx, cz, dx, dz, top):
+    yaw = math.atan2(dx, dz)
+    length = math.hypot(dx, dz) + 1.2
+    body_box(uniq("DeckBody"), parent, cx, top - 0.25, cz, 4.4, 0.5, length, yaw=yaw)
+    n = max(1, int(length / 4))
+    for i in range(n):
+        t = (i - (n - 1) / 2.0) * 4.0
+        tx = cx + math.sin(yaw) * t
+        tz = cz + math.cos(yaw) * t
+        inst(uniq("DeckTile"), parent, "dg_floor_tile_large", tx, top - 0.03, tz, yaw=yaw)
+        for side in (-1, 1):
+            bx = cx + math.cos(yaw) * side * 2.0 + math.sin(yaw) * t
+            bz = cz - math.sin(yaw) * side * 2.0 + math.cos(yaw) * t
+            inst(uniq("DeckRail"), parent, "dg_barrier", bx, top + 0.02, bz,
+                 yaw=yaw + math.pi / 2)
+    for f in (0.22, 0.78):
+        px = cx - dx / 2 + dx * f
+        pz = cz - dz / 2 + dz * f
+        sy = (top - 0.5 + 3.3) / 4.0
+        inst(uniq("DeckPillar"), parent, "dg_pillar", px, -3.3, pz, scale=(1.3, sy, 1.3))
+
+
+def zone6():
+    P = "Zone6"
+    plain("Zone6", ".", "Node3D")
+    D = "Zone6/Dressing"
+    plain("Dressing", P, "Node3D")
+    _deck(D, 52.5, -58, 4, -7, 8.0)        # S1
+    _deck(D, 56.05, -64.65, 3.1, -6.3, 8.75)  # S2
+    _deck(D, 60.6, -73.7, 1.2, -3.0, 9.5)  # S3
+    # Two moving platforms hop the S2->S3 gap.
+    inst(uniq("Ferry"), P, "mp", 58.3, 9.15, -69.3,
+         props=["travel_offset = Vector3(0.65, 0, -1.2)", "speed = 0.9"])
+    inst(uniq("Ferry"), P, "mp", 59.6, 9.15, -71.4,
+         props=["travel_offset = Vector3(0.65, 0, -1.2)", "speed = 0.9"])
+    # Rolling bell patrols deck S1.
+    inst("RollingBell", P, "rb", 52.6, 8.55, -56,
+         props=["lane_x = 52.6", "z_start = -56.0", "z_end = -60.5",
+                "speed = 5.0", "pause_seconds = 3.0"])
+    # Spitter pillar west of S1.
+    py = H(48.5, -62)
+    inst(uniq("SpitterPillar"), D, "dg_pillar", 48.5, py - 0.2, -62,
+         scale=(1.4, 0.55, 1.4))
+    inst(uniq("Spitter"), P, "sp", 48.5, py + 2.1, -62)
+    # Gorge rim dressing.
+    for x, z in ((50, -69.5), (62.5, -59), (49.5, -60)):
+        seat(uniq("RimRock"), D, "dg_rubble_half", x, z, sink=0.7)
+    # Enemies: 2 skeletons on decks + 2 crows + spitter above = 5.
+    inst(uniq("Skeleton"), P, "s", 56.05, 9.05, -64.65)
+    inst(uniq("Skeleton"), P, "s", 60.6, 9.8, -73.7)
+    inst(uniq("Crow"), P, "cr", 54, 11.5, -58)
+    inst(uniq("Crow"), P, "cr", 59, 12.3, -68)
+
+
+# ---------------------------------------------------------------- zone 7
+def zone7():
+    P = "Zone7"
+    plain("Zone7", ".", "Node3D")
+    D = "Zone7/Dressing"
+    plain("Dressing", P, "Node3D")
+    cx, cz = 62.0, -76.0
+    # Battlement ring (N/E/W arcs; the gorge guards the south).
+    for deg in (-140, -105, -70, -35, 35, 70, 105, 140):
+        a = math.radians(deg)
+        x = cx + 10.5 * math.sin(a)
+        z = cz - 10.5 * math.cos(a)
+        y = H(x, z)
+        inst(uniq("Battlement"), D, "dg_wall", x, y - 0.5, z, yaw=-a)
+        body_box(uniq("BattlementBody"), D, x, y + 1.2, z, 4.2, 3.6, 1.2,
+                 yaw=-a)
+    # Belfry tower kitbash: two stone tiers + arched belfry + tile cap.
+    ty = H(62, -86) - 0.2
+    for x, z, yw in ((62, -88.3, 0), (62, -83.7, 0), (64.3, -86, math.pi / 2),
+                     (59.7, -86, math.pi / 2)):
+        inst(uniq("TowerWall"), D, "dg_wall", x, ty, z, yaw=yw)
+        inst(uniq("TowerArch"), D, "dg_wall_arched", x, ty + 4.0, z, yaw=yw)
+        inst(uniq("TowerArch"), D, "dg_wall_arched", x, ty + 8.0, z, yaw=yw)
+    for x, z in ((59.9, -88.1), (64.1, -88.1), (59.9, -83.9), (64.1, -83.9)):
+        inst(uniq("TowerPillar"), D, "dg_pillar", x, ty, z)
+    for x, z in ((60, -88), (64, -88), (60, -84), (64, -84)):
+        inst(uniq("TowerRoof"), D, "dg_floor_tile_large", x, ty + 12.05, z)
+    inst(uniq("TowerBanner"), D, "dg_banner_patternA_red", 62, ty + 4.4, -83.4,
+         yaw=math.pi)
+    inst(uniq("TowerFire"), D, "bf", 62, ty + 12.5, -86, props=["flame_scale = 1.2"])
+    body_box("TowerBody", D, 62, ty + 6.0, -86, 5.2, 12.5, 5.2)
+    # Portal torches, graves, breakables.
+    for x, z in ((69.5, -73.5), (69.5, -78.5)):
+        inst(uniq("Torch"), D, "dg_torch_lit", x, H(x, z) + 0.35, z)
+        inst(uniq("TorchFire"), D, "bf", x, H(x, z) + 1.05, z)
+    seat(uniq("Grave"), D, "hw_gravestone", 54, -79, yaw=0.8)
+    seat(uniq("Grave"), D, "hw_grave_B", 55.5, -71.5, yaw=-0.4)
+    seat(uniq("Grave"), D, "hw_gravemarker_A", 68, -69.5, yaw=1.9)
+    for x, z, v in ((58, -82, 0), (66.5, -71, 1)):
+        inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
+    inst("ChestSummit", P, "bc", 56.5, H(56.5, -81.5), -81.5)
+    inst("Shrine3", P, "sh", 58.5, H(58.5, -70.5), -70.5)
+    # Enemies: 2 crows here; the Warden is a root node (stage contract).
+    inst(uniq("Crow"), P, "cr", 57, H(57, -71) + 3.5, -71)
+    inst(uniq("Crow"), P, "cr", 67, H(67, -81) + 3.5, -81)
+
+
+# ---------------------------------------------------------------- main
+def main():
+    register_resources()
+    infra_subs()
+    node('[node name="Stage01Graveyard" type="Node3D"]', ['script = ExtResource("ss")'])
+    infra_nodes()
+    inst("Stage01V2Terrain", ".", "tv2")
+    inst("Player", ".", "p", -38, H(-38, 20) + 0.2, 20, yaw=-0.88)
+    inst("HUD", ".", "h")
+    inst("Warden", ".", "wd", 62, H(62, -74) + 0.3, -74)
+    inst("ExitPortal", ".", "ep", 71, H(71, -76), -76)
+    zone1()
+    zone2()
+    zone3()
+    zone4()
+    zone5()
+    zone6()
+    zone7()
+    # Gorge kill basin: falling off the gauntlet is a lethal splash-down.
+    plain("HazardBasin", ".", "Area3D", 56, -2.0, -64, props=['script = ExtResource("hb")'])
+    sid = box_shape_id(20, 2.5, 20)
+    node('[node name="Collision" type="CollisionShape3D" parent="HazardBasin"]',
+         [f'shape = SubResource("{sid}")'])
+    # Assemble.
+    load_steps = len(EXT) + len(SUBS)
+    out = [f'[gd_scene load_steps={load_steps} format=3 uid="uid://grim_stage01_v2"]', ""]
+    for eid, (etype, path) in EXT.items():
+        out.append(f'[ext_resource type="{etype}" path="{path}" id="{eid}"]')
+    out.append("")
+    for body in SUBS.values():
+        out.append(body)
+        out.append("")
+    out.extend(NODES)
+    with open(OUT, "w") as f:
+        f.write("\n\n".join(out) + "\n")
+    print(f"WROTE {OUT}: {len(NODES)} node blocks, {len(EXT)} ext, {len(SUBS)} subs")
+
+
+if __name__ == "__main__":
+    main()
