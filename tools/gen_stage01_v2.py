@@ -899,6 +899,22 @@ def zone5():
         _wall_seg(D, x, -62, False, "W")
         _wall_seg(D, x, -58, False, "A" if x == 18 else "W")
     _wall_seg(D, 12, -60, True, "W")  # trap room west
+    # Trap pit west FOUNDATION wall: the upper wall starts at the
+    # room floor (Y 6) but the pit floor is 4.4 and the mesa
+    # feathers away west of the building, so the pit's west side
+    # was open air below Y 6 — from outside you could see straight
+    # into the pit, and the chest's orange dirt seal read as a
+    # floating orange disc (Kazuo, 2026-12-01). This second
+    # segment runs from below the pit floor up into the upper
+    # wall, closing the sightline.
+    inst(uniq("Wall"), D, "dg_wall", 12, 2.8, -60, yaw=math.pi / 2)
+    body_box(uniq("WallBody"), D, 12, 4.8, -60, 1.2, 4.4, 4.2)
+    # Same closure on the pit's south face: a high camera's
+    # sightline grazed under the rim slab's south edge and under
+    # the south wall (which also starts at Y 6) into the pit.
+    for fx in (14, 18):
+        inst(uniq("Wall"), D, "dg_wall", fx, 2.8, -58)
+        body_box(uniq("WallBody"), D, fx, 4.8, -58, 4.2, 4.4, 1.2)
     for x in (38, 42):  # nook north
         _wall_seg(D, x, -62, False, "W")
     _wall_seg(D, 44, -60, True, "W")  # nook east
