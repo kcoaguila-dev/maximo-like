@@ -33,6 +33,32 @@ func _just(action: String) -> bool:
 	_prev[action] = now
 	return now and not was
 
+## Unpause button bleed (2026-12-02): the press that clicks
+## PLAY / Resume / Close (Cross, Space, Circle) is still
+## physically down when the tree unpauses, and poll() has not
+## run while paused, so _prev is stale-false and the first
+## gameplay frame would read that held button as a fresh
+## rising edge — an instant jump or dodge. The controller
+## calls sync_held() on NOTIFICATION_UNPAUSED: snapshot every
+## polled action's live state into _prev, so a button held
+## across the unpause cannot fire _just() until it is
+## released and pressed again.
+func sync_held() -> void:
+	for action in RAW_BUTTONS:
+		_prev[action] = _down(action)
+
+## Mark one action held (same guard as sync_held, single
+## action; used by tests and any future targeted caller).
+func mark_held(action: String) -> void:
+	_prev[action] = true
+
+## Pure form of sync_held (unit-tested): mark every action
+## whose entry in down_map is true as held.
+func sync_held_from(down_map: Dictionary) -> void:
+	for action in down_map:
+		if bool(down_map[action]):
+			_prev[action] = true
+
 ## Strongest raw left-stick vector across devices (radial deadzone),
 ## or ZERO when every stick is at rest.
 func _raw_move() -> Vector2:

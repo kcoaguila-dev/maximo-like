@@ -456,6 +456,34 @@ func _scene_checks() -> void:
 			and PlayerInputScript.RAW_BUTTONS["attack"] == JOY_BUTTON_X,
 			"raw pad layer: face buttons use the standard indices")
 
+	# --- Unpause button bleed (2026-12-02): the button held to
+	# click PLAY/Resume (Cross/Space) is still down when the
+	# tree unpauses; sync_held() snapshots it into _prev so the
+	# first gameplay poll sees no rising edge. Only a physical
+	# release + fresh press may fire again. (Headless: no pads
+	# connected, so _down reads the InputMap layer that
+	# Input.action_press drives.)
+	var bleed = PlayerInputScript.new()
+	Input.action_press("jump")
+	bleed.sync_held()
+	check(not bleed._just("jump"), "unpause bleed: jump held across unpause does not fire")
+	check(not bleed._just("jump"), "unpause bleed: still held on the next poll, still no edge")
+	Input.action_release("jump")
+	check(not bleed._just("jump"), "unpause bleed: the release itself does not fire")
+	Input.action_press("jump")
+	check(bleed._just("jump"), "unpause bleed: fresh press after release fires again")
+	Input.action_release("jump")
+	bleed._just("jump")
+	# Pure helpers: mark_held / sync_held_from set the same
+	# guard without touching global Input state.
+	var bleed2 = PlayerInputScript.new()
+	bleed2.mark_held("dodge")
+	check(bool(bleed2._prev.get("dodge", false)), "unpause bleed: mark_held snapshots dodge as held")
+	bleed2.sync_held_from({"attack": true, "guard": false})
+	check(bool(bleed2._prev.get("attack", false))
+			and not bool(bleed2._prev.get("guard", false)),
+			"unpause bleed: sync_held_from marks only the down actions")
+
 	# --- Cross-to-interact context split (player_input + controller) ---
 	var jpi = PlayerInputScript.jump_press_interacts
 	check(jpi.call(true, true), "interact split: prompt up + grounded -> the jump press interacts")
@@ -473,6 +501,18 @@ func _scene_checks() -> void:
 	ip.jump_buffer_age = -1.0
 	check(ip.do_interact_press() and fake_ix.hits == 1, "interact delivery: press fires the interactable once")
 	check(ip.jump_buffer_age < 0.0, "interact delivery: the press did not buffer a jump")
+	# Controller half of the bleed fix: NOTIFICATION_UNPAUSED
+	# clears every stale input buffer, so nothing queued
+	# before the pause can fire on the first live frame.
+	ip.jump_buffer_age = 0.0
+	ip.attack_buffered = true
+	ip.heavy_buffered = true
+	ip.dodge_buffered = true
+	ip.plunge_requested = true
+	ip._notification(Node.NOTIFICATION_UNPAUSED)
+	check(ip.jump_buffer_age < 0.0 and not ip.attack_buffered and not ip.heavy_buffered
+			and not ip.dodge_buffered and not ip.plunge_requested,
+			"unpause bleed: NOTIFICATION_UNPAUSED clears stale input buffers")
 	check(not ip.interact_prompt_active() and not ip.do_interact_press() and fake_ix.hits == 1,
 			"interact delivery: registration consumed - the next press jumps normally")
 	ip.register_interactable(fake_ix)

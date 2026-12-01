@@ -181,6 +181,26 @@ func _ready() -> void:
 	fsm.start("locomotion", self)
 	_refresh_visual()
 
+## Unpause button bleed (2026-12-02): every menu exit path
+## (Title PLAY, Pause RESUME, Shrine Shop CLOSE, game-over
+## retry) just sets get_tree().paused = false, which delivers
+## NOTIFICATION_UNPAUSED before the next physics tick. The
+## button that clicked the menu (Cross / Space / Circle) is
+## still held at that moment, so: (1) snapshot held buttons
+## in the input handler — a held button cannot produce a
+## rising edge until released and re-pressed; (2) clear any
+## stale input buffers so nothing queued before the pause
+## can fire on the first live frame either. Zero UI-to-player
+## coupling: the menus never touch the player.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		input_handler.sync_held()
+		jump_buffer_age = -1.0
+		attack_buffered = false
+		heavy_buffered = false
+		dodge_buffered = false
+		plunge_requested = false
+
 ## Armor sets + shield mesh follow state (Phase 3 visuals).
 func _refresh_visual() -> void:
 	if body_pivot == null or armor == null:
