@@ -82,6 +82,11 @@ var shield_in_flight: bool = false
 ## Live ShieldBoomerang count: shield_in_flight holds until the
 ## last disc comes home.
 var shield_discs_out: int = 0
+## Life counter, bumped on every respawn: a disc thrown by a
+## previous life captures the generation at throw time, so its
+## tree_exited callback can tell it is stale and must not touch
+## the new life's disc bookkeeping.
+var life_generation: int = 0
 var shield_time_since_hit: float = 99.0
 var pogo_chain: int = 0
 var spirits: int = 0

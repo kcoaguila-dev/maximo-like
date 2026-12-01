@@ -10,7 +10,7 @@ extends CanvasLayer
 
 const NAMES: Dictionary = {
 	"gold_armor": "REFORGE GOLD ARMOR",
-	"shield_refill": "REPAIR SHIELD + REFILL THROWS",
+	"shield_refill": "REPAIR / REFILL SHIELD",
 	"relic": "RELIC OFFERING",
 	"extra_life": "EXTRA LIFE (+1)",
 	# The curse is labeled in plain terms on the offering

@@ -1,4 +1,4 @@
-[gd_scene load_steps=198 format=3 uid="uid://grim_stage01_v2"]
+[gd_scene load_steps=195 format=3 uid="uid://grim_stage01_v2"]
 
 
 
@@ -744,28 +744,13 @@ size = Vector3(4.4, 0.5, 9.262)
 
 
 
-[sub_resource type="BoxShape3D" id="shape_1p105_8p64_1p105"]
-size = Vector3(1.105, 8.64, 1.105)
-
-
-
 [sub_resource type="BoxShape3D" id="shape_4p4_0p5_8p221"]
 size = Vector3(4.4, 0.5, 8.221)
 
 
 
-[sub_resource type="BoxShape3D" id="shape_1p105_9p24_1p105"]
-size = Vector3(1.105, 9.24, 1.105)
-
-
-
 [sub_resource type="BoxShape3D" id="shape_4p4_0p5_4p431"]
 size = Vector3(4.4, 0.5, 4.431)
-
-
-
-[sub_resource type="BoxShape3D" id="shape_1p105_9p84_1p105"]
-size = Vector3(1.105, 9.84, 1.105)
 
 
 
@@ -4000,41 +3985,135 @@ transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 52.5, 7.75
 [node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody1"]
 shape = SubResource("shape_4p4_0p5_9p262")
 
-[node name="DeckTile1" parent="Zone6/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.508, 7.97, -56.264)
+[node name="BridgePlank1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.864, 0, 0.503, 0, 1, 0, -0.503, 0, -0.864, 50.446, 7.898, -54.373)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckRail1" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.496, 0, -0.868, 0, 1, 0, 0.868, 0, -0.496, 53.244, 8.02, -55.271)
+[node name="BridgePlank2" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.872, 0, 0.489, 0, 1, 0, -0.489, 0, -0.872, 50.892, 7.916, -55.185)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckRail2" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.496, 0, -0.868, 0, 1, 0, 0.868, 0, -0.496, 49.771, 8.02, -57.256)
+[node name="BridgePlank3" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.87, 0, 0.493, 0, 1, 0, -0.493, 0, -0.87, 51.337, 7.904, -55.997)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckTile2" parent="Zone6/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 53.492, 7.97, -59.736)
+[node name="BridgePlank4" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.818, 7.922, -56.79)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckRail3" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.496, 0, -0.868, 0, 1, 0, 0.868, 0, -0.496, 55.229, 8.02, -58.744)
+[node name="BridgePlank5" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 52.263, 7.91, -57.602)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckRail4" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.496, 0, -0.868, 0, 1, 0, 0.868, 0, -0.496, 51.756, 8.02, -60.729)
+[node name="BridgePlank6" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.864, 0, 0.503, 0, 1, 0, -0.503, 0, -0.864, 52.744, 7.898, -58.394)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckPillar1" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
-transform = Transform3D(1.3, 0, 0, 0, 2.7, 0, 0, 0, 1.3, 51.38, -3.3, -56.04)
+[node name="BridgePlank7" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.872, 0, 0.489, 0, 1, 0, -0.489, 0, -0.872, 53.189, 7.916, -59.206)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="Blk162" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.38, 0.97, -56.04)
+[node name="BridgePlank8" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.87, 0, 0.493, 0, 1, 0, -0.493, 0, -0.87, 53.635, 7.904, -60.018)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk162"]
-shape = SubResource("shape_1p105_8p64_1p105")
+[node name="BridgePlank9" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.115, 7.922, -60.811)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="DeckPillar2" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
-transform = Transform3D(1.3, 0, 0, 0, 2.7, 0, 0, 0, 1.3, 53.62, -3.3, -59.96)
+[node name="BridgePlank10" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 54.561, 7.91, -61.623)
+size = Vector3(4.4, 0.18, 0.856)
+use_collision = false
 
-[node name="Blk163" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.62, 0.97, -59.96)
+[node name="BridgeBeam1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.193, 7.68, -57.033)
+size = Vector3(0.34, 0.3, 9.262)
+use_collision = false
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk163"]
-shape = SubResource("shape_1p105_8p64_1p105")
+[node name="BridgeBeam2" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.807, 7.68, -58.967)
+size = Vector3(0.34, 0.3, 9.262)
+use_collision = false
+
+[node name="BridgePost1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 52.105, 8.5, -53.237)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost2" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.254, 8.5, -56.998)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost3" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 56.403, 8.5, -60.758)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgeRail1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.254, 8.62, -56.998)
+size = Vector3(0.14, 0.15, 8.862)
+use_collision = true
+
+[node name="BridgeRail2" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.254, 9, -56.998)
+size = Vector3(0.14, 0.15, 8.862)
+use_collision = true
+
+[node name="BridgePost4" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 48.597, 8.5, -55.242)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost5" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.746, 8.5, -59.002)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost6" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 52.895, 8.5, -62.763)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgeRail3" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.746, 8.62, -59.002)
+size = Vector3(0.14, 0.15, 8.862)
+use_collision = true
+
+[node name="BridgeRail4" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.746, 9, -59.002)
+size = Vector3(0.14, 0.15, 8.862)
+use_collision = true
+
+[node name="CliffPier1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.38, 1.95, -56.04)
+size = Vector3(2.3, 11.1, 2.3)
+use_collision = false
+
+[node name="CliffPierBase1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.38, -3.15, -56.04)
+size = Vector3(3.1, 0.9, 3.1)
+use_collision = false
+
+[node name="CliffPier2" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 53.62, 1.95, -59.96)
+size = Vector3(2.3, 11.1, 2.3)
+use_collision = false
+
+[node name="CliffPierBase2" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 53.62, -3.15, -59.96)
+size = Vector3(3.1, 0.9, 3.1)
+use_collision = false
 
 [node name="DeckBody2" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.05, 8.5, -64.65)
@@ -4042,41 +4121,125 @@ transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.05, 8.5
 [node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody2"]
 shape = SubResource("shape_4p4_0p5_8p221")
 
-[node name="DeckTile3" parent="Zone6/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.167, 8.72, -62.855)
+[node name="BridgePlank11" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.894, 0, 0.449, 0, 1, 0, -0.449, 0, -0.894, 54.476, 8.648, -61.416)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="DeckRail5" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.442, 0, -0.897, 0, 1, 0, 0.897, 0, -0.442, 56.961, 8.77, -61.972)
+[node name="BridgePlank12" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.901, 0, 0.434, 0, 1, 0, -0.434, 0, -0.901, 54.916, 8.666, -62.345)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="DeckRail6" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.442, 0, -0.897, 0, 1, 0, 0.897, 0, -0.442, 53.372, 8.77, -63.739)
+[node name="BridgePlank13" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.899, 0, 0.438, 0, 1, 0, -0.438, 0, -0.899, 55.355, 8.654, -63.274)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="DeckTile4" parent="Zone6/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.933, 8.72, -66.445)
+[node name="BridgePlank14" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.83, 8.672, -64.185)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="DeckRail7" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.442, 0, -0.897, 0, 1, 0, 0.897, 0, -0.442, 58.728, 8.77, -65.561)
+[node name="BridgePlank15" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.895, 0, 0.445, 0, 1, 0, -0.445, 0, -0.895, 56.27, 8.66, -65.115)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="DeckRail8" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.442, 0, -0.897, 0, 1, 0, 0.897, 0, -0.442, 55.139, 8.77, -67.328)
+[node name="BridgePlank16" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.894, 0, 0.449, 0, 1, 0, -0.449, 0, -0.894, 56.745, 8.648, -66.026)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="DeckPillar3" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
-transform = Transform3D(1.3, 0, 0, 0, 2.888, 0, 0, 0, 1.3, 55.182, -3.3, -62.886)
+[node name="BridgePlank17" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.901, 0, 0.434, 0, 1, 0, -0.434, 0, -0.901, 57.184, 8.666, -66.955)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="Blk164" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 55.182, 1.27, -62.886)
+[node name="BridgePlank18" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.899, 0, 0.438, 0, 1, 0, -0.438, 0, -0.899, 57.624, 8.654, -67.884)
+size = Vector3(4.4, 0.18, 0.958)
+use_collision = false
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk164"]
-shape = SubResource("shape_1p105_9p24_1p105")
+[node name="BridgeBeam3" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.8, 8.43, -63.789)
+size = Vector3(0.34, 0.3, 8.221)
+use_collision = false
 
-[node name="DeckPillar4" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
-transform = Transform3D(1.3, 0, 0, 0, 2.888, 0, 0, 0, 1.3, 56.918, -3.3, -66.414)
+[node name="BridgeBeam4" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.3, 8.43, -65.511)
+size = Vector3(0.34, 0.3, 8.221)
+use_collision = false
 
-[node name="Blk165" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.918, 1.27, -66.414)
+[node name="BridgePost7" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.18, 9.25, -60.339)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk165"]
-shape = SubResource("shape_1p105_9p24_1p105")
+[node name="BridgePost8" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.862, 9.25, -63.758)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost9" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 59.545, 9.25, -67.177)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgeRail5" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.862, 9.37, -63.758)
+size = Vector3(0.14, 0.15, 7.821)
+use_collision = true
+
+[node name="BridgeRail6" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.862, 9.75, -63.758)
+size = Vector3(0.14, 0.15, 7.821)
+use_collision = true
+
+[node name="BridgePost10" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 52.555, 9.25, -62.123)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost11" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.238, 9.25, -65.542)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost12" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.92, 9.25, -68.961)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgeRail7" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.238, 9.37, -65.542)
+size = Vector3(0.14, 0.15, 7.821)
+use_collision = true
+
+[node name="BridgeRail8" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.238, 9.75, -65.542)
+size = Vector3(0.14, 0.15, 7.821)
+use_collision = true
+
+[node name="CliffPier3" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.182, 2.325, -62.886)
+size = Vector3(2.3, 11.85, 2.3)
+use_collision = false
+
+[node name="CliffPierBase3" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.182, -3.15, -62.886)
+size = Vector3(3.1, 0.9, 3.1)
+use_collision = false
+
+[node name="CliffPier4" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.918, 2.325, -66.414)
+size = Vector3(2.3, 11.85, 2.3)
+use_collision = false
+
+[node name="CliffPierBase4" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.918, -3.15, -66.414)
+size = Vector3(3.1, 0.9, 3.1)
+use_collision = false
 
 [node name="DeckBody3" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.6, 9.25, -73.7)
@@ -4084,32 +4247,95 @@ transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.6, 9.25
 [node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody3"]
 shape = SubResource("shape_4p4_0p5_4p431")
 
-[node name="DeckTile5" parent="Zone6/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.6, 9.47, -73.7)
+[node name="BridgePlank19" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.925, 0, 0.379, 0, 1, 0, -0.379, 0, -0.925, 59.998, 9.398, -72.151)
+size = Vector3(4.4, 0.18, 1.038)
+use_collision = false
 
-[node name="DeckRail9" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.371, 0, -0.928, 0, 1, 0, 0.928, 0, -0.371, 62.457, 9.52, -72.957)
+[node name="BridgePlank20" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.931, 0, 0.364, 0, 1, 0, -0.364, 0, -0.931, 60.394, 9.416, -73.186)
+size = Vector3(4.4, 0.18, 1.038)
+use_collision = false
 
-[node name="DeckRail10" parent="Zone6/Dressing" instance=ExtResource("dg_barrier")]
-transform = Transform3D(-0.371, 0, -0.928, 0, 1, 0, 0.928, 0, -0.371, 58.743, 9.52, -74.443)
+[node name="BridgePlank21" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.93, 0, 0.368, 0, 1, 0, -0.368, 0, -0.93, 60.791, 9.404, -74.22)
+size = Vector3(4.4, 0.18, 1.038)
+use_collision = false
 
-[node name="DeckPillar5" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
-transform = Transform3D(1.3, 0, 0, 0, 3.075, 0, 0, 0, 1.3, 60.264, -3.3, -72.86)
+[node name="BridgePlank22" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 61.225, 9.422, -75.24)
+size = Vector3(4.4, 0.18, 1.038)
+use_collision = false
 
-[node name="Blk166" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.264, 1.57, -72.86)
+[node name="BridgeBeam5" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 62.411, 9.18, -72.976)
+size = Vector3(0.34, 0.3, 4.431)
+use_collision = false
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk166"]
-shape = SubResource("shape_1p105_9p84_1p105")
+[node name="BridgeBeam6" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.789, 9.18, -74.424)
+size = Vector3(0.34, 0.3, 4.431)
+use_collision = false
 
-[node name="DeckPillar6" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
-transform = Transform3D(1.3, 0, 0, 0, 3.075, 0, 0, 0, 1.3, 60.936, -3.3, -74.54)
+[node name="BridgePost13" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 61.764, 10, -71.171)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
 
-[node name="Blk167" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60.936, 1.57, -74.54)
+[node name="BridgePost14" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 63.187, 10, -74.728)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk167"]
-shape = SubResource("shape_1p105_9p84_1p105")
+[node name="BridgeRail9" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 62.476, 10.12, -72.95)
+size = Vector3(0.14, 0.15, 4.031)
+use_collision = true
+
+[node name="BridgeRail10" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 62.476, 10.5, -72.95)
+size = Vector3(0.14, 0.15, 4.031)
+use_collision = true
+
+[node name="BridgePost15" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.013, 10, -72.672)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgePost16" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 59.436, 10, -76.229)
+size = Vector3(0.3, 1.16, 0.3)
+use_collision = true
+
+[node name="BridgeRail11" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.724, 10.12, -74.45)
+size = Vector3(0.14, 0.15, 4.031)
+use_collision = true
+
+[node name="BridgeRail12" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.724, 10.5, -74.45)
+size = Vector3(0.14, 0.15, 4.031)
+use_collision = true
+
+[node name="CliffPier5" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.264, 2.7, -72.86)
+size = Vector3(2.3, 12.6, 2.3)
+use_collision = false
+
+[node name="CliffPierBase5" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.264, -3.15, -72.86)
+size = Vector3(3.1, 0.9, 3.1)
+use_collision = false
+
+[node name="CliffPier6" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.936, 2.7, -74.54)
+size = Vector3(2.3, 12.6, 2.3)
+use_collision = false
+
+[node name="CliffPierBase6" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.936, -3.15, -74.54)
+size = Vector3(3.1, 0.9, 3.1)
+use_collision = false
 
 [node name="Ferry1" parent="Zone6" instance=ExtResource("mp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 58.3, 9.15, -69.3)
@@ -4134,10 +4360,10 @@ pause_seconds = 3.0
 [node name="DeckLantern1" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 7.97, -53.6)
 
-[node name="Blk168" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk162" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 8.445, -53.6)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk168"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk162"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="DeckFire1" parent="Zone6/Dressing" instance=ExtResource("bf")]
@@ -4147,10 +4373,10 @@ flame_scale = 0.55
 [node name="DeckLantern2" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.4, 8.72, -68.8)
 
-[node name="Blk169" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk163" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.4, 9.195, -68.8)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk169"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk163"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="DeckFire2" parent="Zone6/Dressing" instance=ExtResource("bf")]
@@ -4160,10 +4386,10 @@ flame_scale = 0.55
 [node name="DeckLantern3" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 9.47, -71.6)
 
-[node name="Blk170" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk164" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61.5, 9.945, -71.6)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk170"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk164"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="DeckFire3" parent="Zone6/Dressing" instance=ExtResource("bf")]
@@ -4173,10 +4399,10 @@ flame_scale = 0.55
 [node name="SpitterPillar1" parent="Zone6/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1.4, 0, 0, 0, 0.55, 0, 0, 0, 1.4, 48.5, 1.917, -62)
 
-[node name="Blk171" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk165" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.5, 2.747, -62)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk171"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk165"]
 shape = SubResource("shape_1p19_1p76_1p19")
 
 [node name="Spitter4" parent="Zone6" instance=ExtResource("sp")]
@@ -4185,28 +4411,28 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 48.5, 4.217, -62)
 [node name="RimRock1" parent="Zone6/Dressing" instance=ExtResource("dg_rubble_half")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0.237, -69.5)
 
-[node name="Blk172" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk166" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 0.512, -69.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk172"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk166"]
 shape = SubResource("shape_1p3_0p65_1p3")
 
 [node name="RimRock2" parent="Zone6/Dressing" instance=ExtResource("dg_rubble_half")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 1.478, -59)
 
-[node name="Blk173" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk167" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 1.753, -59)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk173"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk167"]
 shape = SubResource("shape_1p3_0p65_1p3")
 
 [node name="RimRock3" parent="Zone6/Dressing" instance=ExtResource("dg_rubble_half")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 1.507, -60)
 
-[node name="Blk174" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="Blk168" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.5, 1.782, -60)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk174"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk168"]
 shape = SubResource("shape_1p3_0p65_1p3")
 
 [node name="ChestDeck" parent="Zone6" instance=ExtResource("bc")]
@@ -4269,67 +4495,229 @@ transform = Transform3D(-0.766, 0, 0.643, 0, 1, 0, -0.643, 0, -0.766, 55.251, -1
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement2" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(-0.259, 0, 0.966, 0, 1, 0, -0.966, 0, -0.259, 51.858, 8.996, -73.282)
+transform = Transform3D(-0.537, 0, 0.843, 0, 1, 0, -0.843, 0, -0.537, 53.144, 1.067, -70.358)
 
 [node name="BattlementBody2" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(-0.259, 0, 0.966, 0, 1, 0, -0.966, 0, -0.259, 51.858, 10.696, -73.282)
+transform = Transform3D(-0.537, 0, 0.843, 0, 1, 0, -0.843, 0, -0.537, 53.144, 2.767, -70.358)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody2"]
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement3" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(0.342, 0, 0.94, 0, 1, 0, -0.94, 0, 0.342, 52.133, 9.18, -79.591)
+transform = Transform3D(-0.259, 0, 0.966, 0, 1, 0, -0.966, 0, -0.259, 51.858, 8.996, -73.282)
 
 [node name="BattlementBody3" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(0.342, 0, 0.94, 0, 1, 0, -0.94, 0, 0.342, 52.133, 10.88, -79.591)
+transform = Transform3D(-0.259, 0, 0.966, 0, 1, 0, -0.966, 0, -0.259, 51.858, 10.696, -73.282)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody3"]
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement4" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(0.819, 0, 0.574, 0, 1, 0, -0.574, 0, 0.819, 55.977, 9.179, -84.601)
+transform = Transform3D(0.044, 0, 0.999, 0, 1, 0, -0.999, 0, 0.044, 51.51, 9.185, -76.458)
 
 [node name="BattlementBody4" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(0.819, 0, 0.574, 0, 1, 0, -0.574, 0, 0.819, 55.977, 10.879, -84.601)
+transform = Transform3D(0.044, 0, 0.999, 0, 1, 0, -0.999, 0, 0.044, 51.51, 10.885, -76.458)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody4"]
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement5" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(0.819, 0, -0.574, 0, 1, 0, 0.574, 0, 0.819, 68.023, 9.112, -84.601)
+transform = Transform3D(0.342, 0, 0.94, 0, 1, 0, -0.94, 0, 0.342, 52.133, 9.18, -79.591)
 
 [node name="BattlementBody5" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(0.819, 0, -0.574, 0, 1, 0, 0.574, 0, 0.819, 68.023, 10.812, -84.601)
+transform = Transform3D(0.342, 0, 0.94, 0, 1, 0, -0.94, 0, 0.342, 52.133, 10.88, -79.591)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody5"]
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement6" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(0.342, 0, -0.94, 0, 1, 0, 0.94, 0, 0.342, 71.867, 9.174, -79.591)
+transform = Transform3D(0.609, 0, 0.793, 0, 1, 0, -0.793, 0, 0.609, 53.67, 9.184, -82.392)
 
 [node name="BattlementBody6" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(0.342, 0, -0.94, 0, 1, 0, 0.94, 0, 0.342, 71.867, 10.874, -79.591)
+transform = Transform3D(0.609, 0, 0.793, 0, 1, 0, -0.793, 0, 0.609, 53.67, 10.884, -82.392)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody6"]
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement7" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(-0.259, 0, -0.966, 0, 1, 0, 0.966, 0, -0.259, 72.142, 9.212, -73.282)
+transform = Transform3D(0.819, 0, 0.574, 0, 1, 0, -0.574, 0, 0.819, 55.977, 9.179, -84.601)
 
 [node name="BattlementBody7" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(-0.259, 0, -0.966, 0, 1, 0, 0.966, 0, -0.259, 72.142, 10.912, -73.282)
+transform = Transform3D(0.819, 0, 0.574, 0, 1, 0, -0.574, 0, 0.819, 55.977, 10.879, -84.601)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody7"]
 shape = SubResource("shape_4p2_3p6_1p2")
 
 [node name="Battlement8" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
-transform = Transform3D(-0.766, 0, -0.643, 0, 1, 0, 0.643, 0, -0.766, 68.749, 9.192, -67.957)
+transform = Transform3D(0.819, 0, -0.574, 0, 1, 0, 0.574, 0, 0.819, 68.023, 9.112, -84.601)
 
 [node name="BattlementBody8" type="StaticBody3D" parent="Zone7/Dressing"]
-transform = Transform3D(-0.766, 0, -0.643, 0, 1, 0, 0.643, 0, -0.766, 68.749, 10.892, -67.957)
+transform = Transform3D(0.819, 0, -0.574, 0, 1, 0, 0.574, 0, 0.819, 68.023, 10.812, -84.601)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody8"]
 shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="Battlement9" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
+transform = Transform3D(0.609, 0, -0.793, 0, 1, 0, 0.793, 0, 0.609, 70.33, 9.194, -82.392)
+
+[node name="BattlementBody9" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(0.609, 0, -0.793, 0, 1, 0, 0.793, 0, 0.609, 70.33, 10.894, -82.392)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody9"]
+shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="Battlement10" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
+transform = Transform3D(0.342, 0, -0.94, 0, 1, 0, 0.94, 0, 0.342, 71.867, 9.174, -79.591)
+
+[node name="BattlementBody10" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(0.342, 0, -0.94, 0, 1, 0, 0.94, 0, 0.342, 71.867, 10.874, -79.591)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody10"]
+shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="Battlement11" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
+transform = Transform3D(0.044, 0, -0.999, 0, 1, 0, 0.999, 0, 0.044, 72.49, 9.167, -76.458)
+
+[node name="BattlementBody11" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(0.044, 0, -0.999, 0, 1, 0, 0.999, 0, 0.044, 72.49, 10.867, -76.458)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody11"]
+shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="Battlement12" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
+transform = Transform3D(-0.259, 0, -0.966, 0, 1, 0, 0.966, 0, -0.259, 72.142, 9.212, -73.282)
+
+[node name="BattlementBody12" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(-0.259, 0, -0.966, 0, 1, 0, 0.966, 0, -0.259, 72.142, 10.912, -73.282)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody12"]
+shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="Battlement13" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
+transform = Transform3D(-0.537, 0, -0.843, 0, 1, 0, 0.843, 0, -0.537, 70.856, 9.208, -70.358)
+
+[node name="BattlementBody13" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(-0.537, 0, -0.843, 0, 1, 0, 0.843, 0, -0.537, 70.856, 10.908, -70.358)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody13"]
+shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="Battlement14" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
+transform = Transform3D(-0.766, 0, -0.643, 0, 1, 0, 0.643, 0, -0.766, 68.749, 9.192, -67.957)
+
+[node name="BattlementBody14" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(-0.766, 0, -0.643, 0, 1, 0, 0.643, 0, -0.766, 68.749, 10.892, -67.957)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/BattlementBody14"]
+shape = SubResource("shape_4p2_3p6_1p2")
+
+[node name="BattlementPillar1" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.106, -2.62, -69.077)
+
+[node name="Blk169" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.106, -1.07, -69.077)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk169"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar2" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.389, 6.493, -71.771)
+
+[node name="Blk170" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.389, 8.043, -71.771)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk170"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar3" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.562, 9.179, -74.857)
+
+[node name="Blk171" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.562, 10.729, -74.857)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk171"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar4" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.702, 9.176, -78.048)
+
+[node name="Blk172" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.702, 10.726, -78.048)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk172"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar5" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.794, 9.177, -81.05)
+
+[node name="Blk173" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.794, 10.727, -81.05)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk173"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar6" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.739, 9.194, -83.585)
+
+[node name="Blk174" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.739, 10.744, -83.585)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk174"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar7" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.261, 9.151, -83.585)
+
+[node name="Blk175" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.261, 10.701, -83.585)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk175"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar8" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.206, 9.093, -81.05)
+
+[node name="Blk176" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.206, 10.643, -81.05)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk176"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar9" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.298, 9.195, -78.048)
+
+[node name="Blk177" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.298, 10.745, -78.048)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk177"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar10" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.438, 9.179, -74.857)
+
+[node name="Blk178" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 72.438, 10.729, -74.857)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk178"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar11" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.611, 9.186, -71.771)
+
+[node name="Blk179" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71.611, 10.736, -71.771)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk179"]
+shape = SubResource("shape_0p85_3p2_0p85")
+
+[node name="BattlementPillar12" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.894, 9.194, -69.077)
+
+[node name="Blk180" type="StaticBody3D" parent="Zone7/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.894, 10.744, -69.077)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk180"]
+shape = SubResource("shape_0p85_3p2_0p85")
 
 [node name="TowerWall1" parent="Zone7/Dressing" instance=ExtResource("dg_wall")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 9.529, -88.3)
@@ -4370,37 +4758,37 @@ transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 59.7, 17.529, -86)
 [node name="TowerPillar1" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.9, 9.529, -88.1)
 
-[node name="Blk175" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk181" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.9, 11.079, -88.1)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk175"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk181"]
 shape = SubResource("shape_0p85_3p2_0p85")
 
 [node name="TowerPillar2" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.1, 9.529, -88.1)
 
-[node name="Blk176" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk182" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.1, 11.079, -88.1)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk176"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk182"]
 shape = SubResource("shape_0p85_3p2_0p85")
 
 [node name="TowerPillar3" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.9, 9.529, -83.9)
 
-[node name="Blk177" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk183" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.9, 11.079, -83.9)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk177"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk183"]
 shape = SubResource("shape_0p85_3p2_0p85")
 
 [node name="TowerPillar4" parent="Zone7/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.1, 9.529, -83.9)
 
-[node name="Blk178" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk184" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.1, 11.079, -83.9)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk178"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk184"]
 shape = SubResource("shape_0p85_3p2_0p85")
 
 [node name="TowerRoof1" parent="Zone7/Dressing" instance=ExtResource("dg_floor_tile_large")]
@@ -4428,10 +4816,10 @@ shape = SubResource("shape_5p2_12p5_5p2")
 [node name="Torch16" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 9.765, -73.5)
 
-[node name="Blk179" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk185" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 10.24, -73.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk179"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk185"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="TorchFire16" parent="Zone7/Dressing" instance=ExtResource("bf")]
@@ -4441,10 +4829,10 @@ flame_scale = 0.55
 [node name="Torch17" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 9.763, -78.5)
 
-[node name="Blk180" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk186" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 69.5, 10.238, -78.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk180"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk186"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="TorchFire17" parent="Zone7/Dressing" instance=ExtResource("bf")]
@@ -4454,10 +4842,10 @@ flame_scale = 0.55
 [node name="TowerLantern1" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.3, 9.762, -83)
 
-[node name="Blk181" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk187" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 59.3, 10.237, -83)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk181"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk187"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="TowerLampFire1" parent="Zone7/Dressing" instance=ExtResource("bf")]
@@ -4467,10 +4855,10 @@ flame_scale = 0.55
 [node name="TowerLantern2" parent="Zone7/Dressing" instance=ExtResource("hw_lantern_standing")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.7, 9.763, -83)
 
-[node name="Blk182" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk188" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64.7, 10.238, -83)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk182"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk188"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="TowerLampFire2" parent="Zone7/Dressing" instance=ExtResource("bf")]
@@ -4480,28 +4868,28 @@ flame_scale = 0.55
 [node name="Grave15" parent="Zone7/Dressing" instance=ExtResource("hw_gravestone")]
 transform = Transform3D(0.697, 0, 0.717, 0, 1, 0, -0.717, 0, 0.697, 54, 9.652, -79)
 
-[node name="Blk183" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk189" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(0.697, 0, 0.717, 0, 1, 0, -0.717, 0, 0.697, 54, 10.177, -79)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk183"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk189"]
 shape = SubResource("shape_0p95_1p15_0p3")
 
 [node name="Grave16" parent="Zone7/Dressing" instance=ExtResource("hw_grave_B")]
 transform = Transform3D(0.921, 0, -0.389, 0, 1, 0, 0.389, 0, 0.921, 55.5, 3.461, -71.5)
 
-[node name="Blk184" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk190" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(0.921, 0, -0.389, 0, 1, 0, 0.389, 0, 0.921, 55.5, 3.986, -71.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk184"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk190"]
 shape = SubResource("shape_0p95_1p15_0p3")
 
 [node name="Grave17" parent="Zone7/Dressing" instance=ExtResource("hw_gravemarker_A")]
 transform = Transform3D(-0.323, 0, 0.946, 0, 1, 0, -0.946, 0, -0.323, 68, 9.659, -69.5)
 
-[node name="Blk185" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk191" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(-0.323, 0, 0.946, 0, 1, 0, -0.946, 0, -0.323, 68, 10.059, -69.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk185"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk191"]
 shape = SubResource("shape_0p8_0p9_0p25")
 
 [node name="Breakable8" parent="Zone7" instance=ExtResource("bp")]
@@ -4515,28 +4903,28 @@ variant = 1
 [node name="RimTree3" parent="Zone7/Dressing" instance=ExtResource("hw_tree_dead_medium")]
 transform = Transform3D(0.99, 0, 0.678, 0, 1.2, 0, -0.678, 0, 0.99, 51.5, 6.736, -83)
 
-[node name="Blk186" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk192" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(0.825, 0, 0.565, 0, 1, 0, -0.565, 0, 0.825, 51.5, 8.606, -83)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk186"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk192"]
 shape = SubResource("shape_0p66_3p84_0p66")
 
 [node name="RimTree4" parent="Zone7/Dressing" instance=ExtResource("hw_tree_dead_medium")]
 transform = Transform3D(-0.989, 0, 0.352, 0, 1.05, 0, -0.352, 0, -0.989, 72.5, 7.15, -69)
 
-[node name="Blk187" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk193" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(-0.942, 0, 0.335, 0, 1, 0, -0.335, 0, -0.942, 72.5, 8.78, -69)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk187"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk193"]
 shape = SubResource("shape_0p578_3p36_0p578")
 
 [node name="RimRock4" parent="Zone7/Dressing" instance=ExtResource("dg_rubble_half")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, -2.125, -67.5)
 
-[node name="Blk188" type="StaticBody3D" parent="Zone7/Dressing"]
+[node name="Blk194" type="StaticBody3D" parent="Zone7/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, -1.85, -67.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk188"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Dressing/Blk194"]
 shape = SubResource("shape_1p3_0p65_1p3")
 
 [node name="ChestSummit" parent="Zone7" instance=ExtResource("bc")]
@@ -4545,10 +4933,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 9.812, -81.5)
 [node name="Shrine3" parent="Zone7" instance=ExtResource("sh")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 9.808, -74.5)
 
-[node name="Blk189" type="StaticBody3D" parent="Zone7"]
+[node name="Blk195" type="StaticBody3D" parent="Zone7"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62.5, 10.908, -74.5)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone7/Blk189"]
+[node name="Collision" type="CollisionShape3D" parent="Zone7/Blk195"]
 shape = SubResource("shape_1p05_2p3_1p05")
 
 [node name="Crow6" parent="Zone7" instance=ExtResource("cr")]

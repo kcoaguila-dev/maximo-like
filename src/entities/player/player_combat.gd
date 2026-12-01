@@ -78,8 +78,13 @@ static func try_throw_shield(p) -> bool:
 	var sm: Node3D = p.get_node_or_null("BodyPivot/Visual/ShieldMesh") as Node3D
 	if sm != null:
 		sm.visible = false
+	# The return callback belongs to THIS life: if the knight
+	# dies and respawns before the disc exits, the respawn has
+	# already reset the bookkeeping (and freed the disc), so a
+	# stale exit must not decrement the new life's discs.
+	var gen: int = p.life_generation
 	b.tree_exited.connect(func() -> void:
-		if is_instance_valid(p):
+		if is_instance_valid(p) and p.life_generation == gen:
 			p.notify_shield_returned())
 	p.shield_thrown.emit()
 	return true

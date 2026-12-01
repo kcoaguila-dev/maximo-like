@@ -113,6 +113,26 @@ func _run() -> void:
 	check(grave.take_hit(10, p.global_position) == true, "grave shatters on second hit")
 	await physics_frame
 	check(p.spirits > spirits_before, "shattered grave pays spirits")
+	# --- HUD art (2026-12-01 audit): every earnable relic has a
+	# badge glyph (glass_ember rendered an empty plaque), and the
+	# shield bar's throw notches derive from the tuning fraction
+	# hud.gd pushes in, not hardcoded thirds ---
+	var hud_art: Control = load("res://src/ui/hud_art.gd").new()
+	root.add_child(hud_art)
+	for rid in [RelicState.FLAMEBLADE, RelicState.STORM_BOOMERANG, RelicState.QUAKE_PLUNGE, RelicState.GLASS_EMBER]:
+		check(hud_art.GLYPH_RELICS.has(rid), "relic badge glyph exists: " + rid)
+	hud_art.relics = [RelicState.GLASS_EMBER]
+	hud_art.queue_redraw()
+	await process_frame
+	await process_frame
+	check(hud_art.is_inside_tree(), "hud art survives a redraw with the glass_ember badge")
+	hud_art.shield_throw_frac = 0.25
+	check(hud_art.shield_notch_fracs() == [0.25, 0.5, 0.75], "shield notches at multiples of shield_throw_frac (0.25)")
+	hud_art.shield_throw_frac = 1.0 / 3.0
+	check(hud_art.shield_notch_fracs() == [1.0 / 3.0, 2.0 / 3.0], "shield notches at multiples of shield_throw_frac (1/3)")
+	hud_art.shield_throw_frac = 0.5
+	check(hud_art.shield_notch_fracs() == [0.5], "shield notches at multiples of shield_throw_frac (0.5)")
+	hud_art.free()
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

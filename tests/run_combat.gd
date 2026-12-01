@@ -273,6 +273,32 @@ func _run() -> void:
 	p.repair_shield()
 	check(p.get_node("BodyPivot/Visual/ShieldMesh").visible, "shrine repair restores the shield mesh")
 
+	# --- Respawn race (2026-12-01 audit): dying with a broken
+	# shield must not re-arm the ShieldMesh, and the dead life's
+	# disc must not clear the new life's throw bookkeeping ---
+	var pre_death_pos: Vector3 = p.global_position
+	p.repair_shield()
+	p.shield_durability = p.cfg.shield_throw_cost
+	check(p.try_throw_shield(), "respawn race: pre-death throw launches")
+	check(p.shield_broken and p.shield_in_flight, "respawn race: disc out, shield broken by the throw")
+	PlayerCombat.respawn(p)
+	check(p.shield_broken, "respawn does not repair a broken shield (shrine-only)")
+	check(not p.get_node("BodyPivot/Visual/ShieldMesh").visible, "respawn with a broken shield keeps ShieldMesh hidden")
+	check(not p.shield_in_flight and p.shield_discs_out == 0, "respawn clears the old life's disc state")
+	p.global_position = pre_death_pos
+	p.velocity = Vector3.ZERO
+	p.repair_shield()
+	check(p.try_throw_shield(), "respawn race: the new life throws again")
+	for i in 10:
+		await physics_frame
+	check(p.shield_in_flight and p.shield_discs_out == 1, "stale disc exit does not clear the new life's throw")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	check(not p.shield_in_flight, "respawn race: the new life's disc comes home")
+	p.repair_shield()
+
 	# --- Pogo chain: consecutive bounces escalate, landing resets ---
 	p.armor.tier = 2  # SILVER (no gold shockwave interference)
 	var tank1 = skel_scene_b.instantiate()

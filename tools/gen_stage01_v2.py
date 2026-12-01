@@ -173,6 +173,17 @@ def ramp(name, parent, cx, cy, cz, sx, sy, sz, yaw=0.0, pitch=0.0, roll=0.0):
           "use_collision = true"])
 
 
+def csg_box(name, parent, cx, cy, cz, sx, sy, sz, yaw=0.0, collide=False):
+    """Visible PS2-material box (stage_01 routes the material by name
+    prefix at runtime: Cliff* = crag rock, default = cobble path).
+    collide=True gives the box real collision (parapets, posts);
+    slabs/piers stay visual and keep their tuned collision bodies."""
+    node(f'[node name="{name}" type="CSGBox3D" parent="{parent}"]',
+         ["transform = " + xform(cx, cy, cz, yaw),
+          f"size = Vector3({_num(sx)}, {_num(sy)}, {_num(sz)})",
+          f"use_collision = {'true' if collide else 'false'}"])
+
+
 def uniq(prefix):
     _counter[prefix] = _counter.get(prefix, 0) + 1
     return f"{prefix}{_counter[prefix]}"
@@ -985,22 +996,53 @@ def _deck(parent, cx, cz, dx, dz, top):
     yaw = math.atan2(dx, dz)
     length = math.hypot(dx, dz) + 1.2
     body_box(uniq("DeckBody"), parent, cx, top - 0.25, cz, 4.4, 0.5, length, yaw=yaw)
-    n = max(1, int(length / 4))
+    # Bridge rework v2 (2026-12-01, Kazuo: v1's KayKit hex tiles
+    # read as lavender bathroom tile; the CSG-cobble stone version
+    # read as flat grey concrete — "doesnt look natural"). The
+    # crossing is now a timber plank bridge, the material
+    # Ps2Materials reserves for Bridge* CSG: individual planks
+    # with gaps and deterministic seating jitter, edge beams, and
+    # a post-and-rail fence, carried on the cliff-rock piers.
+    side_x, side_z = math.cos(yaw), -math.sin(yaw)
+    fwd_x, fwd_z = math.sin(yaw), math.cos(yaw)
+    n = max(3, int(length / 0.92))
     for i in range(n):
-        t = (i - (n - 1) / 2.0) * 4.0
-        tx = cx + math.sin(yaw) * t
-        tz = cz + math.cos(yaw) * t
-        inst(uniq("DeckTile"), parent, "dg_floor_tile_large", tx, top - 0.03, tz, yaw=yaw)
-        for side in (-1, 1):
-            bx = cx + math.cos(yaw) * side * 2.0 + math.sin(yaw) * t
-            bz = cz - math.sin(yaw) * side * 2.0 + math.cos(yaw) * t
-            inst(uniq("DeckRail"), parent, "dg_barrier", bx, top + 0.02, bz,
-                 yaw=yaw + math.pi / 2)
+        t = -length / 2 + (i + 0.5) * (length / n)
+        jx = ((i * 37) % 5 - 2) * 0.008
+        jy = ((i * 53) % 5 - 2) * 0.006
+        px = cx + fwd_x * t + side_x * jx
+        pz = cz + fwd_z * t + side_z * jx
+        csg_box(uniq("BridgePlank"), parent, px, top - 0.09 + jy, pz,
+                4.4, 0.18, length / n - 0.07,
+                yaw=yaw + ((i * 29) % 5 - 2) * 0.004)
+    for side in (-1, 1):
+        bx = cx + side_x * side * 1.95
+        bz = cz + side_z * side * 1.95
+        csg_box(uniq("BridgeBeam"), parent, bx, top - 0.32, bz,
+                0.34, 0.3, length, yaw=yaw)
+    post_ts = [-length / 2 + 0.3, length / 2 - 0.3]
+    if length > 7.0:
+        post_ts.insert(1, 0.0)
+    for side in (-1, 1):
+        bx = cx + side_x * side * 2.02
+        bz = cz + side_z * side * 2.02
+        for t in post_ts:
+            px = bx + fwd_x * t
+            pz = bz + fwd_z * t
+            csg_box(uniq("BridgePost"), parent, px, top + 0.5, pz,
+                    0.3, 1.16, 0.3, yaw=yaw, collide=True)
+        for ry in (0.62, 1.0):
+            csg_box(uniq("BridgeRail"), parent, bx, top + ry, bz,
+                    0.14, 0.15, length - 0.4, yaw=yaw, collide=True)
     for f in (0.22, 0.78):
         px = cx - dx / 2 + dx * f
         pz = cz - dz / 2 + dz * f
-        sy = (top - 0.5 + 3.3) / 4.0
-        inst(uniq("DeckPillar"), parent, "dg_pillar", px, -3.3, pz, scale=(1.3, sy, 1.3))
+        pier_top = top - 0.5
+        pier_bot = -3.6
+        csg_box(uniq("CliffPier"), parent, px, (pier_top + pier_bot) / 2, pz,
+                2.3, pier_top - pier_bot, 2.3, yaw=yaw)
+        csg_box(uniq("CliffPierBase"), parent, px, -3.15, pz,
+                3.1, 0.9, 3.1, yaw=yaw)
 
 
 def zone6():
@@ -1064,7 +1106,13 @@ def zone7():
     plain("Dressing", P, "Node3D")
     cx, cz = 62.0, -76.0
     # Battlement ring (N/E/W arcs; the gorge guards the south).
-    for deg in (-140, -105, -70, -35, 35, 70, 105, 140):
+    # Segments every 17.5 degrees: at the original 35-degree
+    # spacing the 4.2 m walls sat 6.4 m apart, leaving ~2.2 m
+    # see-through gaps at every joint (Kazuo, 2026-12-01: "i see
+    # spaces between the walls"). Now the joints overlap ~1 m
+    # and each carries a buttress pillar.
+    for deg in (-140, -122.5, -105, -87.5, -70, -52.5, -35,
+                35, 52.5, 70, 87.5, 105, 122.5, 140):
         a = math.radians(deg)
         x = cx + 10.5 * math.sin(a)
         z = cz - 10.5 * math.cos(a)
@@ -1072,6 +1120,12 @@ def zone7():
         inst(uniq("Battlement"), D, "dg_wall", x, y - 0.5, z, yaw=-a)
         body_box(uniq("BattlementBody"), D, x, y + 1.2, z, 4.2, 3.6, 1.2,
                  yaw=-a)
+    for deg in (-131.25, -113.75, -96.25, -78.75, -61.25, -43.75,
+                43.75, 61.25, 78.75, 96.25, 113.75, 131.25):
+        a = math.radians(deg)
+        x = cx + 10.5 * math.sin(a)
+        z = cz - 10.5 * math.cos(a)
+        inst(uniq("BattlementPillar"), D, "dg_pillar", x, H(x, z) - 0.5, z)
     # Belfry tower kitbash: two stone tiers + arched belfry + tile cap.
     ty = H(62, -86) - 0.2
     for x, z, yw in ((62, -88.3, 0), (62, -83.7, 0), (64.3, -86, math.pi / 2),

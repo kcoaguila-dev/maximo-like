@@ -22,6 +22,11 @@ var tier: int = 2
 var hp: int = 2
 var shield_frac: float = 1.0
 var shield_broken: bool = false
+## One throw's share of the shield bar (shield_throw_cost /
+## shield_max_durability), pushed in by hud.gd from TuningConfig
+## on every refresh — the bar's notch ticks sit at multiples of
+## this, so a tuning change moves the notches with it.
+var shield_throw_frac: float = 1.0 / 3.0
 ## Soul Weapon charge display (Part 1): whole charges banked,
 ## progress toward the next, the gauge cap, whether the blade
 ## is drawn (glow), and the equipped weapon's display name.
@@ -112,8 +117,14 @@ func _lives(c: Vector2) -> void:
 	draw_string(FONT, c + Vector2(11, 6), "x%d" % lives,
 			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, Color(0.92, 0.90, 0.84))
 
+## Every relic id _relic_badge can draw a glyph for. An id
+## missing from the match below renders an empty dark plaque —
+## the glass_ember bug (2026-12-01 audit) — so run_art asserts
+## every earnable relic id is covered here.
+const GLYPH_RELICS: Array = ["flameblade", "storm_boomerang", "quake_plunge", "glass_ember"]
+
 ## Acquired-relic badges under the gold counter: a dark plaque
-## with a glowing glyph (flame / bolt / quake rings).
+## with a glowing glyph (flame / bolt / quake rings / ember).
 func _relic_badge(c: Vector2, relic_id: String) -> void:
 	draw_rect(Rect2(c - Vector2(11, 11), Vector2(22, 22)), INNER)
 	draw_rect(Rect2(c - Vector2(11, 11), Vector2(22, 22)), IRON_LINE, false, 1.2)
@@ -134,6 +145,15 @@ func _relic_badge(c: Vector2, relic_id: String) -> void:
 			draw_arc(c, 4.0, 0.0, TAU, 20, Color(0.95, 0.65, 0.25), 1.6)
 			draw_arc(c, 7.5, 0.0, TAU, 24, Color(0.95, 0.65, 0.25, 0.6), 1.4)
 			draw_line(c + Vector2(0, -3), c + Vector2(0, 3), Color(0.95, 0.65, 0.25), 1.6)
+		"glass_ember":
+			# The cursed ember: a sharp crimson diamond with a
+			# bright core, split by a dark fracture line.
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -8), c + Vector2(5, 0),
+					c + Vector2(0, 8), c + Vector2(-5, 0)]), Color(0.85, 0.16, 0.22))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(2.2, 0),
+					c + Vector2(0, 4), c + Vector2(-2.2, 0)]), Color(1.0, 0.45, 0.35))
+			draw_polyline(PackedVector2Array([c + Vector2(0.8, -7), c + Vector2(-1.2, -1),
+					c + Vector2(1.0, 3), c + Vector2(-0.6, 7)]), Color(0.10, 0.02, 0.03), 1.3)
 
 func _medallion(c: Vector2) -> void:
 	var gem: Color = GEM_COLORS[tier]
@@ -192,13 +212,25 @@ func _bar(o: Vector2, frac: float) -> void:
 	full.append(full[0])
 	draw_polyline(full, IRON_LINE, 1.2)
 	# Throw thresholds (unified durability): subtle notch ticks
-	# at 1/3 and 2/3 of the bar - a full bar reads as 3 throws,
-	# and each tick the fill falls past is a throw the shield
-	# can no longer afford.
-	for f in [1.0 / 3.0, 2.0 / 3.0]:
+	# at each throw's share of the bar — every tick the fill
+	# falls past is a throw the shield can no longer afford.
+	for f in shield_notch_fracs():
 		var nx: float = o.x + 180.0 * f
 		draw_line(Vector2(nx, o.y + 2.0), Vector2(nx, o.y + 12.0),
 				Color(0.04, 0.05, 0.09, 0.55), 1.2)
+
+## Bar fractions where _bar draws its throw-notch ticks: the
+## multiples of shield_throw_frac below a full bar. Pure, so
+## headless tests can assert the tuning-derived positions.
+func shield_notch_fracs() -> Array:
+	var out: Array = []
+	if shield_throw_frac <= 0.01:
+		return out
+	var i: int = 1
+	while i * shield_throw_frac < 0.99:
+		out.append(i * shield_throw_frac)
+		i += 1
+	return out
 
 ## Soul charges as notched pips (Part 1): one segment per
 ## charge on the old spirit bar's footprint, a partial fill

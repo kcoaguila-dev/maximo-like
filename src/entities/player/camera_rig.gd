@@ -170,7 +170,11 @@ func _update_fov_and_bias(delta: float, parent_node: Node3D) -> void:
 	if lock_target and is_instance_valid(lock_target):
 		var to_t: Vector3 = (lock_target.global_position + Vector3(0, 1.0, 0)) - cam.global_position
 		if to_t.length() > 0.05:
-			var local: Vector3 = cam.global_transform.basis.inverse() * to_t.normalized()
+			# Project in the Shake node's frame, not the camera's:
+			# cam.rotation carries last frame's _bias_rot, so the
+			# camera's own basis would feed the bias back into the
+			# angle it is computed from and damp it.
+			var local: Vector3 = cam.get_parent().global_transform.basis.inverse() * to_t.normalized()
 			var yaw_off: float = atan2(-local.x, -local.z)
 			var pitch_off: float = atan2(local.y, -local.z)
 			# cam.rotation is (pitch, yaw, roll): pitch -> x, yaw -> y.

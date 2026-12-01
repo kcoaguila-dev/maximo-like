@@ -5,8 +5,8 @@ extends AnimatableBody3D
 ## one-way travel (smoothstep, so it settles into each end instead
 ## of snapping), dwell at the far end, eased return. Motion is set
 ## in _physics_process with sync_to_physics on, so the physics
-## server carries a standing rider. The deck is a KayKit dungeon
-## floor tile, like the stage's fixed decks.
+## server carries a standing rider. The deck is a PS2-timber CSG
+## slab (BridgeDeck), matching the stage's fixed bridge decks.
 ##
 ## Timings come from config/tuning.tres by profile ("bog" /
 ## "lift"); profile "custom" uses the exported cycle_time /

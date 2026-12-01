@@ -123,12 +123,23 @@ static func respawn(p) -> void:
 	# after respawning - the fall tests caught it).
 	p.fall_peak_y = p.checkpoint_position.y
 	# A shield thrown by the previous life never comes home to
-	# this one - the arm is whole again at the checkpoint.
+	# this one. The generation bump retires the old discs'
+	# return callbacks first, then the discs themselves are
+	# freed, so a stale tree_exited landing after the new life
+	# throws cannot clear its bookkeeping.
+	p.life_generation += 1
+	if p.get_parent() != null:
+		for c in p.get_parent().get_children():
+			if c is ShieldBoomerang and c.belongs_to(p):
+				c.queue_free()
 	p.shield_discs_out = 0
 	p.shield_in_flight = false
+	# The mesh mirrors the shield's real state: a shield that
+	# died broken stays off the arm (repair is shrine-only) -
+	# forcing visible=true here once re-armed a broken shield.
 	var sm: Node3D = p.get_node_or_null("BodyPivot/Visual/ShieldMesh") as Node3D
 	if sm != null:
-		sm.visible = true
+		sm.visible = not p.shield_broken
 	# The soul stance never survives death: the blade is back
 	# on the knight's back at the checkpoint (charges are kept).
 	p.soul_weapon_active = false

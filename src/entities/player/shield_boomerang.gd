@@ -23,6 +23,11 @@ var _ignited: bool = false
 
 @onready var disc: MeshInstance3D = $Disc
 
+## The knight who threw this disc (respawn frees a dead life's
+## discs by owner so they can never come home to the next life).
+func belongs_to(player) -> bool:
+	return _owner != null and _owner == player
+
 func launch(owner_player, dir: Vector3) -> void:
 	if owner_player != null and owner_player.relics != null \
 			and owner_player.relics.has("storm_boomerang"):

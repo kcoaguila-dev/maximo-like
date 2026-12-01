@@ -51,34 +51,46 @@ func _ready() -> void:
 	banner_title = banners.title_label
 	banner_sub = banners.sub_label
 	_build_death_overlay()
+	_wire_player()
+
+## Player signal hookup, extracted from _ready (2026-12-01
+## audit): if the player is not in the tree yet when the HUD
+## readies — a scene-ordering hazard for future stages —
+## retry deferred instead of leaving the HUD unwired forever
+## (the same fallback CombatVfx._wire_world uses).
+func _wire_player() -> void:
+	if player != null:
+		return
 	var ps: Array = get_tree().get_nodes_in_group("player")
-	if ps.size() > 0:
-		player = ps[0]
-		player.armor_changed.connect(_refresh2)
-		player.shield_changed.connect(_refresh2)
-		player.spirits_changed.connect(_refresh1)
-		if player.has_signal("soul_weapon_drawn"):
-			player.soul_weapon_drawn.connect(func() -> void: _refresh())
-			player.soul_weapon_sheathed.connect(func() -> void: _refresh())
-			player.arsenal_changed.connect(_refresh1)
-		player.gold_changed.connect(_refresh1)
-		player.lives_changed.connect(_refresh2)
-		player.relic_acquired.connect(_on_relic)
-		if player.has_signal("gate_key_acquired"):
-			player.gate_key_acquired.connect(func() -> void:
-				_refresh()
-				show_banner("BELFRY KEY CLAIMED", "THE SEALED GATE WILL OPEN FOR YOU"))
-		player.life_gained.connect(func() -> void: show_toast("EXTRA LIFE FOUND!"))
-		player.death_begun.connect(_on_death_begun)
-		player.respawned.connect(func() -> void:
+	if ps.is_empty():
+		_wire_player.call_deferred()
+		return
+	player = ps[0]
+	player.armor_changed.connect(_refresh2)
+	player.shield_changed.connect(_refresh2)
+	player.spirits_changed.connect(_refresh1)
+	if player.has_signal("soul_weapon_drawn"):
+		player.soul_weapon_drawn.connect(func() -> void: _refresh())
+		player.soul_weapon_sheathed.connect(func() -> void: _refresh())
+		player.arsenal_changed.connect(_refresh1)
+	player.gold_changed.connect(_refresh1)
+	player.lives_changed.connect(_refresh2)
+	player.relic_acquired.connect(_on_relic)
+	if player.has_signal("gate_key_acquired"):
+		player.gate_key_acquired.connect(func() -> void:
 			_refresh()
-			if _death_phase == 1 or _death_phase == 2:
-				_death_phase = 3
-				_death_t = 0.0)
-		player.game_over.connect(func() -> void:
-			if _death_phase == 1 or _death_phase == 2:
-				_death_phase = 3
-				_death_t = 0.0)
+			show_banner("BELFRY KEY CLAIMED", "THE SEALED GATE WILL OPEN FOR YOU"))
+	player.life_gained.connect(func() -> void: show_toast("EXTRA LIFE FOUND!"))
+	player.death_begun.connect(_on_death_begun)
+	player.respawned.connect(func() -> void:
+		_refresh()
+		if _death_phase == 1 or _death_phase == 2:
+			_death_phase = 3
+			_death_t = 0.0)
+	player.game_over.connect(func() -> void:
+		if _death_phase == 1 or _death_phase == 2:
+			_death_phase = 3
+			_death_t = 0.0)
 	_refresh()
 
 func _build_toast() -> void:
@@ -353,6 +365,7 @@ func _refresh() -> void:
 	art.hp = hp
 	art.shield_frac = clampf(player.shield_durability / maxf(cfg.shield_max_durability, 1.0), 0.0, 1.0)
 	art.shield_broken = player.shield_broken
+	art.shield_throw_frac = clampf(cfg.shield_throw_cost / maxf(cfg.shield_max_durability, 1.0), 0.0, 1.0)
 	# Soul Weapon charges (Part 1): pips + partial + weapon name.
 	var charges: int = player.soul_charges()
 	art.soul_charges = charges
