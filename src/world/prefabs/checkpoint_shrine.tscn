@@ -57,7 +57,7 @@ omni_range = 6.0
 
 [node name="Motes" type="CPUParticles3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
-amount = 16
+amount = 6
 lifetime = 3.0
 preprocess = 3.0
 local_coords = false

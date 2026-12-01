@@ -17,6 +17,21 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	# Playerless HUD (regression): hud.tscn readied in a scene
+	# with NO "player" group member must not error or loop —
+	# _ready defers ONE retry and _wire_player returns silently
+	# (the CombatVfx pattern). The old _wire_player re-deferred
+	# itself every idle frame forever in such a scene. Runs
+	# before the gym loads so the group is genuinely empty.
+	var lone_branch := Node.new()
+	root.add_child(lone_branch)
+	var lone_hud: Node = load("res://src/ui/hud.tscn").instantiate()
+	lone_branch.add_child(lone_hud)
+	for i in 3:
+		await process_frame
+	check(is_instance_valid(lone_hud) and lone_hud.player == null, "playerless hud.tscn readies cleanly and stays unwired across frames")
+	lone_branch.queue_free()
+	await process_frame
 	for path in ["res://src/world/prefabs/gravestone.tscn", "res://src/world/prefabs/dead_tree.tscn", "res://src/world/prefabs/iron_fence.tscn", "res://src/world/prefabs/stone_pillar.tscn", "res://src/world/prefabs/gold_grave.tscn", "res://src/world/prefabs/breakable_prop.tscn"]:
 		var ps0: PackedScene = load(path)
 		check(ps0 != null and ps0.instantiate() != null, "prefab loads: " + path.get_file())

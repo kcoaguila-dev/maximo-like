@@ -51,19 +51,25 @@ func _ready() -> void:
 	banner_title = banners.title_label
 	banner_sub = banners.sub_label
 	_build_death_overlay()
-	_wire_player()
+	# One deferred retry if the player is not in the tree yet
+	# (scene-ordering hazard for future stages) — the exact
+	# CombatVfx._ready pattern. _wire_player itself never
+	# re-defers: in a playerless scene (UI test, hub screen)
+	# the HUD simply stays unwired instead of deferring
+	# itself every idle frame forever.
+	if get_tree().get_nodes_in_group("player").is_empty():
+		_wire_player.call_deferred()
+	else:
+		_wire_player()
 
 ## Player signal hookup, extracted from _ready (2026-12-01
-## audit): if the player is not in the tree yet when the HUD
-## readies — a scene-ordering hazard for future stages —
-## retry deferred instead of leaving the HUD unwired forever
-## (the same fallback CombatVfx._wire_world uses).
+## audit). Returns silently when already wired or when no
+## player exists yet; the single retry lives in _ready.
 func _wire_player() -> void:
 	if player != null:
 		return
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.is_empty():
-		_wire_player.call_deferred()
 		return
 	player = ps[0]
 	player.armor_changed.connect(_refresh2)

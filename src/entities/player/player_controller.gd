@@ -114,6 +114,10 @@ var combo_idle_time: float = 0.0
 var mantle_from: Vector3 = Vector3.ZERO
 var mantle_to: Vector3 = Vector3.ZERO
 var input_locked_for_test: bool = false
+## Test hook: run die()'s dramatic DeadState path even in
+## headless suites (which otherwise take the instant respawn),
+## so the void soft-lock regression can exercise the real beat.
+var dramatic_death_for_test: bool = false
 var relics: RelicState = null
 ## Soul Weapon (Part 1): cross-stage arsenal + drawn stance.
 ## Spirits (above) are the charge pool that fuels it.
@@ -316,9 +320,21 @@ func _physics_process(delta: float) -> void:
 	# Fall-out-of-world safety net: below cfg.void_kill_y there is
 	# no floor by design anywhere — that is a death + checkpoint
 	# respawn, never an endless fall (a seam hole soft-locked a
-	# hands-on play run).
-	if global_position.y < cfg.void_kill_y:
+	# hands-on play run). The trigger fires once per life
+	# (death_seq < 0). A corpse that slides under the line
+	# mid-beat is PARKED — velocity zeroed, no input, no gravity,
+	# no slide — but fsm.update still ticks every frame: the old
+	# unconditional return here froze DeadState before its
+	# 1.85 s timer finished, so complete_respawn never fired
+	# and the run soft-locked under the world (live WebGL2 P0,
+	# 2026-12-01).
+	if global_position.y < cfg.void_kill_y and death_seq < 0.0:
 		PlayerCombat.die(self)
+	if fsm.current_name == "dead" and global_position.y <= cfg.void_kill_y:
+		velocity = Vector3.ZERO
+		fsm.update(self, delta)
+		return
+	if global_position.y < cfg.void_kill_y and death_seq >= 0.0:
 		return
 	if not input_locked_for_test:
 		input_handler.poll(self, delta)

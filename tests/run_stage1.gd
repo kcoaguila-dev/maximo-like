@@ -76,7 +76,7 @@ func _run() -> void:
 			"Zone5/ChestTrap", "Zone5/ChestNook", "Zone5/AmbushLockdown",
 			"Zone6/RollingBell", "Zone7/ChestSummit", "Zone7/Shrine3"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
-	check(layout.zone_enemy_counts() == [2, 9, 2, 6, 8, 5, 3], "layout roster is 2/9/2/6/8/5/3")
+	check(layout.zone_enemy_counts() == [2, 7, 1, 6, 8, 3, 1], "layout roster is 2/7/1/6/8/3/1")
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
@@ -139,7 +139,7 @@ func _run() -> void:
 	check(not paused and not overlay.pause_shown, "pause menu resumes cleanly")
 
 	# Roster: stage counters + per-zone containers agree with the layout.
-	check(stage.total_enemies == 35, "mastery total counts 35 enemies (placed + ambush + lockdown waves)")
+	check(stage.total_enemies == 28, "mastery total counts 28 enemies (placed + ambush + lockdown waves; crows removed 2026-12-01)")
 	check(stage.total_secrets == 10, "stage holds 10 secrets (9 buried chests + the soul vault)")
 	var counts: Array = []
 	for zi in 7:

@@ -138,7 +138,7 @@ func fight(timeout_s: float = 30.0, radius: float = 11.0) -> void:
 			log_line("  ARMOR LOST -> tier %d (fighting %s)" % [tier_seen, e.name])
 		var d: float = p.global_position.distance_to(e.global_position)
 		# Flying or turret targets at range: boomerang answers.
-		if d > 2.6 and d < 8.5 and p.shield_durability > 0.0 and not p.shield_broken and (e is BelfryCrow or e is GraveSpitter):
+		if d > 2.6 and d < 8.5 and p.shield_durability > 0.0 and not p.shield_broken and e is GraveSpitter:
 			if p.rig.lock_target != e:
 				p.rig.lock_target = e
 			p.try_throw_shield()

@@ -299,6 +299,41 @@ func _run() -> void:
 	check(not p.shield_in_flight, "respawn race: the new life's disc comes home")
 	p.repair_shield()
 
+	# --- Void death soft-lock (live WebGL2 P0, 2026-12-01): the
+	# DRAMATIC death path entered below void_kill_y must still
+	# finish its 1.85 s beat and respawn. The old controller
+	# returned before fsm.update on every frame under the line,
+	# so DeadState's timer froze and complete_respawn never
+	# fired — the run hung under the world at 0 HP forever.
+	# dramatic_death_for_test defeats die()'s headless fast path
+	# so the real DeadState runs here; the void trigger itself
+	# (controller, y < void_kill_y) fires the death.
+	var pre_void_pos: Vector3 = p.global_position
+	var pre_void_lives: int = p.lives
+	p.lives = 3
+	p.dramatic_death_for_test = true
+	p.global_position = Vector3(pre_void_pos.x, p.cfg.void_kill_y - 5.0, pre_void_pos.z)
+	p.velocity = Vector3.ZERO
+	for i in 3:
+		await physics_frame
+	check(p.death_seq >= 0.0 and p.fsm.current_name == "dead", "void death: dramatic DeadState entered from below void_kill_y")
+	for i in 36:
+		await physics_frame
+	check(p.fsm.current_name == "dead", "void death: beat still running at 0.6 s (not yet respawned)")
+	check(p.global_position.y > p.cfg.void_kill_y - 2.0, "void death: corpse parked at the void line, not plummeting")
+	for i in 90:
+		await physics_frame
+	check(p.fsm.current_name == "locomotion", "void death: DeadState completed — NOT soft-locked by void_kill_y")
+	check(p.global_position.distance_to(p.checkpoint_position) < 1.5, "void death: respawned at the checkpoint")
+	check(p.armor.tier >= ArmorState.Tier.BOXERS, "void death: armor tier valid after respawn")
+	check(p.death_seq < 0.0, "void death: death sequence cleared by respawn")
+	p.dramatic_death_for_test = false
+	p.lives = pre_void_lives
+	p.global_position = pre_void_pos
+	p.velocity = Vector3.ZERO
+	for i in 10:
+		await physics_frame
+
 	# --- Pogo chain: consecutive bounces escalate, landing resets ---
 	p.armor.tier = 2  # SILVER (no gold shockwave interference)
 	var tank1 = skel_scene_b.instantiate()
@@ -683,7 +718,7 @@ func _run() -> void:
 	# Test isolation: free-roaming enemies from earlier sections (gym
 	# Skeleton/Boneguard, domino spawns) chase the player into the
 	# (0, 2) lane and can body-block the reflected orb or interrupt the
-	# crow-swoop parry below — both checks flaked on that interference.
+	# parry checks below — both checks flaked on that interference.
 	# Every earlier enemy section is complete; retire all strays here.
 	for stray in get_nodes_in_group("enemies"):
 		if is_instance_valid(stray):
@@ -837,136 +872,7 @@ func _run() -> void:
 	check(not is_instance_valid(grave_brz), "brazier explosion shatters the grave in radius")
 	check(p.armor.tier == tier_brz, "player outside the 2.2 m splash takes no brazier damage")
 
-	# --- Belfry Crow: hover, telegraph, swoop; air/boomerang/parry kills ---
-	var crow1 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
-	gym.add_child(crow1)
-	crow1.global_position = Vector3(12, 2.7, -6)
-	p.global_position = Vector3(-8, 0.3, 8)
-	p.velocity = Vector3.ZERO
-	for i in 15:
-		await physics_frame
-	var crow_y1: float = crow1.global_position.y
-	for i in 30:
-		await physics_frame
-	check(absf(crow1.global_position.y - crow_y1) < 0.5 and crow1.global_position.y > 2.2, "crow hovers at anchor height (zero gravity, no fall)")
-	p.global_position = Vector3(12, 0.3, -3)
-	p.invuln_left = 30.0
-	var crow_windup: bool = false
-	for i in 150:
-		await physics_frame
-		if crow1.state == "windup":
-			crow_windup = true
-			break
-	check(crow_windup, "crow enters telegraphed windup when the player is in aggro range")
-	var crow_swoop: bool = false
-	for i in 150:
-		await physics_frame
-		if crow1.state == "swoop":
-			crow_swoop = true
-			break
-	check(crow_swoop, "crow swoops after the 0.55 s telegraph")
-	p.invuln_left = 0.0
-
-	# Air slash one-shots a crow met mid-jump.
-	var crow2 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
-	gym.add_child(crow2)
-	crow2.global_position = Vector3(1.2, 1.5, 2)
-	crow2.cooldown = 999.0
-	for i in 25:
-		await physics_frame
-		if p.is_on_floor() and p.fsm.current_name == "locomotion":
-			break
-	p.global_position = Vector3(0, 0.3, 2)
-	p.velocity = Vector3.ZERO
-	face(p, p.global_position + Vector3(5, 0, 0))
-	crow2.global_position = Vector3(1.2, 1.5, 2)
-	await physics_frame
-	p.do_jump_press()
-	for i in 8:
-		await physics_frame
-		if p.fsm.current_name == "aerial":
-			break
-	p.do_attack_press()
-	var crow2_dead: bool = false
-	for i in 15:
-		await physics_frame
-		if not is_instance_valid(crow2) or crow2.dead:
-			crow2_dead = true
-			break
-	check(crow2_dead, "one air slash kills a crow (10 hp) and pays the kill")
-
-	# Boomerang one-shots a crow across the gap.
-	var crow3 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
-	gym.add_child(crow3)
-	crow3.global_position = Vector3(5, 1.3, 2)
-	crow3.cooldown = 999.0
-	for i in 30:
-		await physics_frame
-		if p.is_on_floor() and p.fsm.current_name == "locomotion":
-			break
-	p.global_position = Vector3(0, 0.3, 2)
-	p.velocity = Vector3.ZERO
-	face(p, crow3.global_position)
-	crow3.global_position = Vector3(5, 1.3, 2)
-	p.repair_shield()
-	await physics_frame
-	check(p.try_throw_shield(), "shield throw launches at the crow")
-	var crow3_dead: bool = false
-	for i in 90:
-		await physics_frame
-		if not is_instance_valid(crow3) or crow3.dead:
-			crow3_dead = true
-			break
-	check(crow3_dead, "one shield boomerang kills a crow")
-	# Phase A physical shield: the crow3 disc is still flying
-	# home, and a parry is impossible until it lands - in play
-	# that race is the throw's real tradeoff; here the parry
-	# segment starts once the arm is whole again.
-	for i in 240:
-		await physics_frame
-		if not p.shield_in_flight:
-			break
-
-	# Parry swat: guard the swoop inside the window and the crow dies.
-	var crow4 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
-	gym.add_child(crow4)
-	crow4.global_position = Vector3(4, 1.6, 2)
-	crow4.cooldown = 0.0
-	for i in 25:
-		await physics_frame
-		if p.is_on_floor() and p.fsm.current_name == "locomotion":
-			break
-	p.global_position = Vector3(0, 0.3, 2)
-	p.velocity = Vector3.ZERO
-	p.hurt_left = 0.0
-	p.invuln_left = 0.0
-	p.shield_broken = false
-	p.shield_durability = p.cfg.shield_max_durability
-	var dur_before: float = p.shield_durability
-	var guarding: bool = false
-	var crow4_dead: bool = false
-	for i in 240:
-		await physics_frame
-		if not is_instance_valid(crow4) or crow4.dead:
-			crow4_dead = true
-			break
-		face(p, crow4.global_position)
-		# Phase A: the crow3 disc may still be out - no guard
-		# until it lands, so only latch the guard once the arm
-		# is whole again.
-		if not guarding and not p.shield_in_flight and crow4.state == "swoop" and crow4.global_position.distance_to(p.global_position + Vector3(0, 0.7, 0)) < 1.85:
-			# 1.85: just outside the swoop's 1.7 m catch sphere
-			# (widened 2026-12-01 with the crow reach fix) — the
-			# latest moment a snapped-up guard can still parry.
-			p.do_guard(true)
-			guarding = true
-		if guarding and p.fsm.current_name == "guard":
-			p.guard_age = 0.05
-	check(crow4_dead, "parrying the swoop swats the crow out of the air")
-	check(p.shield_durability == dur_before, "parry swat costs 0 shield durability")
-	p.do_guard(false)
-
-	# --- Counter-play clang rules: Boneguard / Warden / Crow ---
+	# --- Counter-play clang rules: Boneguard / Warden ---
 	var bg2 = load("res://src/entities/enemies/shielded_boneguard.tscn").instantiate()
 	gym.add_child(bg2)
 	bg2.global_position = Vector3(60, 0.3, 60)
@@ -991,15 +897,6 @@ func _run() -> void:
 	wd2.take_hit(10, wd2.global_position + Vector3(0, 0, -2), {"melee": true})
 	check(wd2.hp == wd_hp - 30, "warden: recovery hits deal double, guard down")
 	wd2.queue_free()
-	var cw2 = load("res://src/entities/enemies/belfry_crow.tscn").instantiate()
-	gym.add_child(cw2)
-	cw2.global_position = Vector3(80, 2.6, 60)
-	var cw_hp: int = cw2.hp
-	cw2.take_hit(10, cw2.global_position + Vector3(0, -1, 0), {"melee": true})
-	check(cw2.hp == cw_hp and not cw2.dead, "crow: low ground swing whistles under the hover")
-	cw2.take_hit(10, cw2.global_position, {"air": true})
-	check(cw2.dead, "crow: mid-air slash connects and kills")
-	cw2.queue_free()
 
 	# --- Heavy Overhead Chop (grounded Triangle/C) ---
 	p.invuln_left = 5.0

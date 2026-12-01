@@ -247,7 +247,6 @@ def register_resources():
     ext("cc", "PackedScene", E + "enemies/crypt_captain.tscn")
     ext("sp", "PackedScene", E + "enemies/grave_spitter.tscn")
     ext("wd", "PackedScene", E + "enemies/bell_tower_warden.tscn")
-    ext("cr", "PackedScene", E + "enemies/belfry_crow.tscn")
     ext("sh", "PackedScene", P + "checkpoint_shrine.tscn")
     ext("ac", "PackedScene", P + "acid_pool.tscn")
     ext("bs", "PackedScene", P + "bell_switch.tscn")
@@ -601,12 +600,11 @@ def zone2():
     scatter(D, -30, -16, 13, tufts=16, pebbles=6, bones=3, skulls=1)
     for x, z, v in ((-28.5, -17.5, 1), (-33.5, -5.5, 0)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
-    # Enemies: 3 skeletons + spitter + 2 crows + 3 ambush graves = 9.
+    # Enemies: 3 skeletons + spitter + 3 ambush graves = 7.
+    # (Crows removed 2026-12-01: WebGL render-load fix, Kazuo's call.)
     for x, z in ((-33, -10), (-26, -20), (-36, -17)):
         inst(uniq("Skeleton"), P, "s", x, H(x, z) + 0.3, z)
     inst(uniq("Spitter"), P, "sp", -20, H(-20, -9) + 0.3, -9)
-    for x, z in ((-30, -14), (-24, -24)):
-        inst(uniq("Crow"), P, "cr", x, H(x, z) + 3.5, z)
     for x, z in ((-24, -6), (-38, -20), (-27, -27)):
         inst(uniq("Ambush"), P, "ag", x, H(x, z), z)
 
@@ -687,9 +685,8 @@ def zone3():
          sink=0.25, scale=(0.95, 0.95, 0.95))
     # Enemies: 1 spitter (south-east shore, clear of the acid disc —
     # at (3,-14.5) its capsule rim dipped into the bog and it melted
-    # at spawn) + 1 crow = 2.
+    # at spawn) = 1.
     inst(uniq("Spitter"), P, "sp", 5.5, H(5.5, -13.5) + 0.3, -13.5)
-    inst(uniq("Crow"), P, "cr", -4, H(-4, -20) + 3.5, -20)
 
 
 def zone4():
@@ -1119,11 +1116,9 @@ def zone6():
     for bx, by, bz in ((46, 7.0, -57), (47.5, 7.6, -57.3), (49, 8.2, -57.6),
                        (50.5, 8.8, -57.9), (52, 9.3, -58.2)):
         coin(P, bx, by, bz)
-    # Enemies: 2 skeletons on decks + 2 crows + spitter above = 5.
+    # Enemies: 2 skeletons on decks + spitter above = 3.
     inst(uniq("Skeleton"), P, "s", 56.05, 9.05, -64.65)
     inst(uniq("Skeleton"), P, "s", 60.6, 9.8, -73.7)
-    inst(uniq("Crow"), P, "cr", 54, 11.5, -58)
-    inst(uniq("Crow"), P, "cr", 59, 12.3, -68)
 
 
 # ---------------------------------------------------------------- zone 7
@@ -1205,9 +1200,7 @@ def zone7():
     # Moved onto the flat summit apron (H 9.81, slope ~0): the
     # pre-Warden checkpoint at the arena's south edge.
     inst("Shrine3", P, "sh", 62.5, H(62.5, -74.5), -74.5)
-    # Enemies: 2 crows here; the Warden is a root node (stage contract).
-    inst(uniq("Crow"), P, "cr", 57, H(57, -71) + 3.5, -71)
-    inst(uniq("Crow"), P, "cr", 67, H(67, -81) + 3.5, -81)
+    # Enemies: none placed here; the Warden is a root node (stage contract).
 
 
 # ---------------------------------------------------------------- main

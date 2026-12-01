@@ -16,13 +16,12 @@ const ENEMY_SCENES := {
 	"skeleton": "res://src/entities/enemies/crypt_skeleton.tscn",
 	"boneguard": "res://src/entities/enemies/shielded_boneguard.tscn",
 	"spitter": "res://src/entities/enemies/grave_spitter.tscn",
-	"crow": "res://src/entities/enemies/belfry_crow.tscn",
 	"captain": "res://src/entities/enemies/crypt_captain.tscn",
 	"warden": "res://src/entities/enemies/bell_tower_warden.tscn",
 }
 const ENEMY_LABELS := {
 	"skeleton": "Skeleton", "boneguard": "Boneguard",
-	"spitter": "Spitter", "crow": "Crow",
+	"spitter": "Spitter",
 	"captain": "Crypt Captain", "warden": "Bell Tower Warden",
 }
 

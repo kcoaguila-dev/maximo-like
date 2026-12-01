@@ -27,10 +27,11 @@ static func validator_checks() -> Array:
 
 static func zone_enemy_counts() -> Array:
 	# Z1 courtyard: 2 skeletons. Z2 meadow: 3 skeletons + 1 spitter +
-	# 2 crows + 3 ambush graves. Z3 bog: 1 spitter + 1 crow. Z4 terraces:
+	# 3 ambush graves. Z3 bog: 1 spitter. Z4 terraces:
 	# 2 boneguards + 1 skeleton + 1 spitter + 1 undercroft ambush +
 	# the Crypt Captain (Part 2). Z5 catacombs: 4 lockdown-wave
 	# enemies + 2 skeletons + 1 boneguard + 1 trap-room ambush.
-	# Z6 bridge: 2 skeletons + 1 spitter + 2 crows.
-	# Z7 summit: the Warden + 2 crows. Total 35.
-	return [2, 9, 2, 6, 8, 5, 3]
+	# Z6 bridge: 2 skeletons + 1 spitter.
+	# Z7 summit: the Warden. Total 28.
+	# (Crows removed 2026-12-01: WebGL render-load fix.)
+	return [2, 7, 1, 6, 8, 3, 1]

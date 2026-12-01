@@ -92,7 +92,8 @@ static func die(p) -> void:
 	# Headless suites and test-locked players keep the original
 	# instant respawn (and still hear game_over at 0 lives) so the
 	# death tests stay fast and deterministic.
-	var fast: bool = p.input_locked_for_test or DisplayServer.get_name() == "headless"
+	var fast: bool = (p.input_locked_for_test or DisplayServer.get_name() == "headless") \
+			and not p.dramatic_death_for_test
 	if fast:
 		if p.lives == 0:
 			p.game_over.emit()
@@ -105,8 +106,17 @@ static func die(p) -> void:
 	p.death_seq = 0.0
 	p.invuln_left = 999.0
 	p.hurt_invuln_left = 999.0
-	p.velocity.x = 0.0
-	p.velocity.z = 0.0
+	# Full stop, vertical included: a corpse that keeps its
+	# fall speed crosses void_kill_y mid-beat (the soft-lock
+	# this pairs with in player_controller), and the camera
+	# plunges into empty sky behind it. A death that STARTS
+	# under the line (void/hazard) is lifted back above it so
+	# the EMBER EXTINGUISHED beat plays framed on the world.
+	p.velocity = Vector3.ZERO
+	if p.global_position.y < p.cfg.void_kill_y + 1.0:
+		var gp: Vector3 = p.global_position
+		gp.y = p.cfg.void_kill_y + 1.0
+		p.global_position = gp
 	if p.lives <= 0:
 		p.game_over_active = true
 		p.game_over.emit()

@@ -11,6 +11,18 @@ extends Node3D
 ## lights it. Group "brazier" is how the disc finds us.
 var lit: bool = true
 
+## Proximity emission gate (2026-12-01, WebGL P0): the web
+## build has a hard render ceiling — with all ~34 braziers
+## emitting at once, the full stage + player + enemies crossed
+## it and the viewport drew nothing. Flames/embers only emit
+## while the player is near (the light stays on, so a lit
+## brazier still glows from afar); hysteresis avoids flicker.
+const EMIT_ON_DIST := 26.0
+const EMIT_OFF_DIST := 32.0
+static var _player_cache: Node3D = null
+var _near: bool = true
+var _check_left: float = 0.0
+
 func _ready() -> void:
 	add_to_group("brazier")
 	var light := $Light as OmniLight3D
@@ -18,11 +30,29 @@ func _ready() -> void:
 	light.position.y = 0.35 * flame_scale
 	_configure_flame($Flame as CPUParticles3D)
 	_configure_embers($Embers as CPUParticles3D)
+	_check_left = 0.05 + float(get_instance_id() % 10) * 0.04
 	_apply_lit()
 
+func _process(delta: float) -> void:
+	_check_left -= delta
+	if _check_left > 0.0:
+		return
+	_check_left = 0.35
+	if not is_instance_valid(_player_cache):
+		_player_cache = get_tree().get_first_node_in_group(
+			"player") as Node3D
+	if _player_cache == null:
+		return
+	var d := global_position.distance_to(_player_cache.global_position)
+	var was := _near
+	_near = d < EMIT_OFF_DIST if _near else d < EMIT_ON_DIST
+	if _near != was:
+		_apply_lit()
+
 func _apply_lit() -> void:
-	($Flame as CPUParticles3D).emitting = lit
-	($Embers as CPUParticles3D).emitting = lit
+	var on := lit and _near
+	($Flame as CPUParticles3D).emitting = on
+	($Embers as CPUParticles3D).emitting = on
 	($Light as OmniLight3D).visible = lit
 
 func ignite() -> void:
@@ -68,7 +98,10 @@ func _ramp(points: Array) -> Gradient:
 
 func _configure_flame(p: CPUParticles3D) -> void:
 	var s := flame_scale
-	p.amount = 22
+	# Amount cut 22 -> 8 (2026-12-01) plus the proximity
+	# emission gate above: together they keep the full stage
+	# under the WebGL render ceiling.
+	p.amount = 8
 	p.lifetime = 0.55
 	p.emitting = true
 	p.local_coords = false
@@ -91,7 +124,7 @@ func _configure_flame(p: CPUParticles3D) -> void:
 
 func _configure_embers(p: CPUParticles3D) -> void:
 	var s := flame_scale
-	p.amount = 10
+	p.amount = 4  # 10 -> 4, same WebGL render-load cut as the flame.
 	p.lifetime = 1.5
 	p.emitting = true
 	p.local_coords = false
