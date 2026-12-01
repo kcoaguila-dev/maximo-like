@@ -15,7 +15,7 @@ static func cue_names() -> Array:
 		"crow_swoop", "footstep", "jump", "land", "dodge",
 		"ui_focus", "ui_confirm", "ui_back",
 		"hero_swing", "hero_heavy", "hero_hurt", "hero_death",
-		"skel_aggro", "skel_attack", "warden_roar", "zap"]
+		"skel_aggro", "skel_attack", "warden_roar", "zap", "soul_draw"]
 
 static func build(cue: String) -> AudioStreamWAV:
 	var buf: PackedFloat32Array = _render(cue)
@@ -93,6 +93,7 @@ static func _render(cue: String) -> PackedFloat32Array:
 		"skel_attack": dur = 0.18
 		"warden_roar": dur = 0.7
 		"zap": dur = 0.22
+		"soul_draw": dur = 0.42
 		"ui_focus": dur = 0.1
 		"ui_confirm", "ui_back": dur = 0.16
 	var buf := PackedFloat32Array()
@@ -128,6 +129,13 @@ static func _render(cue: String) -> PackedFloat32Array:
 			_add_noise(buf, 0.0, 0.16, 0.4, 0.3)
 			_add_tone(buf, 0.0, 300.0, 940.0, 0.2, 0.3, 12.0)
 			_add_tone(buf, 0.02, 1244.0, 1244.0, 0.14, 0.14, 22.0)
+		"soul_draw":
+			# Metallic unsheathe: a steel scrape rising in pitch,
+			# capped by the blade's free ring as it clears.
+			_add_noise(buf, 0.0, 0.30, 0.35, 0.30)
+			_add_tone(buf, 0.0, 620.0, 2350.0, 0.30, 0.20, 30.0)
+			_add_tone(buf, 0.28, 1866.0, 1866.0, 0.14, 0.18, 24.0)
+			_add_tone(buf, 0.28, 2637.0, 2637.0, 0.10, 0.10, 28.0)
 		"parry":
 			_add_tone(buf, 0.0, 2093.0, 2093.0, 0.22, 0.4, 14.0)
 			_add_tone(buf, 0.0, 2960.0, 2960.0, 0.16, 0.28, 16.0)

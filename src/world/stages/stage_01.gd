@@ -19,7 +19,9 @@ var scorecard_shown: bool = false
 @onready var time_label: Label = $ClearUI/Panel/VBox/Time
 @onready var enemies_label: Label = $ClearUI/Panel/VBox/Enemies
 @onready var secrets_label: Label = $ClearUI/Panel/VBox/Secrets
+@onready var chests_label: Label = $ClearUI/Panel/VBox/Chests
 @onready var gold_label: Label = $ClearUI/Panel/VBox/Gold
+@onready var completion_label: Label = $ClearUI/Panel/VBox/Completion
 @onready var player = $Player
 
 func _ready() -> void:
@@ -48,6 +50,7 @@ func _ready() -> void:
 	total_secrets = secrets.size()
 	for s in secrets:
 		s.secret_found.connect(_on_secret_found)
+	_link_vault.call_deferred()
 	if player and player.has_signal("died"):
 		player.died.connect(_on_player_died)
 	$ClearUI/Panel/VBox/PlayAgain.pressed.connect(_on_play_again)
@@ -109,6 +112,27 @@ func _on_ambush_spawned(e) -> void:
 func _on_secret_found() -> void:
 	secrets_found += 1
 
+## Soul vault (Part 2): the terrace bells no longer feed the
+## gate — ringing BOTH reveals the Soul Greatsword pedestal
+## east of the gate approach. Deferred like the gate's own
+## switch linking, so every bell is grouped before we count.
+var _vault_rung: int = 0
+
+func _link_vault() -> void:
+	if get_node_or_null("Zone4/SoulPedestal") == null:
+		return
+	for s in get_tree().get_nodes_in_group("switch"):
+		if not s.rung.is_connected(_on_vault_switch_rung):
+			s.rung.connect(_on_vault_switch_rung)
+
+func _on_vault_switch_rung(_switch_node) -> void:
+	_vault_rung += 1
+	var total: int = get_tree().get_nodes_in_group("switch").size()
+	if total > 0 and _vault_rung >= total:
+		var pedestal = get_node_or_null("Zone4/SoulPedestal")
+		if pedestal and pedestal.has_method("reveal"):
+			pedestal.reveal()
+
 func _on_player_died() -> void:
 	deaths += 1
 
@@ -132,12 +156,30 @@ func _show_scorecard() -> void:
 	time_label.text = "TIME: %02d:%02d" % [secs / 60, secs % 60]
 	enemies_label.text = "ENEMIES: %d/%d" % [kills, total_enemies]
 	secrets_label.text = "SECRETS: %d/%d" % [secrets_found, total_secrets]
+	# Hidden chests discovered vs hidden (Kazuo, 2026-12-01):
+	# buried chests are the stage's discovery stat, called out
+	# separately from the wider secrets count.
+	var chests: Array = get_tree().get_nodes_in_group("buried_chest")
+	var chests_found: int = 0
+	for c in chests:
+		if c.opened:
+			chests_found += 1
+	chests_label.text = "HIDDEN CHESTS: %d/%d" % [chests_found, chests.size()]
 	var gold_total: int = 0
 	if player:
 		gold_total = player.banked_gold + player.unbanked_gold
 	gold_label.text = "GOLD BANKED: %d" % gold_total
+	completion_label.text = "COMPLETION: %d%%" % StageScore.completion_percent(
+			kills, total_enemies, secrets_found, total_secrets)
 	scorecard.visible = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Stage clear STOPS the game (Kazuo, 2026-12-01): the world
+	# freezes behind the scorecard instead of running on. The
+	# panel (and its Play Again button) opts out of the pause;
+	# Play Again releases it before reloading.
+	scorecard.process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().paused = true
 
 func _on_play_again() -> void:
+	get_tree().paused = false
 	get_tree().reload_current_scene()

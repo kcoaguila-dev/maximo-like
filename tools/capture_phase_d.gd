@@ -145,7 +145,6 @@ func _run() -> void:
 
 	# (e5) Ignited disc: flameblade + storm throws burn.
 	face(home + Vector3(-6, 0, 0))
-	p.throw_charges = 3.0
 	p.repair_shield()
 	for i in 10:
 		await physics_frame

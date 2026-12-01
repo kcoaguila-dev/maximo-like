@@ -32,8 +32,8 @@ static func next_relic(owned: Array) -> String:
 	return ""
 
 ## facts keys: armor_tier (int), shield_broken (bool),
-## shield_durability (float), throw_charges (float),
-## relics (Array of owned ids), lives (int).
+## shield_durability (float), relics (Array of owned ids),
+## lives (int).
 static func can_buy(item_id: String, total_gold: int, facts: Dictionary, cfg: TuningConfig) -> bool:
 	if total_gold < cost(item_id, cfg):
 		return false
@@ -45,8 +45,7 @@ static func can_buy(item_id: String, total_gold: int, facts: Dictionary, cfg: Tu
 					and not (facts.get("relics", []) as Array).has(RelicState.GLASS_EMBER)
 		SHIELD_REFILL:
 			return bool(facts.get("shield_broken", false)) \
-					or float(facts.get("shield_durability", 0.0)) < cfg.shield_max_durability \
-					or float(facts.get("throw_charges", 0.0)) < float(cfg.throw_max_charges)
+					or float(facts.get("shield_durability", 0.0)) < cfg.shield_max_durability
 		RELIC:
 			return next_relic(facts.get("relics", [])) != ""
 		EXTRA_LIFE:

@@ -1,0 +1,14 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://src/world/prefabs/gate_key.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/packs/dungeon/key.gltf.glb" id="2"]
+
+[node name="GateKey" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Key" parent="." instance=ExtResource("2")]
+
+[node name="Glow" type="OmniLight3D" parent="."]
+light_color = Color(1, 0.78, 0.3, 1)
+light_energy = 1.4
+omni_range = 2.6

@@ -94,6 +94,22 @@ func _run() -> void:
 	for i in 10:
 		await process_frame
 	check(not rig._hero_faded, "camera: knight restores at normal boom distance")
+	# Moving ground prefab: loads in a live scene, syncs to
+	# physics, and runs its ping-pong cycle on explicit timings.
+	var plat: Node3D = load(
+		"res://src/world/prefabs/moving_platform.tscn").instantiate()
+	plat.set("profile", "custom")
+	plat.set("offset", Vector3(2.5, 0, 0))
+	plat.set("cycle_time", 0.8)
+	plat.set("dwell_time", 0.2)
+	plat.position = Vector3(10, 4, 10)
+	gym.add_child(plat)
+	for i in 45:
+		await physics_frame
+	check(plat.sync_to_physics
+		and plat.position.x - 10.0 > 1.2,
+		"moving platform runs its cycle in-scene",
+	)
 	print("---")
 	print(total, " checks, ", failures, " failures")
 	if failures == 0:

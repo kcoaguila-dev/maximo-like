@@ -5,7 +5,6 @@ extends CharacterBody3D
 ## Tests drive the public do_* methods instead of synthetic Input events.
 
 signal armor_changed(tier: int, hp: int)
-signal throw_charges_changed(charges: float, max_charges: int)
 signal shield_thrown
 signal shield_returned
 signal shield_changed(durability: float, broken: bool)
@@ -33,6 +32,15 @@ signal spin_slash_performed(world_pos: Vector3)
 ## relic state. Gameplay never listens to this.
 signal flame_hit_landed(world_pos: Vector3)
 signal mantle_landed(world_pos: Vector3)
+# Soul Weapon (Part 1): draw lifecycle + arsenal changes.
+# Audio/VFX/HUD subscribe; gameplay never listens.
+signal soul_draw_started
+signal soul_weapon_drawn
+signal soul_weapon_sheathed
+signal arsenal_changed(equipped_id: String)
+# Belfry key (Part 2): the GateKey pickup claims it; HUD and
+# audio subscribe for the banner + chime.
+signal gate_key_acquired
 
 const LocomotionStateScript := preload("res://src/entities/player/states/locomotion_state.gd")
 const AerialStateScript := preload("res://src/entities/player/states/aerial_state.gd")
@@ -41,6 +49,8 @@ const HeavyChopStateScript := preload("res://src/entities/player/states/heavy_ch
 const PlungeStateScript := preload("res://src/entities/player/states/plunge_state.gd")
 const MantleStateScript := preload("res://src/entities/player/states/mantle_state.gd")
 const GuardStateScript := preload("res://src/entities/player/states/shield_guard_state.gd")
+const DrawSoulWeaponStateScript := preload("res://src/entities/player/states/draw_soul_weapon_state.gd")
+const SoulSwingStateScript := preload("res://src/entities/player/states/soul_swing_state.gd")
 const DodgeStateScript := preload("res://src/entities/player/states/dodge_state.gd")
 const HurtStateScript := preload("res://src/entities/player/states/hurt_grim_state.gd")
 const DeadStateScript := preload("res://src/entities/player/states/dead_state.gd")
@@ -73,7 +83,6 @@ var shield_in_flight: bool = false
 ## last disc comes home.
 var shield_discs_out: int = 0
 var shield_time_since_hit: float = 99.0
-var throw_charges: float = 0.0
 var pogo_chain: int = 0
 var spirits: int = 0
 var unbanked_gold: int = 0
@@ -89,6 +98,11 @@ var dodge_cooldown_left: float = 0.0
 var air_slash_used: bool = false
 var hurt_left: float = 0.0
 var invuln_left: float = 0.0
+## Post-hit i-frames only (set by PlayerDamage when a hit lands,
+## and at respawn). invuln_left is the shared pool — dodge rolls
+## also raise it — but ground shockwaves consult this timer
+## alone: a roll must not substitute for jumping the ring.
+var hurt_invuln_left: float = 0.0
 var combo_step: int = 0
 var combo_idle_time: float = 0.0
 ## Mantle arc endpoints, captured by try_mantle() for MantleState.
@@ -96,6 +110,13 @@ var mantle_from: Vector3 = Vector3.ZERO
 var mantle_to: Vector3 = Vector3.ZERO
 var input_locked_for_test: bool = false
 var relics: RelicState = null
+## Soul Weapon (Part 1): cross-stage arsenal + drawn stance.
+## Spirits (above) are the charge pool that fuels it.
+var arsenal: ArsenalState = null
+var soul_weapon_active: bool = false
+## Belfry key (Part 2): held from the Captain's GateKey drop
+## until the stage reloads; respawns never take it away.
+var has_gate_key: bool = false
 var lives: int = 3
 ## >= 0 while the dramatic death sequence is running (re-entry
 ## guard for the void net / hazard basins, which call die() every
@@ -110,6 +131,9 @@ func _ready() -> void:
 	cfg = load("res://config/tuning.tres")
 	armor = ArmorState.new(ArmorState.Tier.SILVER)
 	relics = RelicState.new()
+	arsenal = ArsenalState.new()
+	arsenal.load_game()
+	arsenal.arsenal_changed.connect(func(id: String) -> void: arsenal_changed.emit(id))
 	lives = cfg.starting_lives
 	relics.relic_acquired.connect(func(id: String) -> void: relic_acquired.emit(id))
 	shield_durability = cfg.shield_max_durability
@@ -140,6 +164,8 @@ func _ready() -> void:
 	fsm.add("plunge", PlungeStateScript.new())
 	fsm.add("mantle", MantleStateScript.new())
 	fsm.add("guard", GuardStateScript.new())
+	fsm.add("draw_soul_weapon", DrawSoulWeaponStateScript.new())
+	fsm.add("soul_swing", SoulSwingStateScript.new())
 	fsm.add("dodge", DodgeStateScript.new())
 	fsm.add("hurt", HurtStateScript.new())
 	fsm.add("dead", DeadStateScript.new())
@@ -160,6 +186,36 @@ func _refresh_visual() -> void:
 
 func set_move(v: Vector2) -> void: move_input = v
 func do_jump_press() -> void: jump_buffer_age = 0.0
+
+## The interactable whose prompt is currently up (today only
+## the shrine registers). Registration IS the prompt state for
+## PlayerInput's Cross context split: it is set when the
+## prompt appears and cleared when the interactable is used
+## or the knight walks away, so the next jump press jumps.
+var current_interactable: Node = null
+
+func register_interactable(n: Node) -> void:
+	current_interactable = n
+
+func unregister_interactable(n: Node) -> void:
+	if current_interactable == n:
+		current_interactable = null
+
+func interact_prompt_active() -> bool:
+	return current_interactable != null and is_instance_valid(current_interactable)
+
+## One interact press, delivered by PlayerInput when a jump
+## press lands with a prompt up. The registration is consumed
+## BEFORE the call, so the prompt state clears even if the
+## target's interact() is a no-op — the press fires once.
+func do_interact_press() -> bool:
+	if not interact_prompt_active():
+		return false
+	var target: Node = current_interactable
+	current_interactable = null
+	if target.has_method("interact"):
+		target.interact()
+	return true
 
 ## One tick of an action buffer's life: a consumed/cleared flag
 ## resets its age; a live flag expires at cfg.action_buffer_seconds.
@@ -194,11 +250,37 @@ func notify_shield_returned() -> void:
 	shield_in_flight = false
 	var sm: Node3D = get_node_or_null("BodyPivot/Visual/ShieldMesh") as Node3D
 	if sm != null:
-		sm.visible = true
+		# A shield that broke on the throw stays off the arm
+		# until a shrine repairs it.
+		sm.visible = not shield_broken
 	shield_returned.emit()
 func do_dodge_press() -> void:
 	dodge_buffered = true
 	dodge_buffer_age = 0.0
+
+## Whole Soul Weapon charges currently banked (pure pool math).
+func soul_charges() -> int:
+	return CombatMath.soul_charges(spirits, cfg)
+
+## Soul Weapon toggle (Part 1): drawn -> sheath early; stowed
+## -> begin the committed draw, but only from a grounded idle
+## stance and only with at least one charge banked. A press
+## anywhere else is ignored (never buffered into a surprise).
+func do_soul_weapon_press() -> void:
+	if armor == null or armor.is_dead() or fsm == null:
+		return
+	if soul_weapon_active:
+		sheath_soul_weapon()
+		return
+	if fsm.current_name != "locomotion" or soul_charges() < 1:
+		return
+	fsm.transition("draw_soul_weapon", self)
+
+func sheath_soul_weapon() -> void:
+	if not soul_weapon_active:
+		return
+	soul_weapon_active = false
+	soul_weapon_sheathed.emit()
 
 func toggle_lock_on() -> void:
 	if rig.lock_target and is_instance_valid(rig.lock_target):
@@ -226,10 +308,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _physics_process(delta: float) -> void:
-	# Fall-out-of-world safety net: below y=-20 there is no floor by
-	# design anywhere — that is a death + checkpoint respawn, never an
-	# endless fall (a seam hole soft-locked a hands-on play run).
-	if global_position.y < -20.0:
+	# Fall-out-of-world safety net: below cfg.void_kill_y there is
+	# no floor by design anywhere — that is a death + checkpoint
+	# respawn, never an endless fall (a seam hole soft-locked a
+	# hands-on play run).
+	if global_position.y < cfg.void_kill_y:
 		PlayerCombat.die(self)
 		return
 	if not input_locked_for_test:
@@ -264,7 +347,7 @@ func _physics_process(delta: float) -> void:
 	_tick_invuln(delta)
 	if fsm.current_name != "melee" and combo_step > 0:
 		combo_idle_time += delta
-		if combo_idle_time > 0.8:
+		if combo_idle_time > cfg.combo_idle_reset_seconds:
 			combo_step = 0
 	shield_time_since_hit += delta
 	# NO shield auto-regeneration (Kazuo, 2026-11-30 23:29: he
@@ -290,7 +373,7 @@ func _physics_process(delta: float) -> void:
 	# the stage is under ~7 m. The Plunge is exempt: falling
 	# fast on purpose is its whole job.
 	if is_on_floor():
-		if not was_on_floor and fall_peak_y - global_position.y >= 8.0 \
+		if not was_on_floor and fall_peak_y - global_position.y >= cfg.lethal_fall_height \
 				and death_seq < 0.0 and fsm.current_name != "plunge":
 			PlayerCombat.die(self)
 			return
@@ -314,6 +397,8 @@ func _physics_process(delta: float) -> void:
 ## Post-hit i-frames tick independently of the hurt stun, with a ~12 Hz
 ## visibility blink on the hero visual while they last.
 func _tick_invuln(delta: float) -> void:
+	if hurt_invuln_left > 0.0:
+		hurt_invuln_left -= delta
 	if invuln_left > 0.0:
 		invuln_left -= delta
 		var vis: Node3D = body_pivot.get_node_or_null("Visual") if body_pivot else null
@@ -340,6 +425,12 @@ func consume_jump_if_possible() -> bool:
 	jumps_used += 1
 	return true
 
+## World/static geometry a mantle may grab: static bodies, CSG
+## shapes (gym floors, stage props) and animatable platforms.
+## Character bodies (enemies, the player) are never ledges.
+func _is_world_collider(c: Object) -> bool:
+	return c is StaticBody3D or c is CSGShape3D or c is AnimatableBody3D
+
 func land() -> void:
 	jumps_used = 0
 	air_slash_used = false
@@ -358,6 +449,12 @@ func try_mantle() -> bool:
 	var low_col := low.get_collider() as Node
 	var top_col := top.get_collider() as Node
 	if (low_col != null and low_col.is_in_group("perimeter_wall")) or (top_col != null and top_col.is_in_group("perimeter_wall")):
+		return false
+	# Ledges are world geometry only (Phase E launch bug): a live
+	# enemy's capsule is NOT a mantle target — the knight could
+	# mantle onto a skeleton's head, ride its capsule, and get
+	# pinballed by the bounce/mantle cycle on a moving body.
+	if not _is_world_collider(low_col) or not _is_world_collider(top_col):
 		return false
 	var ledge_y: float = top.get_collision_point().y
 	if not MovementMath.can_mantle(ledge_y - global_position.y, cfg):
@@ -380,55 +477,25 @@ func _face_movement(delta: float) -> void:
 		return
 	body_pivot.rotation.y = CameraMath.step_yaw(body_pivot.rotation.y, atan2(-h.x, -h.z), 20.0 * delta)
 
-## Shield Boomerang (pivot): melee kills and plunge bounces earn throw
-## charges; there is no transformation and no invulnerable mode anymore.
-func gain_throw_charge(event: String) -> void:
-	throw_charges = CombatMath.throw_charge_after_event(throw_charges, event, cfg)
-	throw_charges_changed.emit(throw_charges, cfg.throw_max_charges)
+## Shield Boomerang (unified durability): throws spend the shield
+## bar itself; melee kills and timed parries restore it. There is
+## no transformation and no invulnerable mode anymore.
+# Vitals delegators (implementation: player_vitals.gd).
+func restore_shield(amount: float) -> void: PlayerVitals.restore_shield(self, amount)
 
 func try_throw_shield() -> bool: return PlayerCombat.try_throw_shield(self)
 
-## Spirits bank through the pure auto-reforge: every full threshold
-## immediately reforges one armor tier (overflow carries forward).
-func add_spirits(n: int) -> void:
-	# Glass Ember curse: spirit gains double (the reforge they
-	# feed still cannot raise the tier past the cap).
-	if n > 0 and relics != null and relics.has(RelicState.GLASS_EMBER):
-		n = int(round(float(n) * cfg.glass_ember_gain_mult))
-	var res: Dictionary = CombatMath.apply_spirits(spirits, n, armor.tier, cfg)
-	spirits = int(res["spirits"])
-	for i in int(res["upgrades"]):
-		armor.upgrade()
-	if int(res["upgrades"]) > 0:
-		armor_changed.emit(armor.tier, armor.hp(cfg))
-	spirits_changed.emit(spirits)
+func add_spirits(n: int) -> void: PlayerVitals.add_spirits(self, n)
 
-# Gold perk delegator (implementation: player_combat.gd).
+# Gold perk delegator (implementation: player_gold.gd).
 func gold_shockwave(skip: Node = null) -> void: PlayerGold.gold_shockwave(self, skip)
 
 # Relic delegators (implementation: player_relics.gd / relic_state.gd).
 func quake_shockwave(skip: Node = null) -> void: PlayerRelics.quake_shockwave(self, skip)
 
-func grant_relic(relic_id: String) -> void:
-	if relics != null:
-		var fresh: bool = relics.acquire(relic_id)
-		# Glass Ember (Phase C): the curse lands the moment it
-		# is taken — armor is capped at EMBER and any finer
-		# armor is stripped on the spot.
-		if fresh and relic_id == RelicState.GLASS_EMBER:
-			armor.tier_cap = ArmorState.Tier.BOXERS
-			if armor.tier > ArmorState.Tier.BOXERS:
-				armor.tier = ArmorState.Tier.BOXERS
-				armor_changed.emit(armor.tier, armor.hp(cfg))
-		PlayerRelics.apply_visuals(self)
+func grant_relic(relic_id: String) -> void: PlayerVitals.grant_relic(self, relic_id)
 
-## Extra life (alcove 1-UP chest): capped at cfg.max_lives.
-func add_life() -> void:
-	if lives >= cfg.max_lives:
-		return
-	lives += 1
-	lives_changed.emit(lives, cfg.max_lives)
-	life_gained.emit()
+func add_life() -> void: PlayerVitals.add_life(self)
 
 func notify_storm_arc(from_pos: Vector3, to_pos: Vector3) -> void:
 	storm_arc.emit(from_pos, to_pos)
@@ -437,87 +504,46 @@ func notify_storm_arc(from_pos: Vector3, to_pos: Vector3) -> void:
 ## called by DeadState when the death beat finishes.
 func complete_respawn() -> void: PlayerCombat.respawn(self)
 
-func add_gold(n: int) -> void:
-	# Glass Ember curse: gold gains double.
-	if n > 0 and relics != null and relics.has(RelicState.GLASS_EMBER):
-		n = int(round(float(n) * cfg.glass_ember_gain_mult))
-	unbanked_gold += n
-	gold_changed.emit(unbanked_gold)
+func add_gold(n: int) -> void: PlayerVitals.add_gold(self, n)
 
 func set_checkpoint(pos: Vector3) -> void:
+	# The checkpoint chime (hooked to checkpoint_set) is for the
+	# MARKING moment only: re-touching the shrine that already
+	# holds the checkpoint must stay silent (Kazuo, 2026-12-01).
+	# The shrine calls this on every entry, so the change test
+	# lives here, at the source.
+	var changed: bool = checkpoint_position.distance_squared_to(pos) > 0.04
 	checkpoint_position = pos
-	checkpoint_set.emit(pos)
+	if changed:
+		checkpoint_set.emit(pos)
 
-func bank_gold() -> void:
-	banked_gold += unbanked_gold
-	unbanked_gold = 0
-	gold_changed.emit(unbanked_gold)
+func bank_gold() -> void: PlayerVitals.bank_gold(self)
 
-## Shrine recovery: restore armor up to the Silver baseline (never
-## demotes Gold). Chip damage is no longer permanent until death.
-func restore_armor() -> void:
-	var before: int = armor.tier
-	armor.restore_to_silver()
-	if armor.tier != before:
-		armor_changed.emit(armor.tier, armor.hp(cfg))
+func acquire_gate_key() -> void: PlayerVitals.acquire_gate_key(self)
 
-## One-tier armor upgrade (armor pickup / relic grave / spirit reforge).
-func upgrade_armor() -> void:
-	var before: int = armor.tier
-	armor.upgrade()
-	if armor.tier != before:
-		armor_changed.emit(armor.tier, armor.hp(cfg))
+func restore_armor() -> void: PlayerVitals.restore_armor(self)
 
-func repair_shield() -> void:
-	shield_broken = false
-	shield_durability = cfg.shield_max_durability
-	shield_changed.emit(shield_durability, shield_broken)
+func upgrade_armor() -> void: PlayerVitals.upgrade_armor(self)
 
-## Facts snapshot for the pure ShrineShop.can_buy.
-func shrine_facts() -> Dictionary:
-	return {"armor_tier": armor.tier, "shield_broken": shield_broken,
-		"shield_durability": shield_durability, "throw_charges": throw_charges,
-		"relics": relics.ids(), "lives": lives}
+func repair_shield() -> void: PlayerVitals.repair_shield(self)
 
-## Applies a bought shrine offering (ShrineShop priced and
-## validated it; gold is spent by the shop UI). Returns success.
-func apply_shrine_offering(item_id: String) -> bool:
-	match item_id:
-		ShrineShop.GOLD_ARMOR:
-			armor.tier = ArmorState.Tier.GOLD
-			armor_changed.emit(armor.tier, armor.hp(cfg))
-		ShrineShop.SHIELD_REFILL:
-			repair_shield()
-			throw_charges = float(cfg.throw_max_charges)
-			throw_charges_changed.emit(throw_charges, cfg.throw_max_charges)
-		ShrineShop.RELIC:
-			var next: String = ShrineShop.next_relic(relics.ids())
-			if next == "":
-				return false
-			grant_relic(next)
-		ShrineShop.EXTRA_LIFE:
-			if lives >= cfg.max_lives:
-				return false
-			add_life()
-		ShrineShop.GLASS_EMBER:
-			grant_relic(RelicState.GLASS_EMBER)
-			return relics.has(RelicState.GLASS_EMBER)
-		_:
-			return false
-	return true
+func shrine_facts() -> Dictionary: return PlayerVitals.shrine_facts(self)
 
+func apply_shrine_offering(item_id: String) -> bool: return PlayerVitals.apply_shrine_offering(self, item_id)
 # Combat delegators (implementation: player_combat.gd).
 func perform_swing_hit() -> void: PlayerCombat.perform_swing_hit(self)
 func perform_swing_hit_swept(hit_ids: Array, announce: bool) -> void: PlayerCombat.perform_swing_hit_swept(self, hit_ids, announce)
 func begin_swing_step() -> void: PlayerCombat.begin_swing_step(self)
 func perform_heavy_chop() -> void: PlayerCombat.perform_heavy_chop(self)
 func perform_heavy_chop_swept(hit_ids: Array, announce: bool) -> void: PlayerCombat.perform_heavy_chop_swept(self, hit_ids, announce)
+func perform_soul_swing() -> void: PlayerCombat.perform_soul_swing(self)
+func perform_soul_swing_swept(hit_ids: Array, announce: bool) -> void: PlayerCombat.perform_soul_swing_swept(self, hit_ids, announce)
 func begin_heavy_step() -> void: PlayerCombat.begin_heavy_step(self)
 func perform_spin_slash() -> void: PlayerCombat.perform_spin_slash(self)
 func perform_air_slash() -> void: PlayerCombat.perform_air_slash(self)
 func plunge_strike() -> bool: return PlayerCombat.plunge_strike(self)
-func take_damage(tiers: int, from_pos: Vector3) -> String:
-	var res: String = PlayerCombat.take_damage(self, tiers, from_pos)
+func take_damage(tiers: int, from_pos: Vector3, kind: String = "") -> String:
+	var res: String = PlayerCombat.take_damage(self, tiers, from_pos, kind)
 	# Controller rumble: damage thumps, a parry snaps, a block knocks.
 	match res:
 		"hurt":

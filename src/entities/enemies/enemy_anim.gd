@@ -108,7 +108,8 @@ func _process(delta: float) -> void:
 	# Locomotion: block-advance for the Boneguard, walk, or idle.
 	var target := "Idle"
 	var h := Vector2(e.velocity.x, e.velocity.z).length()
-	if e.block_advance() and not bool(broken) and h > 0.3 and e.windup < 0.0:
+	if e.block_advance() and not bool(broken) and h > 0.3 and e.windup < 0.0 \
+			and e.strike_left < 0.0 and e.recover_left < 0.0:
 		target = "Blocking"
 	elif h > 0.6:
 		target = "Walking_A"

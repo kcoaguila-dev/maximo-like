@@ -99,7 +99,7 @@ func _run() -> void:
 		if tgt[0] != null and (tgt[0] is GraveSpitter or tgt[1] > 6.5):
 			tgt = [null, 999.0]
 		# Opportunistic shield snipe: any enemy (spitters included) in range.
-		if p.throw_charges >= 1.0:
+		if p.shield_durability > 0.0 and not p.shield_broken:
 			var snipe = _nearest(enemies, p, false)
 			if snipe[0] != null and snipe[1] < 10.0:
 				var se: Vector3 = snipe[0].global_position - p.global_position
@@ -109,7 +109,7 @@ func _run() -> void:
 			var e = tgt[0]
 			var d: float = tgt[1]
 			var to_e: Vector3 = e.global_position - p.global_position
-			if p.throw_charges >= 1.0:
+			if p.shield_durability > 0.0 and not p.shield_broken:
 				p.try_throw_shield()
 			var speed_scale: float = 1.0 if d > 2.2 else (0.4 if d > 1.6 else 0.0)
 			var mv: Vector2 = to_input(rig, to_e, speed_scale)

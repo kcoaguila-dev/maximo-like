@@ -12,6 +12,16 @@ const StageScoreScript := preload("res://src/core/stage_score.gd")
 const CameraRigScript := preload("res://src/entities/player/camera_rig.gd")
 const PlayerInputScript := preload("res://src/entities/player/player_input.gd")
 const CombatDirectorScript := preload("res://src/core/combat_director.gd")
+const ArsenalStateScript := preload("res://src/core/arsenal_state.gd")
+const DebugCueLogScript := preload("res://src/debug/debug_cue_log.gd")
+
+## Stand-in for a registered interactable (the shrine's role):
+## counts how many interact presses the player delivered.
+class FakeInteractable:
+	extends Node
+	var hits: int = 0
+	func interact() -> void:
+		hits += 1
 
 var failures: int = 0
 var total: int = 0
@@ -34,6 +44,8 @@ func _initialize() -> void:
 		_finish()
 		return
 	check(approx(cfg.coyote_time, 0.12) and approx(cfg.jump_buffer, 0.14), "tuning feel values")
+	check(cfg.soul_weapon_max_charges == 3 and cfg.spirits_per_soul_charge == 20
+			and approx(cfg.soul_draw_duration, 0.38), "tuning soul weapon values (3 charges x 20, 0.38s draw)")
 	check(approx(cfg.hurt_stun_seconds, 0.28) and approx(cfg.post_hit_invuln_seconds, 0.75), "tuning hurt stun + post-hit invuln values")
 	for action in ["move_left", "move_right", "move_forward", "move_back", "jump", "attack", "plunge", "guard", "shield_throw", "lock_on"]:
 		check(InputMap.has_action(action) and InputMap.action_get_events(action).size() >= 2, "InputMap action bound: " + action)
@@ -58,6 +70,18 @@ func _initialize() -> void:
 			rt_ok = true
 	check(rt_ok, "input: RT (right trigger) also plunges/chops - the norm")
 
+	# Soul Weapon toggle: T on keys, D-pad Right on pad —
+	# the standard weapon-swap spot — never Q (plunge),
+	# LT (lock-on) or Back.
+	var sw_key: bool = false
+	var sw_pad: bool = false
+	for e4 in InputMap.action_get_events("soul_weapon_toggle"):
+		if e4 is InputEventKey and (e4 as InputEventKey).physical_keycode == KEY_T:
+			sw_key = true
+		if e4 is InputEventJoypadButton and (e4 as InputEventJoypadButton).button_index == JOY_BUTTON_DPAD_RIGHT:
+			sw_pad = true
+	check(sw_key and sw_pad, "input: soul_weapon_toggle on T + joypad D-pad Right")
+
 	# --- ArmorState ---
 	var a = ArmorStateScript.new(ArmorStateScript.Tier.GOLD)
 	check(a.hp(cfg) == 3, "gold hp 3")
@@ -76,12 +100,18 @@ func _initialize() -> void:
 	check(approx(brk["durability"], 0.0) and brk["broken"], "shield breaks")
 	# (Shield auto-regen was removed 2026-11-30 per Kazuo - the
 	# no-regen behaviour is asserted live in run_combat.)
-	check(approx(CombatMathScript.throw_charge_after_event(0.0, "kill", cfg), 0.5), "throw charge: kill +0.5")
-	check(approx(CombatMathScript.throw_charge_after_event(2.9, "bounce", cfg), 3.0), "throw charge clamps at max charges")
-	check(approx(CombatMathScript.throw_charge_after_event(1.0, "taunt", cfg), 1.0), "throw charge unknown event grants 0 (fail-closed)")
-	check(CombatMathScript.can_throw_shield(1.0, false), "can throw shield at 1 charge")
-	check(not CombatMathScript.can_throw_shield(0.5, false), "cannot throw below 1 charge")
-	check(not CombatMathScript.can_throw_shield(2.0, true), "cannot throw with a broken shield")
+	# Unified shield durability (2026-12-01): throws spend the
+	# bar itself; kills and parries feed it back.
+	check(CombatMathScript.can_throw_shield(30.0, false), "can throw shield with durability left")
+	check(not CombatMathScript.can_throw_shield(0.0, false), "cannot throw at zero durability")
+	check(not CombatMathScript.can_throw_shield(20.0, true), "cannot throw with a broken shield")
+	var thr: Dictionary = CombatMathScript.shield_after_throw(30.0, cfg)
+	check(approx(thr["durability"], 20.0) and not thr["broken"], "throw spends shield_throw_cost durability (3 throws per full bar)")
+	var thr2: Dictionary = CombatMathScript.shield_after_throw(cfg.shield_throw_cost, cfg)
+	check(approx(thr2["durability"], 0.0) and thr2["broken"], "throw that empties the bar breaks the shield")
+	check(approx(CombatMathScript.shield_after_restore(20.0, cfg.shield_kill_restore, false, cfg), 24.0), "kill restore adds shield_kill_restore durability")
+	check(approx(CombatMathScript.shield_after_restore(28.0, cfg.shield_parry_restore, false, cfg), 30.0), "parry restore clamps at max durability")
+	check(approx(CombatMathScript.shield_after_restore(0.0, cfg.shield_parry_restore, true, cfg), 0.0), "broken shield restores nothing (shrine-only repair)")
 	check(approx(CombatMathScript.pogo_multiplier(1, cfg), 1.0), "pogo chain 1 = 1.0x")
 	check(approx(CombatMathScript.pogo_multiplier(2, cfg), 1.5), "pogo chain 2 = 1.5x")
 	check(approx(CombatMathScript.pogo_multiplier(3, cfg), 2.0), "pogo chain 3 = 2.0x")
@@ -127,14 +157,14 @@ func _initialize() -> void:
 	# --- ShrineShop ---
 	var facts: Dictionary = {"armor_tier": 2, "shield_broken": false,
 		"shield_durability": cfg.shield_max_durability,
-		"throw_charges": float(cfg.throw_max_charges), "relics": [], "lives": 3}
+		"relics": [], "lives": 3}
 	check(ShrineShop.cost(ShrineShop.GOLD_ARMOR, cfg) == 50 and ShrineShop.cost(ShrineShop.EXTRA_LIFE, cfg) == 100, "shop: costs come from tuning")
 	check(ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 50, facts, cfg), "shop: gold armor affordable at exactly 50")
 	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 49, facts, cfg), "shop: gold armor denied at 49")
 	facts["armor_tier"] = 3
 	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 500, facts, cfg), "shop: gold armor sold out when already Gold")
 	facts["armor_tier"] = 2
-	check(not ShrineShop.can_buy(ShrineShop.SHIELD_REFILL, 100, facts, cfg), "shop: shield refill sold out when shield + charges are full")
+	check(not ShrineShop.can_buy(ShrineShop.SHIELD_REFILL, 100, facts, cfg), "shop: shield refill sold out when the shield is whole")
 	facts["shield_broken"] = true
 	check(ShrineShop.can_buy(ShrineShop.SHIELD_REFILL, 25, facts, cfg), "shop: broken shield can be repaired")
 	check(ShrineShop.next_relic([]) == "flameblade" and ShrineShop.next_relic(["flameblade"]) == "storm_boomerang" and ShrineShop.next_relic(["flameblade", "storm_boomerang", "quake_plunge"]) == "", "shop: relics offered in pilgrimage order")
@@ -198,23 +228,59 @@ func _initialize() -> void:
 	var rs3 = ArmorStateScript.new(ArmorStateScript.Tier.DEAD)
 	check(rs3.restore_to_silver() == ArmorStateScript.Tier.DEAD, "restore_to_silver: dead stays dead")
 
-	# --- apply_spirits auto-reforge (pure) ---
-	var r1: Dictionary = CombatMathScript.apply_spirits(0, 40, ArmorStateScript.Tier.BOXERS, cfg)
-	check(int(r1["upgrades"]) == 1 and int(r1["spirits"]) == 0, "apply_spirits: 40 in boxers = 1 upgrade, 0 left")
-	var r2: Dictionary = CombatMathScript.apply_spirits(30, 25, ArmorStateScript.Tier.SILVER, cfg)
-	check(int(r2["upgrades"]) == 1 and int(r2["spirits"]) == 15, "apply_spirits: overflow carries forward")
-	var r3: Dictionary = CombatMathScript.apply_spirits(0, 200, ArmorStateScript.Tier.BOXERS, cfg)
-	check(int(r3["upgrades"]) == 2 and int(r3["spirits"]) == 120, "apply_spirits: capped at gold (2 upgrades max)")
-	var r4: Dictionary = CombatMathScript.apply_spirits(10, 50, ArmorStateScript.Tier.GOLD, cfg)
-	check(int(r4["upgrades"]) == 0 and int(r4["spirits"]) == 60, "apply_spirits: gold banks without consuming")
-	var r5: Dictionary = CombatMathScript.apply_spirits(0, 100, ArmorStateScript.Tier.DEAD, cfg)
-	check(int(r5["upgrades"]) == 0 and int(r5["spirits"]) == 100, "apply_spirits: dead never upgrades")
+	# --- apply_spirits soul charge pool (pure, Part 1) ---
+	# REWRITTEN: the old checks asserted spirits auto-reforge
+	# armor tiers. Kazuo's no-auto-heal rule (Part 1) removes
+	# that entirely — spirits now bank as Soul Weapon charges
+	# and the pool caps at a full gauge (3 charges x 20 = 60).
+	check(CombatMathScript.apply_spirits(0, 40, cfg) == 40, "apply_spirits: gains bank in full (no armor conversion)")
+	check(CombatMathScript.apply_spirits(30, 25, cfg) == 55, "apply_spirits: pool accumulates across gains")
+	check(CombatMathScript.apply_spirits(0, 200, cfg) == 60, "apply_spirits: pool caps at a full gauge (60)")
+	check(CombatMathScript.apply_spirits(10, -5, cfg) == 10, "apply_spirits: negative gains ignored (fail-closed)")
+	check(CombatMathScript.soul_charges(0, cfg) == 0 and CombatMathScript.soul_charges(19, cfg) == 0
+			and CombatMathScript.soul_charges(20, cfg) == 1 and CombatMathScript.soul_charges(59, cfg) == 2
+			and CombatMathScript.soul_charges(60, cfg) == 3, "soul_charges: whole charges floor out of the pool")
+
+	# --- ArsenalState (pure, Part 1) ---
+	var ars = ArsenalStateScript.new()
+	check(ars.equipped == ArsenalStateScript.IRON_BASTARD and ars.is_unlocked(ArsenalStateScript.IRON_BASTARD),
+			"arsenal: iron bastard unlocked + equipped by default")
+	check(not ars.is_unlocked(ArsenalStateScript.SOUL_GREATSWORD), "arsenal: soul greatsword starts locked")
+	check(not ars.equip(ArsenalStateScript.SOUL_GREATSWORD) and ars.equipped == ArsenalStateScript.IRON_BASTARD,
+			"arsenal: cannot equip a locked weapon (fail-closed)")
+	var iron_stats: Dictionary = ars.weapon_stats(ArsenalStateScript.IRON_BASTARD, cfg)
+	check(approx(float(iron_stats["damage_mult"]), 1.3) and approx(float(iron_stats["range_bonus"]), 0.25)
+			and not bool(iron_stats["shatter"]), "arsenal: iron bastard stats (1.3x, +0.25 range, guard-break heavy)")
+	var gs_stats: Dictionary = ars.weapon_stats(ArsenalStateScript.SOUL_GREATSWORD, cfg)
+	check(approx(float(gs_stats["damage_mult"]), 1.85) and approx(float(gs_stats["range_bonus"]), 0.65)
+			and bool(gs_stats["shatter"]) and float(gs_stats["min_dot"]) < float(iron_stats["min_dot"]),
+			"arsenal: soul greatsword stats (1.85x, +0.65 range, wide cleave, shatter)")
+	check(ars.unlock(ArsenalStateScript.SOUL_GREATSWORD) and not ars.unlock(ArsenalStateScript.SOUL_GREATSWORD),
+			"arsenal: unlock fires once, duplicate is a no-op")
+	check(ars.equip(ArsenalStateScript.SOUL_GREATSWORD) and ars.equipped == ArsenalStateScript.SOUL_GREATSWORD,
+			"arsenal: unlocked greatsword equips")
+	# In-memory save/load round-trip (the disk path is skipped
+	# headless by design, so this is the persistence contract).
+	var ars2 = ArsenalStateScript.new()
+	ars2.deserialize(ars.serialize())
+	check(ars2.is_unlocked(ArsenalStateScript.SOUL_GREATSWORD)
+			and ars2.equipped == ArsenalStateScript.SOUL_GREATSWORD,
+			"arsenal: save/load round-trip preserves the greatsword unlock + equip")
+	var ars3 = ArsenalStateScript.new()
+	ars3.deserialize({"unlocked": [], "equipped": ArsenalStateScript.SOUL_GREATSWORD})
+	check(ars3.equipped == ArsenalStateScript.IRON_BASTARD and ars3.is_unlocked(ArsenalStateScript.IRON_BASTARD),
+			"arsenal: corrupt save falls back to the iron bastard (fail-closed)")
 
 	# --- StageScore: mastery rank tiers ---
 	check(StageScoreScript.compute_rank(12, 12, 4, 4, 0) == "S", "rank S: all secrets, 100% kills, no deaths")
 	check(StageScoreScript.compute_rank(11, 12, 4, 4, 0) == "S", "rank S: 90%+ kills still S")
 	check(StageScoreScript.compute_rank(12, 12, 4, 4, 1) == "A", "rank: one death drops S to A")
 	check(StageScoreScript.compute_rank(9, 12, 3, 4, 1) == "A", "rank A: 75% secrets + 75% kills + <=1 death")
+	# --- StageScore completion % (2026-12-01) ---
+	check(StageScoreScript.completion_percent(12, 12, 4, 4) == 100, "completion: full clear is 100%")
+	check(StageScoreScript.completion_percent(0, 12, 0, 4) == 0, "completion: nothing done is 0%")
+	check(StageScoreScript.completion_percent(6, 12, 2, 4) == 50, "completion: half of each is 50%")
+	check(StageScoreScript.completion_percent(14, 34, 1, 9) == 26, "completion: Kazuo's clear (14/34, 1/9) reads 26%")
 	check(StageScoreScript.compute_rank(9, 12, 3, 4, 2) == "B", "rank: two deaths drops A to B")
 	check(StageScoreScript.compute_rank(6, 12, 0, 4, 3) == "B", "rank B: 50% kills")
 	check(StageScoreScript.compute_rank(5, 12, 4, 4, 0) == "C", "rank C: cleared under 50% kills")
@@ -238,6 +304,15 @@ func _initialize() -> void:
 	check(sl.call([Vector2(0.1, 0), Vector2(0.0, -0.8), Vector2(0.3, 0.3)]) == Vector2(0, -0.8),
 			"strongest_look: the pushed pad wins across devices")
 	check(sl.call([]) == Vector2.ZERO, "strongest_look: no pads reads zero")
+
+	# --- Debug cue log: snapshot diff over AudioManager.cue_log ---
+	var ne = DebugCueLogScript.new_entries
+	check(ne.call([], ["a", "b"]) == ["a", "b"], "cue log diff: first snapshot takes everything")
+	check(ne.call(["a", "b"], ["a", "b"]) == [], "cue log diff: unchanged snapshot yields nothing")
+	check(ne.call(["a", "b"], ["a", "b", "c"]) == ["c"], "cue log diff: appended cue detected")
+	check(ne.call(["a", "b", "c"], ["b", "c", "d", "e"]) == ["d", "e"],
+			"cue log diff: capped log (front popped) still finds the new cues")
+	check(ne.call(["x"], []) == [], "cue log diff: emptied log yields nothing")
 
 	_scene_checks.call_deferred()
 
@@ -380,6 +455,34 @@ func _scene_checks() -> void:
 	check(PlayerInputScript.RAW_BUTTONS["jump"] == JOY_BUTTON_A
 			and PlayerInputScript.RAW_BUTTONS["attack"] == JOY_BUTTON_X,
 			"raw pad layer: face buttons use the standard indices")
+
+	# --- Cross-to-interact context split (player_input + controller) ---
+	var jpi = PlayerInputScript.jump_press_interacts
+	check(jpi.call(true, true), "interact split: prompt up + grounded -> the jump press interacts")
+	check(not jpi.call(true, false), "interact split: airborne press always jumps (stale prompt cannot eat it)")
+	check(not jpi.call(false, true), "interact split: no prompt -> the press jumps")
+	check(not jpi.call(false, false), "interact split: no prompt + airborne -> the press jumps")
+	var ip = load("res://src/entities/player/player.tscn").instantiate()
+	root.add_child(ip)
+	var fake_ix = FakeInteractable.new()
+	root.add_child(fake_ix)
+	check(not ip.interact_prompt_active() and not ip.do_interact_press() and fake_ix.hits == 0,
+			"interact delivery: no registration -> press is not an interact")
+	ip.register_interactable(fake_ix)
+	check(ip.interact_prompt_active(), "interact delivery: registration raises the prompt state")
+	ip.jump_buffer_age = -1.0
+	check(ip.do_interact_press() and fake_ix.hits == 1, "interact delivery: press fires the interactable once")
+	check(ip.jump_buffer_age < 0.0, "interact delivery: the press did not buffer a jump")
+	check(not ip.interact_prompt_active() and not ip.do_interact_press() and fake_ix.hits == 1,
+			"interact delivery: registration consumed - the next press jumps normally")
+	ip.register_interactable(fake_ix)
+	ip.unregister_interactable(fake_ix)
+	check(not ip.interact_prompt_active() and not ip.do_interact_press() and fake_ix.hits == 1,
+			"interact delivery: walking away (unregister) disarms the split")
+	ip.do_jump_press()
+	check(ip.jump_buffer_age == 0.0, "interact delivery: prompt-free do_jump_press still buffers the jump")
+	fake_ix.queue_free()
+	ip.queue_free()
 	var hero_p = load("res://src/entities/player/player.tscn").instantiate()
 	root.add_child(hero_p)
 	var ha = hero_p.get_node("HeroAnim")
@@ -467,10 +570,17 @@ func _scene_checks() -> void:
 	var dir2 = CombatDirectorScript.new()
 	check(dir2.try_acquire(ea1, cfg) and dir2.attacker_count() == 1, "director: a lone enemy always gets a token")
 
-	# --- Combo cadence + plunge magnetism (Phase B) ---
-	check(cfg.combo_durations == [0.26, 0.28, 0.44] and cfg.combo_active_starts == [0.06, 0.07, 0.14]
-			and cfg.combo_active_ends == [0.14, 0.15, 0.24] and cfg.combo_ranges == [2.0, 2.1, 2.4],
+	# --- Combo cadence + plunge magnetism (Phase B; cadence
+	# rebalanced 2026-12-01 at Kazuo's playtest: Square chained
+	# too fast and Triangle at 0.52 s made Square pointless — the
+	# light chain slowed a step, the chop became a committed
+	# 0.85 s / 30 dmg swing, and Heavy -> Light mixing was added) ---
+	check(cfg.combo_durations == [0.3, 0.32, 0.48] and cfg.combo_active_starts == [0.07, 0.08, 0.16]
+			and cfg.combo_active_ends == [0.16, 0.17, 0.27] and cfg.combo_ranges == [2.0, 2.1, 2.4],
 			"combo cadence arrays live in tuning")
+	check(cfg.heavy_chop_duration == 0.85 and cfg.heavy_chop_active_at == 0.4
+			and cfg.heavy_chop_active_end == 0.5 and cfg.heavy_chop_damage == 30,
+			"heavy chop is a slow committed swing (tuning)")
 	var mv1: Vector3 = MovementMathScript.plunge_magnet_velocity(Vector3(0, 5, 0), Vector3(1.5, 0, 0), 6.0, 1.0 / 60.0)
 	check(mv1.x > 0.0 and approx(mv1.z, 0.0) and mv1.length() <= 6.01, "plunge magnet: steers toward the target at capped speed")
 	check(MovementMathScript.plunge_magnet_velocity(Vector3(2, 5, 2), Vector3(2, 0, 2), 6.0, 1.0 / 60.0) == Vector3.ZERO,

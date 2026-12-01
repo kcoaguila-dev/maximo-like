@@ -18,6 +18,9 @@ func _physics_process(delta: float) -> void:
 			var d: float = Vector2(p.global_position.x - global_position.x, p.global_position.z - global_position.z).length()
 			if absf(d - radius) < 0.55 and p.is_on_floor():
 				hit_done = true
-				p.take_damage(1, source_pos)
+				# "shockwave" kind: dodge-roll i-frames do not
+				# protect (see PlayerDamage.take_damage) — the
+				# grounded check above is the jump answer.
+				p.take_damage(1, source_pos, "shockwave")
 	if radius >= max_radius:
 		queue_free()

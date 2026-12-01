@@ -28,9 +28,9 @@ func shot(label: String) -> void:
 	log_line("SHOT " + path)
 
 func state_line(tag: String) -> void:
-	log_line("[%s] pos=%s armor_tier=%d kills=%d deaths=%d spirits=%d gold=%d charges=%.1f" % [
+	log_line("[%s] pos=%s armor_tier=%d kills=%d deaths=%d spirits=%d gold=%d shield=%.1f" % [
 		tag, str(p.global_position), p.armor.tier, stage.kills, stage.deaths,
-		p.spirits, p.unbanked_gold, p.throw_charges])
+		p.spirits, p.unbanked_gold, p.shield_durability])
 
 func steer_toward(target: Vector3, speed_scale: float = 1.0) -> void:
 	var d: Vector3 = target - p.global_position
@@ -138,7 +138,7 @@ func fight(timeout_s: float = 30.0, radius: float = 11.0) -> void:
 			log_line("  ARMOR LOST -> tier %d (fighting %s)" % [tier_seen, e.name])
 		var d: float = p.global_position.distance_to(e.global_position)
 		# Flying or turret targets at range: boomerang answers.
-		if d > 2.6 and d < 8.5 and p.throw_charges >= 1.0 and (e is BelfryCrow or e is GraveSpitter):
+		if d > 2.6 and d < 8.5 and p.shield_durability > 0.0 and not p.shield_broken and (e is BelfryCrow or e is GraveSpitter):
 			if p.rig.lock_target != e:
 				p.rig.lock_target = e
 			p.try_throw_shield()
@@ -235,7 +235,7 @@ func _run() -> void:
 	state_line("Terrace2")
 	# Snipe Bell1 with the boomerang (needs a charge; farm one if empty).
 	var bell1: Node = stage.get_node("Bell1")
-	if p.throw_charges < 1.0:
+	if p.shield_durability <= 0.0 or p.shield_broken:
 		log_line("  no throw charge for Bell1 — gate may stay shut")
 	else:
 		p.rig.lock_target = bell1

@@ -17,6 +17,8 @@ var skel: Skeleton3D
 var knight: Node3D
 var sword_mesh: Node3D
 var shield_mesh: Node3D
+var soul_mesh: Node3D
+var _soul_equipped_seen: String = ""
 var core: MeshInstance3D
 var core_mat: StandardMaterial3D
 var tinted: Array = []
@@ -51,6 +53,7 @@ func _ready() -> void:
 	bone_chest = skel.find_bone("chest")
 	sword_mesh = player.get_node("BodyPivot/Visual/SwordMesh") as Node3D
 	shield_mesh = player.get_node("BodyPivot/Visual/ShieldMesh") as Node3D
+	soul_mesh = player.get_node_or_null("BodyPivot/Visual/SoulSwordMesh") as Node3D
 	core = player.get_node("BodyPivot/Visual/BoxersSet/EmberCore") as MeshInstance3D
 	core_mat = core.material_override as StandardMaterial3D
 	tex = load("res://assets/packs/hero/knight_texture.png") as Texture2D
@@ -128,6 +131,85 @@ func _ignite_sword() -> void:
 	_flame.mesh = quad
 	sword_mesh.add_child(_flame)
 	_flame.position = Vector3(0, 0.38, 0)
+
+## Soul Weapon carry (Part 1): the dormant blade rides the
+## chest bone across the knight's back; drawn (or mid-draw) it
+## follows the sword hand and the plain 1H sword hides. The
+## Soul Greatsword wears a spectral cyan-amber emission; the
+## Iron Bastard stays plain steel. A soul flare particle burst
+## rides the blade for exactly the draw state's duration.
+var _soul_flare: CPUParticles3D = null
+
+var SOUL_BACK_OFFSET := Transform3D(
+		Basis.from_euler(Vector3(2.2, 0.0, -0.9)), Vector3(-0.02, 0.10, 0.33))
+
+func _build_soul_flare() -> void:
+	if soul_mesh == null or _soul_flare != null:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.albedo_texture = load("res://assets/textures/flame_soft.png")
+	mat.albedo_color = Color(0.55, 0.90, 1.0, 0.85)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.15, 0.15)
+	quad.material = mat
+	_soul_flare = CPUParticles3D.new()
+	_soul_flare.name = "SoulFlare"
+	_soul_flare.amount = 16
+	_soul_flare.lifetime = 0.4
+	_soul_flare.local_coords = true
+	_soul_flare.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	_soul_flare.emission_box_extents = Vector3(0.03, 0.4, 0.03)
+	_soul_flare.direction = Vector3(0, 1, 0)
+	_soul_flare.spread = 20.0
+	_soul_flare.gravity = Vector3(0, 0.5, 0)
+	_soul_flare.initial_velocity_min = 0.25
+	_soul_flare.initial_velocity_max = 0.55
+	_soul_flare.mesh = quad
+	_soul_flare.emitting = false
+	soul_mesh.add_child(_soul_flare)
+	_soul_flare.position = Vector3(0, 0.4, 0)
+
+func _apply_soul_material() -> void:
+	if soul_mesh == null or player.arsenal == null:
+		return
+	var id: String = player.arsenal.equipped
+	if id == _soul_equipped_seen:
+		return
+	_soul_equipped_seen = id
+	for mi in soul_mesh.find_children("", "MeshInstance3D", true, false):
+		if id == ArsenalState.SOUL_GREATSWORD:
+			var src: Material = mi.get_active_material(0)
+			if src is StandardMaterial3D:
+				var dup: StandardMaterial3D = src.duplicate()
+				dup.albedo_color = Color(1.0, 0.88, 0.62)
+				dup.emission_enabled = true
+				dup.emission = Color(0.45, 0.85, 1.0)
+				dup.emission_energy_multiplier = 1.8
+				mi.material_override = dup
+		else:
+			mi.material_override = null
+
+func _follow_soul_weapon(st: String) -> void:
+	if soul_mesh == null:
+		return
+	_apply_soul_material()
+	_build_soul_flare()
+	var drawn: bool = player.soul_weapon_active or st == "draw_soul_weapon"
+	if drawn:
+		_follow(soul_mesh, bone_sword, Transform3D.IDENTITY)
+		if sword_mesh != null:
+			sword_mesh.visible = false
+	else:
+		_follow(soul_mesh, bone_chest, SOUL_BACK_OFFSET)
+		if sword_mesh != null:
+			sword_mesh.visible = true
+	if _soul_flare != null:
+		_soul_flare.emitting = st == "draw_soul_weapon"
 
 func _apply_tier() -> void:
 	if player.armor == null:
@@ -223,6 +305,10 @@ func _desired() -> String:
 			return COMBO_CLIPS[clampi(player.combo_step, 0, 2)]
 		"heavy_chop":
 			return "2H_Melee_Attack_Chop"
+		"draw_soul_weapon":
+			return "2H_Melee_Attack_Chop"
+		"soul_swing":
+			return "2H_Melee_Attack_Chop"
 		"plunge":
 			return "1H_Melee_Attack_Stab"
 		"guard":
@@ -244,6 +330,7 @@ func _process(delta: float) -> void:
 	knight.rotation.x = move_toward(knight.rotation.x, target_pitch, delta * 9.0)
 	_follow(sword_mesh, bone_sword, Transform3D.IDENTITY)
 	_follow(shield_mesh, bone_shield, Transform3D.IDENTITY)
+	_follow_soul_weapon(st)
 	_follow(core, bone_chest, Transform3D(Basis.IDENTITY, Vector3(0, 0.10, 0.21)))
 	if player.armor != null and player.armor.tier == ArmorState.Tier.BOXERS:
 		core_mat.emission_energy_multiplier = 2.5 + sin(time * 5.0) * 1.2
@@ -273,10 +360,14 @@ func _process(delta: float) -> void:
 			# tuning (Phase B cadence; apex ~hit frame).
 			var step: int = clampi(player.combo_step, 0, player.cfg.combo_durations.size() - 1)
 			_play_timed(want, player.cfg.combo_durations[step], 1.8, 4.2)
-		elif st == "heavy_chop":
+		elif st == "heavy_chop" or st == "soul_swing":
 			# The full overhead windup + slam inside the 0.52 s
 			# window, apex aligned to heavy_chop_active_at.
 			_play_timed(want, player.cfg.heavy_chop_duration, 1.4, 3.2, 0.05)
+		elif st == "draw_soul_weapon":
+			# The chop clip's raise reads as the committed draw,
+			# squeezed into the draw window.
+			_play_timed(want, player.cfg.soul_draw_duration, 1.0, 4.0, 0.05)
 		elif st == "dodge":
 			_play_timed(want, player.cfg.dodge_duration, 1.0, 5.0)
 		else:

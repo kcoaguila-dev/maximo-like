@@ -13,7 +13,7 @@ extends RefCounted
 const RAW_BUTTONS: Dictionary = {"jump": JOY_BUTTON_A, "attack": JOY_BUTTON_X,
 		"dodge": JOY_BUTTON_B, "plunge": JOY_BUTTON_Y,
 		"guard": JOY_BUTTON_LEFT_SHOULDER, "shield_throw": JOY_BUTTON_RIGHT_SHOULDER,
-		"lock_on": JOY_BUTTON_RIGHT_STICK}
+		"lock_on": JOY_BUTTON_RIGHT_STICK, "soul_weapon_toggle": JOY_BUTTON_DPAD_RIGHT}
 
 var _prev: Dictionary = {}
 
@@ -55,7 +55,14 @@ func poll(p, delta: float) -> void:
 		mv = raw_mv
 	p.set_move(mv)
 	if _just("jump"):
-		p.do_jump_press()
+		# Cross context split (the Triangle pattern): with an
+		# actionable interact prompt up and the knight grounded,
+		# the jump press interacts instead of jumping. Airborne
+		# presses and prompt-free presses always jump.
+		if jump_press_interacts(p.interact_prompt_active(), p.is_on_floor()):
+			p.do_interact_press()
+		else:
+			p.do_jump_press()
 	if _just("plunge"):
 		# Triangle / C: Air Plunge in mid-air, Heavy Overhead
 		# Chop while grounded — one button, floor decides.
@@ -75,6 +82,8 @@ func poll(p, delta: float) -> void:
 		p.try_throw_shield()
 	if _just("dodge"):
 		p.do_dodge_press()
+	if _just("soul_weapon_toggle"):
+		p.do_soul_weapon_press()
 	if _just("lock_on"):
 		p.toggle_lock_on()
 	# Right-stick camera: poll EVERY connected joypad (the old code
@@ -118,6 +127,15 @@ static func _ensure_cam_actions() -> void:
 			ev.axis = d[1]
 			ev.axis_value = d[2]
 			InputMap.action_add_event(d[0], ev)
+
+## Pure helper (unit-tested): the Cross/jump context split.
+## A jump press becomes an interact press only while an
+## actionable interact prompt is registered AND the knight
+## is grounded; every other press jumps. Applies to the jump
+## action however it was pressed (Cross, Space) — the prompt
+## state is what decides, not the device.
+static func jump_press_interacts(prompt_up: bool, grounded: bool) -> bool:
+	return prompt_up and grounded
 
 ## Pure helper (unit-tested): the longest vector wins, so a resting
 ## pad never overrides the one actually being pushed.

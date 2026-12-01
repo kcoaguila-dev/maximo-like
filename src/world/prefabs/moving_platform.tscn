@@ -4,7 +4,7 @@
 [ext_resource type="PackedScene" path="res://assets/packs/dungeon/floor_tile_large.gltf.glb" id="2"]
 
 [sub_resource type="BoxShape3D" id="shape"]
-size = Vector3(2.4, 0.4, 2.6)
+size = Vector3(2.4, 0.35, 2.4)
 
 [node name="MovingPlatform" type="AnimatableBody3D"]
 sync_to_physics = true
@@ -14,4 +14,4 @@ script = ExtResource("1")
 shape = SubResource("shape")
 
 [node name="Mesh" parent="." instance=ExtResource("2")]
-transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 0.65, 0, 0.15, 0)
+transform = Transform3D(0.6, 0, 0, 0, 1, 0, 0, 0, 0.6, 0, 0.15, 0)

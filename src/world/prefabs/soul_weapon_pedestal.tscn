@@ -1,0 +1,31 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://src/world/prefabs/soul_weapon_pedestal.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/packs/skeletons/weapons/Skeleton_Blade.gltf" id="2"]
+
+[sub_resource type="StandardMaterial3D" id="mat_stone"]
+albedo_color = Color(0.32, 0.33, 0.38, 1)
+roughness = 0.95
+
+[sub_resource type="CylinderMesh" id="mesh_plinth"]
+material = SubResource("mat_stone")
+top_radius = 0.42
+bottom_radius = 0.58
+height = 1.05
+radial_segments = 10
+
+[node name="SoulWeaponPedestal" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Plinth" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.52, 0)
+mesh = SubResource("mesh_plinth")
+
+[node name="Sword" parent="." instance=ExtResource("2")]
+transform = Transform3D(-1.6, 0, 0, 0, 1.6, 0, 0, 0, -1.6, 0, 1.75, 0)
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
+light_color = Color(0.55, 0.9, 1, 1)
+light_energy = 1.6
+omni_range = 3.2

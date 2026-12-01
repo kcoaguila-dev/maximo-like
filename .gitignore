@@ -6,3 +6,4 @@ playtest_shots/
 build/
 
 __pycache__/
+.mcp/

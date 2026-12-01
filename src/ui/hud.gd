@@ -1,29 +1,22 @@
 extends CanvasLayer
 ## Gothic HUD: signal-driven only, zero gameplay logic. All top-left
-## art is drawn by HudArt (medallion / pips / bars / chevrons / coin);
+## art is drawn by HudArt (medallion / pips / bars / coin);
 ## the hidden summary Label remains the plain-text readout the tests
 ## read. Display names only: ArmorState BOXERS reads as EMBER.
 
 const TIER_NAMES: Array = ["DEAD", "EMBER", "SILVER", "GOLD"]
-const RELIC_NAMES: Dictionary = {"flameblade": "FLAMEBLADE",
-		"storm_boomerang": "STORM BOOMERANG", "quake_plunge": "QUAKE PLUNGE",
-		"glass_ember": "GLASS EMBER"}
-const SYNERGY_NAMES: Dictionary = {"cinder_quake": "CINDER QUAKE",
-		"cinder_disc": "CINDER DISC", "tempest_counter": "TEMPEST COUNTER"}
-const SYNERGY_BLURBS: Dictionary = {
-	"cinder_quake": "SYNERGY - YOUR QUAKE PLUNGE LEAVES BURNING GROUND",
-	"cinder_disc": "SYNERGY - YOUR THROWS BURN AND THE CHAIN LIGHTNING IGNITES",
-	"tempest_counter": "SYNERGY - PERFECT PARRIES ANSWER WITH CHAIN LIGHTNING",
-}
 const FONT_B := preload("res://assets/fonts/Cinzel-Bold.ttf")
 const FONT_R := preload("res://assets/fonts/Cinzel-Regular.ttf")
 
 var player: Node = null
 var toast: Label = null
 var prompt_label: Label = null
+var key_prompt: Control = null
+var key_prompt_title: Label = null
+var key_prompt_sub: Label = null
 var banner_title: Label = null
 var banner_sub: Label = null
-var _banner_tween: Tween = null
+var banners: HudBanners = null
 var _toast_left: float = 0.0
 var death_rect: ColorRect = null
 var death_banner: Label = null
@@ -51,21 +44,34 @@ func _ready() -> void:
 	add_to_group("hud")
 	_build_toast()
 	_build_prompt()
-	_build_banner()
+	_build_key_prompt()
+	banners = HudBanners.new()
+	add_child(banners)
+	banners.build()
+	banner_title = banners.title_label
+	banner_sub = banners.sub_label
 	_build_death_overlay()
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() > 0:
 		player = ps[0]
 		player.armor_changed.connect(_refresh2)
-		player.throw_charges_changed.connect(_refresh2)
 		player.shield_changed.connect(_refresh2)
 		player.spirits_changed.connect(_refresh1)
+		if player.has_signal("soul_weapon_drawn"):
+			player.soul_weapon_drawn.connect(func() -> void: _refresh())
+			player.soul_weapon_sheathed.connect(func() -> void: _refresh())
+			player.arsenal_changed.connect(_refresh1)
 		player.gold_changed.connect(_refresh1)
 		player.lives_changed.connect(_refresh2)
 		player.relic_acquired.connect(_on_relic)
+		if player.has_signal("gate_key_acquired"):
+			player.gate_key_acquired.connect(func() -> void:
+				_refresh()
+				show_banner("BELFRY KEY CLAIMED", "THE SEALED GATE WILL OPEN FOR YOU"))
 		player.life_gained.connect(func() -> void: show_toast("EXTRA LIFE FOUND!"))
 		player.death_begun.connect(_on_death_begun)
 		player.respawned.connect(func() -> void:
+			_refresh()
 			if _death_phase == 1 or _death_phase == 2:
 				_death_phase = 3
 				_death_t = 0.0)
@@ -124,72 +130,78 @@ func set_interact_prompt(text: String) -> void:
 	prompt_label.text = text
 	prompt_label.visible = text != ""
 
-## --- Relic grant banner -----------------------------------------
-## Picking up a relic must SAY what it does (a name-only toast
-## taught Kazuo nothing; he held the storm badge and saw "no
-## visual difference"). Title + one plain line, top-center.
-const RELIC_BLURBS: Dictionary = {
-	"flameblade": "YOUR SWORD BURNS - MELEE HITS DEAL +50%",
-	"storm_boomerang": "YOUR SHIELD THROW CHAINS LIGHTNING TO FOES NEARBY",
-	"quake_plunge": "YOUR PLUNGE SLAMS OUT A SHOCKWAVE",
-	"glass_ember": "CURSED - ARMOR CAPPED AT EMBER (1 HP), MELEE +40%, GAINS X2",
-}
+## Key-required prompt (SealedGate, key mode): a dedicated
+## element above the context-prompt line — the golden key
+## glyph, what is missing, and who holds it. The gate drives
+## it through set_key_prompt; carrying the key unlocks the
+## gate on approach instead (its own banner confirms).
+func _build_key_prompt() -> void:
+	key_prompt = Control.new()
+	key_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	key_prompt.anchor_left = 0.5
+	key_prompt.anchor_right = 0.5
+	key_prompt.anchor_top = 1.0
+	key_prompt.anchor_bottom = 1.0
+	key_prompt.offset_left = -250.0
+	key_prompt.offset_right = 250.0
+	key_prompt.offset_top = -196.0
+	key_prompt.offset_bottom = -132.0
+	key_prompt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_prompt.visible = false
+	add_child(key_prompt)
+	var glyph := KeyGlyph.new()
+	glyph.offset_left = 58.0
+	glyph.offset_top = 12.0
+	glyph.offset_right = 98.0
+	glyph.offset_bottom = 52.0
+	glyph.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_prompt.add_child(glyph)
+	key_prompt_title = Label.new()
+	key_prompt_title.offset_left = 114.0
+	key_prompt_title.offset_right = 500.0
+	key_prompt_title.offset_top = 4.0
+	key_prompt_title.offset_bottom = 32.0
+	key_prompt_title.add_theme_font_override("font", FONT_B)
+	key_prompt_title.add_theme_font_size_override("font_size", 20)
+	key_prompt_title.add_theme_color_override("font_color", Color(0.98, 0.62, 0.30))
+	key_prompt_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	key_prompt_title.add_theme_constant_override("shadow_offset_x", 2)
+	key_prompt_title.add_theme_constant_override("shadow_offset_y", 2)
+	key_prompt_title.text = "BELFRY KEY REQUIRED"
+	key_prompt_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_prompt.add_child(key_prompt_title)
+	key_prompt_sub = Label.new()
+	key_prompt_sub.offset_left = 114.0
+	key_prompt_sub.offset_right = 500.0
+	key_prompt_sub.offset_top = 34.0
+	key_prompt_sub.offset_bottom = 58.0
+	key_prompt_sub.add_theme_font_override("font", FONT_R)
+	key_prompt_sub.add_theme_font_size_override("font_size", 14)
+	key_prompt_sub.add_theme_color_override("font_color", Color(0.88, 0.79, 0.52))
+	key_prompt_sub.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.85))
+	key_prompt_sub.add_theme_constant_override("shadow_offset_x", 2)
+	key_prompt_sub.add_theme_constant_override("shadow_offset_y", 2)
+	key_prompt_sub.text = "THE CRYPT CAPTAIN ON THE GATE APPROACH HOLDS IT"
+	key_prompt_sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	key_prompt.add_child(key_prompt_sub)
 
-var _synergies_seen: Dictionary = {}
-
-func _build_banner() -> void:
-	banner_title = _banner_label(30, 118.0)
-	banner_sub = _banner_label(15, 158.0)
-
-func _banner_label(size: int, top: float) -> Label:
-	var l := Label.new()
-	l.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	l.anchor_left = 0.5
-	l.anchor_right = 0.5
-	l.offset_left = -420.0
-	l.offset_right = 420.0
-	l.offset_top = top
-	l.offset_bottom = top + 34.0
-	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_override("font", FONT_B)
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", Color(0.95, 0.82, 0.45))
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	l.add_theme_constant_override("shadow_offset_x", 2)
-	l.add_theme_constant_override("shadow_offset_y", 2)
-	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	l.visible = false
-	add_child(l)
-	return l
-
-func show_relic_banner(relic_id: String) -> void:
-	if banner_title == null or not RELIC_BLURBS.has(relic_id):
+func set_key_prompt(showing: bool) -> void:
+	if key_prompt == null:
 		return
-	_show_banner(str(RELIC_NAMES.get(relic_id, relic_id.to_upper())), str(RELIC_BLURBS[relic_id]))
+	key_prompt.visible = showing
+
+## --- Relic grant banner (component: hud_banners.gd) ------------
+func show_relic_banner(relic_id: String) -> void:
+	if banners != null:
+		banners.show_relic_banner(relic_id)
 
 func show_synergy_banner(synergy_id: String) -> void:
-	if banner_title == null or not SYNERGY_BLURBS.has(synergy_id):
-		return
-	_show_banner(str(SYNERGY_NAMES.get(synergy_id, synergy_id.to_upper())), str(SYNERGY_BLURBS[synergy_id]))
+	if banners != null:
+		banners.show_synergy_banner(synergy_id)
 
-func _show_banner(title_text: String, sub_text: String) -> void:
-	banner_title.text = title_text
-	banner_sub.text = sub_text
-	if _banner_tween != null and _banner_tween.is_valid():
-		_banner_tween.kill()
-	for l in [banner_title, banner_sub]:
-		l.visible = true
-		l.modulate.a = 0.0
-	_banner_tween = create_tween()
-	_banner_tween.tween_property(banner_title, "modulate:a", 1.0, 0.25)
-	_banner_tween.parallel().tween_property(banner_sub, "modulate:a", 1.0, 0.25)
-	_banner_tween.tween_interval(2.6)
-	_banner_tween.tween_property(banner_title, "modulate:a", 0.0, 0.5)
-	_banner_tween.parallel().tween_property(banner_sub, "modulate:a", 0.0, 0.5)
-	_banner_tween.tween_callback(func() -> void:
-		banner_title.visible = false
-		banner_sub.visible = false)
-
+func show_banner(title_text: String, sub_text: String) -> void:
+	if banners != null:
+		banners.show_banner(title_text, sub_text)
 
 func show_toast(text: String) -> void:
 	toast.text = text
@@ -198,16 +210,9 @@ func show_toast(text: String) -> void:
 	_toast_left = 2.2
 
 func _on_relic(relic_id: String) -> void:
-	show_relic_banner(relic_id)
+	if banners != null:
+		banners.note_relic(player, relic_id)
 	_refresh()
-	# Phase C: a grant that completes a synergy is bigger news
-	# than the relic itself — its banner takes the slot.
-	if player != null and player.relics != null:
-		for sid in RelicState.SYNERGIES:
-			if not _synergies_seen.has(sid) and player.relics.has_synergy(sid):
-				_synergies_seen[sid] = true
-				show_synergy_banner(sid)
-				break
 
 func _build_death_overlay() -> void:
 	death_rect = ColorRect.new()
@@ -344,20 +349,27 @@ func _refresh() -> void:
 	var cfg = player.cfg
 	var tier: int = player.armor.tier
 	var hp: int = player.armor.hp(cfg)
-	var full: int = int(floor(player.throw_charges))
 	art.tier = tier
 	art.hp = hp
 	art.shield_frac = clampf(player.shield_durability / maxf(cfg.shield_max_durability, 1.0), 0.0, 1.0)
 	art.shield_broken = player.shield_broken
-	art.throw_full = full
-	art.throw_half = full < 3 and player.throw_charges - full >= 0.5
-	art.spirit_frac = 1.0 if tier >= 3 else clampf(
-			float(player.spirits) / maxf(float(cfg.spirits_per_armor_upgrade), 1.0), 0.0, 1.0)
+	# Soul Weapon charges (Part 1): pips + partial + weapon name.
+	var charges: int = player.soul_charges()
+	art.soul_charges = charges
+	art.soul_max = cfg.soul_weapon_max_charges
+	art.soul_partial = 0.0
+	if charges < cfg.soul_weapon_max_charges and cfg.spirits_per_soul_charge > 0:
+		art.soul_partial = clampf(float(player.spirits - charges * cfg.spirits_per_soul_charge)
+				/ float(cfg.spirits_per_soul_charge), 0.0, 1.0)
+	art.soul_active = player.soul_weapon_active
+	art.soul_name = ArsenalState.display_name(player.arsenal.equipped) if player.arsenal != null else ""
 	art.gold = player.unbanked_gold
 	art.lives = player.lives
+	art.has_key = player.has_gate_key
+	art.key_count = 1 if player.has_gate_key else 0
 	art.relics = player.relics.ids() if player.relics != null else []
 	art.queue_redraw()
-	var spirit_txt: String = "%d (MAX)" % player.spirits if tier >= 3 else "%d/%d" % [player.spirits, cfg.spirits_per_armor_upgrade]
-	label.text = "ARMOR %s (%d HP)   SHIELD %s   THROW %d/%d   SPIRITS %s   GOLD %d" % [
+	label.text = "ARMOR %s (%d HP)   SHIELD %s   SOUL %d/%d %s   GOLD %d" % [
 		TIER_NAMES[tier], hp, "BROKEN" if player.shield_broken else str(int(player.shield_durability)),
-		full, cfg.throw_max_charges, spirit_txt, player.unbanked_gold]
+		charges, cfg.soul_weapon_max_charges,
+		art.soul_name, player.unbanked_gold]

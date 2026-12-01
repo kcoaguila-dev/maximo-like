@@ -47,9 +47,11 @@ func take_hit(damage: int, attacker_pos: Vector3, opts: Dictionary = {}) -> bool
 	var is_plunge: bool = bool(opts.get("plunge", false))
 	var is_heavy: bool = bool(opts.get("heavy", false))
 	# Downward Plunge shatters the shield outright, then bites.
-	if is_plunge and not shield_broken_guard:
+	# So does a Soul Greatsword hit (Part 1: opts.shatter).
+	var is_shatter: bool = is_plunge or bool(opts.get("shatter", false))
+	if is_shatter and not shield_broken_guard:
 		_shatter()
-	if not is_plunge and not shield_broken_guard:
+	if not is_shatter and not shield_broken_guard:
 		var to_attacker: Vector3 = attacker_pos - global_position
 		to_attacker.y = 0.0
 		var fwd: Vector3 = -global_transform.basis.z

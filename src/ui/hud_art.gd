@@ -1,9 +1,10 @@
 extends Control
 ## Borderless gothic HUD art (drawn, no panel): Ember Core medallion,
 ## armor hearts (tier-colored; Kazuo asked for hearts over diamond
-## pips, 2026-11-30 23:29), tapered sapphire shield bar, gold throw
-## chevrons, slim spirit bar, coin + serif numeral. State is pushed
-## in by hud.gd from player signals — this control only draws.
+## pips, 2026-11-30 23:29), tapered sapphire shield bar (notched at
+## the throw thresholds - throws spend this same bar), slim spirit
+## bar, coin + serif numeral. State is pushed in by hud.gd from
+## player signals — this control only draws.
 
 const FONT := preload("res://assets/fonts/Cinzel-Bold.ttf")
 const IRON := Color(0.10, 0.10, 0.13)
@@ -21,11 +22,20 @@ var tier: int = 2
 var hp: int = 2
 var shield_frac: float = 1.0
 var shield_broken: bool = false
-var throw_full: int = 3
-var throw_half: bool = false
-var spirit_frac: float = 0.0
+## Soul Weapon charge display (Part 1): whole charges banked,
+## progress toward the next, the gauge cap, whether the blade
+## is drawn (glow), and the equipped weapon's display name.
+var soul_charges: int = 0
+var soul_partial: float = 0.0
+var soul_max: int = 3
+var soul_active: bool = false
+var soul_name: String = ""
 var gold: int = 0
 var lives: int = 3
+## Belfry Key indicator: drawn only while the knight carries
+## the gate key (hud.gd pushes it in from has_gate_key).
+var has_key: bool = false
+var key_count: int = 0
 var relics: Array = []
 var _pulse: float = 0.0
 
@@ -73,14 +83,25 @@ func _draw() -> void:
 	for i in 3:
 		_heart(Vector2(88 + i * 28, 27), i < hp)
 	_bar(Vector2(84, 47), shield_frac)
-	for i in 3:
-		_chevron(Vector2(94 + i * 28, 79), i < throw_full,
-				i == throw_full and throw_half)
 	_spirit(Vector2(14, 102))
-	_coin(Vector2(22, 124))
-	_lives(Vector2(122, 124))
+	# Gold + Lives row sits a clear ~20 px below the weapon name
+	# (the last meter element, baseline 122): the long SOUL
+	# GREATSWORD name can never reach this row again.
+	_coin(Vector2(22, 148))
+	_lives(Vector2(122, 148))
+	if has_key:
+		_key_badge(Vector2(198, 148))
 	for i in relics.size():
-		_relic_badge(Vector2(24 + i * 30, 156), str(relics[i]))
+		_relic_badge(Vector2(24 + i * 30, 182), str(relics[i]))
+
+## Belfry Key carried: the golden key glyph + xN at the right
+## end of the Gold + Lives row — clear of the lives count
+## (ends near x=163) and of the weapon-name row above it
+## (baseline 122), so the fixed layout cannot collide again.
+func _key_badge(c: Vector2) -> void:
+	KeyGlyph.paint(self, c, 26.0, GOLD)
+	draw_string(FONT, c + Vector2(16, 6), "x%d" % key_count,
+			HORIZONTAL_ALIGNMENT_LEFT, -1.0, 17, Color(0.96, 0.83, 0.42))
 
 ## Life counter beside the gold: a tiny ivory skull crest + xN.
 func _lives(c: Vector2) -> void:
@@ -170,30 +191,44 @@ func _bar(o: Vector2, frac: float) -> void:
 			draw_polyline(line, Color(0.05, 0.05, 0.07), 1.4)
 	full.append(full[0])
 	draw_polyline(full, IRON_LINE, 1.2)
+	# Throw thresholds (unified durability): subtle notch ticks
+	# at 1/3 and 2/3 of the bar - a full bar reads as 3 throws,
+	# and each tick the fill falls past is a throw the shield
+	# can no longer afford.
+	for f in [1.0 / 3.0, 2.0 / 3.0]:
+		var nx: float = o.x + 180.0 * f
+		draw_line(Vector2(nx, o.y + 2.0), Vector2(nx, o.y + 12.0),
+				Color(0.04, 0.05, 0.09, 0.55), 1.2)
 
-func _chevron(c: Vector2, full: bool, half: bool) -> void:
-	var pts := PackedVector2Array([c + Vector2(-12, -7), c + Vector2(0, 2),
-			c + Vector2(12, -7), c + Vector2(12, -2), c + Vector2(0, 7),
-			c + Vector2(-12, -2)])
-	if full:
-		draw_circle(c, 11.0, Color(GOLD, 0.22))
-		draw_colored_polygon(pts, GOLD)
-	elif half:
-		draw_colored_polygon(pts, GOLD.darkened(0.45))
-	else:
-		draw_colored_polygon(pts, DARK)
-		pts.append(pts[0])
-		draw_polyline(pts, Color(IRON_LINE, 0.6), 1.0)
-
+## Soul charges as notched pips (Part 1): one segment per
+## charge on the old spirit bar's footprint, a partial fill
+## creeping through the next segment, and the equipped
+## weapon's name beneath. Drawn, the pips burn bright and
+## pulse — the stance reads at a glance.
 func _spirit(o: Vector2) -> void:
-	draw_rect(Rect2(o, Vector2(180, 6)), DARK)
-	if spirit_frac > 0.01:
-		draw_rect(Rect2(o, Vector2(180.0 * spirit_frac, 6)), CYAN)
-	draw_rect(Rect2(o, Vector2(180, 1.2)), Color(1, 1, 1, 0.18))
+	var total_w: float = 180.0
+	var gap: float = 6.0
+	var n: int = maxi(soul_max, 1)
+	var seg: float = (total_w - gap * float(n - 1)) / float(n)
+	for i in n:
+		var x: float = o.x + float(i) * (seg + gap)
+		var r := Rect2(Vector2(x, o.y), Vector2(seg, 7))
+		draw_rect(r, DARK)
+		var fill: float = 1.0 if i < soul_charges else (soul_partial if i == soul_charges else 0.0)
+		if fill > 0.01:
+			var col: Color = CYAN
+			if soul_active:
+				col = Color(0.65, 0.97, 1.0) * (1.15 + 0.25 * sin(_pulse * 6.0))
+			draw_rect(Rect2(r.position, Vector2(seg * fill, 7)), col)
+		draw_rect(r, Color(IRON_LINE, 0.55), false, 1.0)
+	if soul_name != "":
+		var nc: Color = Color(0.55, 0.92, 1.0) if soul_active else Color(0.62, 0.66, 0.74)
+		draw_string(FONT, o + Vector2(0, 20), soul_name,
+				HORIZONTAL_ALIGNMENT_RIGHT, total_w, 12, nc)
 
 func _coin(c: Vector2) -> void:
 	draw_circle(c, 8.0, Color(0.80, 0.60, 0.18))
 	draw_circle(c, 5.5, GOLD)
 	draw_arc(c, 8.0, 0.0, TAU, 24, Color(0.55, 0.40, 0.10), 1.2)
-	draw_string(FONT, Vector2(38, 130), str(gold), HORIZONTAL_ALIGNMENT_LEFT,
+	draw_string(FONT, Vector2(38, 154), str(gold), HORIZONTAL_ALIGNMENT_LEFT,
 			-1.0, 19, Color(0.96, 0.83, 0.42))

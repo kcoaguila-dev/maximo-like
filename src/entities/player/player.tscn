@@ -59,6 +59,11 @@ mesh = SubResource("mesh_core")
 
 [node name="Shield" parent="BodyPivot/Visual/ShieldMesh" instance=ExtResource("shield")]
 
+[node name="SoulSwordMesh" type="Node3D" parent="BodyPivot/Visual"]
+
+[node name="SoulSword" parent="BodyPivot/Visual/SoulSwordMesh" instance=ExtResource("sword")]
+transform = Transform3D(1.45, 0, 0, 0, 1.45, 0, 0, 0, 1.45, 0, 0, 0)
+
 [node name="CameraRig" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 script = ExtResource("2")

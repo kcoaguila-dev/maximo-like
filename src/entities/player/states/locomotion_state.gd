@@ -12,9 +12,11 @@ func physics_update(p, delta: float) -> String:
 	if p.consume_jump_if_possible():
 		return "aerial"
 	if p.heavy_buffered:
-		return "heavy_chop"
+		# Soul stance drawn: both attack buttons throw the
+		# committed soul cleave instead of sword moves.
+		return "soul_swing" if p.soul_weapon_active else "heavy_chop"
 	if p.attack_buffered:
-		return "melee"
+		return "soul_swing" if p.soul_weapon_active else "melee"
 	if p.guard_held:
 		return "guard"
 	return ""

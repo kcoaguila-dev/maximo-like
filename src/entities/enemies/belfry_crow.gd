@@ -14,13 +14,15 @@ var _t: float = 0.0
 var _angle: float = 0.0
 var _flap: float = 0.0
 var _dive_dir: Vector3 = Vector3.ZERO
+var _dive_from: Vector3 = Vector3.ZERO
+var _dive_span: float = 0.0
 var _hit_done: bool = false
 var _wing_l: Node3D
 var _wing_r: Node3D
 
 func _init() -> void:
 	hp_max = 10
-	aggro_range = 12.0
+	aggro_range = 17.0
 	attack_cooldown = 1.8
 	telegraph_time = 0.55
 	spirit_value = 3
@@ -99,19 +101,31 @@ func _physics_process(delta: float) -> void:
 				windup = -1.0
 				_clear_telegraph()
 				_dive_dir = (player.global_position + Vector3(0, 0.7, 0) - global_position).normalized()
+				_dive_from = global_position
+				_dive_span = global_position.distance_to(player.global_position + Vector3(0, 0.7, 0))
 				_hit_done = false
 				state = "swoop"
 				swoop_started.emit()
 				_t = 0.0
 		"swoop":
 			_t += delta
-			velocity = _dive_dir * 8.5
-			if not _hit_done and global_position.distance_to(player.global_position + Vector3(0, 0.7, 0)) <= 1.2:
+			# Reach fix (Kazuo, 2026-12-01: "crow attack distance
+			# way too short"): the old swoop was a fixed 0.65 s
+			# timer — 5.5 m of travel against a 12 m trigger, so
+			# most dives fell short and broke off. The swoop now
+			# flies its locked span (+2 m past the target), steers
+			# gently onto the player's live position early in the
+			# dive, and catches with a wider 1.7 m sphere.
+			if _t < 0.4 and is_instance_valid(player):
+				var want: Vector3 = (player.global_position + Vector3(0, 0.7, 0) - global_position).normalized()
+				_dive_dir = _dive_dir.slerp(want, clampf(delta * 2.6, 0.0, 1.0)).normalized()
+			velocity = _dive_dir * 9.5
+			if not _hit_done and global_position.distance_to(player.global_position + Vector3(0, 0.7, 0)) <= 1.7:
 				_hit_done = true
 				if player.take_damage(1, global_position) == "parried":
 					take_hit(999, player.global_position, {"heavy": true})
 					return
-			if _t >= 0.65:
+			if global_position.distance_to(_dive_from) >= _dive_span + 2.0 or _t >= 2.2:
 				state = "recover"
 				cooldown = attack_cooldown
 		"recover":

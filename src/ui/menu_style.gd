@@ -102,7 +102,7 @@ static func build_controls(grid: GridContainer) -> void:
 	if not Input.get_connected_joypads().is_empty():
 		rows += [[["LS"], "MOVE (PAD)"], [["RS"], "CAMERA"],
 				[["A"], "JUMP / CONFIRM"], [["B"], "DODGE / BACK"],
-				[["L3"], "SHRINE OFFERINGS"], [["START"], "PAUSE"]]
+				[["A", "L3"], "SHRINE OFFERINGS"], [["START"], "PAUSE"]]
 	for r in rows:
 		var cell := HBoxContainer.new()
 		cell.add_theme_constant_override("separation", 6)

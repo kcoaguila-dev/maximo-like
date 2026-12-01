@@ -38,6 +38,7 @@ var _refusing: bool = false
 func _ready() -> void:
 	add_to_group("breakable")
 	add_to_group("secret")
+	add_to_group("buried_chest")
 	chest_node.visible = false
 	chest_node.position.y = -0.55
 	# Per-instance copy so the seal can breathe a soft amber
@@ -95,14 +96,20 @@ func _physics_process(delta: float) -> void:
 		pop = minf(pop + delta * 2.5, 1.0)
 		chest_node.position.y = -0.55 + 0.55 * pop
 
-## Teaching, same pattern as the sealed gate: stand near a
-## buried chest and the HUD prompt names the move it wants.
+## Teaching, same pattern as the sealed gate: stand ON a buried
+## chest and the HUD prompt names the move it wants. A buried
+## chest is a secret (Kazuo, 2026-12-01): the old 4 m sphere
+## announced it from the next room and through the floor above
+## the trap pit. The prompt now confirms a find — within 1.9 m
+## horizontally and on the same level (|dy| < 1.1) — the faint
+## cracked seal on the ground stays the discovery tell.
 func _update_prompt() -> void:
 	var near: bool = false
 	if not opened:
 		var ps: Array = get_tree().get_nodes_in_group("player")
 		if ps.size() > 0:
-			near = global_position.distance_to((ps[0] as Node3D).global_position) < 4.0
+			var d: Vector3 = (ps[0] as Node3D).global_position - global_position
+			near = Vector2(d.x, d.z).length() < 1.9 and absf(d.y) < 1.1
 	if near == _prompt_on:
 		return
 	_prompt_on = near

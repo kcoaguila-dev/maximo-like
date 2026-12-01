@@ -8,9 +8,18 @@ extends RefCounted
 ## aimed "close enough" still lands on the thing it was aimed at.
 
 var landed_timer: float = -1.0
+## Height where this dive began (Phase E launch bug): the
+## strike may only fire once the knight has genuinely FALLEN
+## into the target — a dive that starts standing on an enemy's
+## capsule (floor-contact flicker routes a buffered plunge
+## press into this state) must land on the capsule, not bounce
+## off it, or the bounce/mantle cycle pinballs the knight and
+## poisons fall_peak_y for the next real landing.
+var _dive_start_y: float = 0.0
 
 func enter(p) -> void:
 	landed_timer = -1.0
+	_dive_start_y = p.global_position.y
 	p.attack_buffered = false
 	p.velocity.x *= 0.2
 	p.velocity.z *= 0.2
@@ -70,7 +79,12 @@ func physics_update(p, delta: float) -> String:
 				p.cfg.plunge_magnet_speed, delta)
 		p.velocity.x = steer.x
 		p.velocity.z = steer.z
-	if p.plunge_strike():
+	# Falling-into-the-target gate: no descent yet means the
+	# "dive" began at the target's own height (standing on it) —
+	# skip the strike and let the floor check below land the
+	# knight on the capsule instead of bouncing him off it.
+	var descended: float = _dive_start_y - p.global_position.y
+	if descended >= p.cfg.plunge_min_dive_descent and p.plunge_strike():
 		return "aerial"
 	if p.is_on_floor():
 		landed_timer = 0.0

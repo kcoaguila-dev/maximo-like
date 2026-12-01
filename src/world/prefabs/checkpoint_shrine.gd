@@ -51,21 +51,41 @@ func _on_body(body: Node) -> void:
 		m.emission_enabled = true
 	_visitor = body
 	_set_prompt(true)
+	# While the prompt is up the knight's jump press is an
+	# interact press (PlayerInput's Cross context split).
+	body.register_interactable(self)
 
 func _on_exit(body: Node) -> void:
 	if body == _visitor:
+		body.unregister_interactable(self)
 		_visitor = null
 		_set_prompt(false)
 
 func _set_prompt(on: bool) -> void:
 	var hud := get_tree().get_first_node_in_group("hud")
 	if hud != null:
-		hud.set_interact_prompt("PRESS F / L3 — SHRINE OFFERINGS" if on else "")
+		hud.set_interact_prompt("PRESS CROSS / F — SHRINE OFFERINGS" if on else "")
+
+## The shared shop entry: the dedicated interact press
+## (F / L3, polled below) and a Cross press delivered through
+## the player's do_interact_press (which calls interact())
+## both land here — one opener, no parallel path. Opening
+## consumes the prompt and the registration, so the next
+## Cross jumps normally.
+func open_shop() -> void:
+	if _visitor == null or _shop == null or _shop.is_open():
+		return
+	_set_prompt(false)
+	_visitor.unregister_interactable(self)
+	_shop.open(_visitor)
+
+## PlayerInput's context split calls this on the registered
+## interactable when a jump press lands with the prompt up.
+func interact() -> void:
+	open_shop()
 
 ## Standing at the shrine, the dedicated interact press opens the
 ## Offerings panel. The free services above never wait for it.
 func _physics_process(_delta: float) -> void:
-	if _visitor != null and _shop != null and not _shop.is_open() \
-			and Input.is_action_just_pressed("interact"):
-		_set_prompt(false)
-		_shop.open(_visitor)
+	if _visitor != null and Input.is_action_just_pressed("interact"):
+		open_shop()

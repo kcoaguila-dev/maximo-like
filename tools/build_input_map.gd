@@ -44,6 +44,11 @@ func _initialize() -> void:
 		"dodge": [key(KEY_SHIFT), joy_btn(JOY_BUTTON_B)],
 		"lock_on": [key(KEY_TAB), mouse(MOUSE_BUTTON_MIDDLE), joy_btn(JOY_BUTTON_RIGHT_STICK), joy_axis(JOY_AXIS_TRIGGER_LEFT, 1.0)],
 		"interact": [key(KEY_F), joy_btn(JOY_BUTTON_LEFT_STICK)],
+		# Soul Weapon toggle: T on keys, D-pad Right on pad —
+		# the standard weapon-swap spot (the D-pad is otherwise
+		# unused; movement is the left stick). Q and LT stay
+		# with plunge and lock-on.
+		"soul_weapon_toggle": [key(KEY_T), joy_btn(JOY_BUTTON_DPAD_RIGHT)],
 	}
 	for action in table:
 		ProjectSettings.set_setting("input/" + action, {"deadzone": 0.2, "events": table[action]})

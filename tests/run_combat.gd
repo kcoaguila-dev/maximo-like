@@ -94,6 +94,7 @@ func _run() -> void:
 	skel_w.hp = skel_w.hp_max  # restore for the combo segment below
 
 	# --- Melee combo kills the skeleton, rewards Grim + spirits + gold ---
+	p.shield_durability = 10.0  # spent bar: the kill must feed it back
 	p.global_position = skel.global_position + Vector3(-1.3, 0.1, 0)
 	face(p, skel.global_position)
 	for i in 20:
@@ -111,7 +112,7 @@ func _run() -> void:
 		swings += 1
 	check(not is_instance_valid(skel) or skel.hp <= 0, "combo kills crypt skeleton")
 	check(swings == 3, "skeleton pops cleanly on the 3rd combo hit (24 HP)")
-	check(p.throw_charges > 0.0, "kill earns throw charge")
+	check(p.shield_durability == 10.0 + p.cfg.shield_kill_restore, "kill restores shield durability (+4)")
 	check(p.spirits > 0 and p.unbanked_gold > 0, "kill pays spirits and gold (boxers/silver rates)")
 
 	# --- Guard blocks frontal damage, shield durability drops ---
@@ -158,7 +159,7 @@ func _run() -> void:
 	await swing_until(p, 26)
 	check(guard_e.hp == ghp, "boneguard shield blocks frontal sword hit")
 	# Plunge from above
-	var charges_before: float = p.throw_charges
+	var dur_before_bounce: float = p.shield_durability
 	guard_e.cooldown = 5.0
 	guard_e.windup = -1.0
 	p.hurt_left = 0.0
@@ -179,7 +180,7 @@ func _run() -> void:
 	for i in 8:
 		await physics_frame
 	check(p.global_position.y > y_at_hit + 0.15, "hitstop preserves plunge bounce velocity (player rises)")
-	check(p.throw_charges > charges_before, "plunge bounce earns throw charge")
+	check(p.shield_durability == dur_before_bounce, "plunge bounce alone restores nothing (only kills and parries feed the shield)")
 
 	# --- Enemy telegraph: windup swells scale + emissive tint ---
 	p.invuln_left = 5.0  # isolate the driver from the boneguard's strike
@@ -231,12 +232,11 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	p.invuln_left = 5.0
 	face(p, skel_far.global_position)
-	p.throw_charges = 2.0
-	p.throw_charges_changed.emit(2.0, 3)
+	p.repair_shield()
 	await physics_frame
-	check(gym.get_node("HUD/Label").text.contains("THROW 2/3"), "HUD shows throw charges")
-	check(p.try_throw_shield(), "throw spends a charge and launches")
-	check(p.throw_charges == 1.0, "throw consumes exactly 1.0 charge")
+	check(gym.get_node("HUD/Label").text.contains("SHIELD 30"), "HUD shows full shield durability")
+	check(p.try_throw_shield(), "throw spends durability and launches")
+	check(p.shield_durability == p.cfg.shield_max_durability - p.cfg.shield_throw_cost, "throw consumes exactly shield_throw_cost durability")
 	for i in 70:
 		await physics_frame
 		if skel_far.hp < skel_far.hp_max:
@@ -249,7 +249,6 @@ func _run() -> void:
 	p.global_position = guard_t.global_position + Vector3(-5, 0.1, 0)
 	p.velocity = Vector3.ZERO
 	face(p, guard_t.global_position)
-	p.throw_charges = 1.0
 	check(p.try_throw_shield(), "second throw launches")
 	for i in 70:
 		await physics_frame
@@ -257,9 +256,22 @@ func _run() -> void:
 			break
 	check(guard_t.shield_durability == 30.0 - p.cfg.throw_damage, "boomerang heavy hit cracks boneguard shield")
 	p.shield_broken = true
-	p.throw_charges = 1.0
-	check(not p.try_throw_shield() and p.throw_charges == 1.0, "broken shield cannot be thrown")
+	var dur_broken: float = p.shield_durability
+	check(not p.try_throw_shield() and p.shield_durability == dur_broken, "broken shield cannot be thrown")
 	p.repair_shield()
+	# Unified durability: a throw that empties the bar breaks
+	# the shield, and the returned disc does not re-arm it.
+	p.shield_durability = p.cfg.shield_throw_cost
+	check(p.try_throw_shield(), "throw at one-throw durability still launches")
+	check(p.shield_broken and p.shield_durability == 0.0, "throw that empties the bar breaks the shield")
+	check(not p.try_throw_shield(), "broken shield cannot be thrown again")
+	for i in 300:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	check(not p.get_node("BodyPivot/Visual/ShieldMesh").visible, "broken shield stays off the arm when the disc returns")
+	p.repair_shield()
+	check(p.get_node("BodyPivot/Visual/ShieldMesh").visible, "shrine repair restores the shield mesh")
 
 	# --- Pogo chain: consecutive bounces escalate, landing resets ---
 	p.armor.tier = 2  # SILVER (no gold shockwave interference)
@@ -283,18 +295,126 @@ func _run() -> void:
 	p.land()
 	check(p.pogo_chain == 0, "landing resets the pogo chain")
 
-	# --- Spirit auto-reforge through the controller ---
+	# --- Spirits charge the Soul Weapon, never armor (Part 1) ---
+	# REWRITTEN: this segment used to assert the spirit
+	# auto-reforge (40 spirits -> SILVER). Kazuo's no-auto-heal
+	# rule removes it: gains bank as soul charges, tier unmoved.
 	p.armor.tier = 1  # BOXERS
 	p.spirits = 0
 	p.add_spirits(40)
-	check(p.armor.tier == 2 and p.spirits == 0, "40 spirits in boxers auto-reforge to silver")
-	p.armor.tier = 1
-	p.spirits = 0
-	p.add_spirits(int(round(20 * p.armor.spirit_multiplier(p.cfg))))  # one 20-spirit kill at the 2x boxers rate
-	check(p.armor.tier == 2 and p.spirits == 0, "boxers 2x spirit rate accelerates the reforge")
+	check(p.armor.tier == 1 and p.spirits == 40 and p.soul_charges() == 2,
+			"spirits bank as soul charges (40 = 2 charges), armor untouched")
+	p.add_spirits(100)
+	check(p.spirits == 60 and p.soul_charges() == 3, "spirit pool caps at a full gauge (3 charges)")
+	# Ember 2x charge rate through the real kill path: a
+	# 10-spirit kill at BOXERS banks 20 (a full charge); the
+	# same kill at SILVER banks 10 (no charge yet).
+	var SoulSkelScene = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	for tier_case in [1, 2]:
+		var ss = SoulSkelScene.instantiate()
+		root.add_child(ss)
+		ss.global_position = p.global_position + Vector3(1.3, 0.1, 0)
+		ss.hp = 10
+		ss.spirit_value = 10
+		ss.move_speed = 0.0
+		ss.cooldown = 999.0
+		await physics_frame
+		p.armor.tier = tier_case
+		p.spirits = 0
+		p.combo_step = 0
+		face(p, ss.global_position)
+		p.perform_swing_hit()
+		check(ss.hp <= 0, "soul-rate dummy dies to one swing (tier case %d)" % tier_case)
+		if tier_case == 1:
+			check(p.spirits == 20 and p.soul_charges() == 1, "ember 2x: a 10-spirit kill banks a full charge")
+		else:
+			check(p.spirits == 10 and p.soul_charges() == 0, "silver 1x: the same kill banks half a charge")
+		ss.queue_free()
+
+	# --- Soul Weapon: committed draw, charge-fed swings (Part 1) ---
+	var sd = SoulSkelScene.instantiate()
+	root.add_child(sd)
+	sd.hp = 500
+	sd.move_speed = 0.0
+	sd.cooldown = 999.0
+	# The pogo segment leaves the knight mid-bounce above two live tanks;
+	# clear them out and settle on open floor before the draw checks.
+	tank1.queue_free()
+	tank2.queue_free()
+	p.global_position = Vector3(3, 0.3, 6)
+	p.velocity = Vector3.ZERO
+	p.do_guard(false)
+	for i in 120:
+		await physics_frame
+		if p.fsm.current_name == "locomotion" and p.is_on_floor():
+			break
+	p.armor.tier = 2  # SILVER
+	p.invuln_left = 0.0
+	# No charge, no draw.
+	p.spirits = 10
+	p.do_soul_weapon_press()
+	check(p.fsm.current_name == "locomotion" and not p.soul_weapon_active, "soul draw refused below one charge")
+	p.spirits = 60
+	# The draw is committed and vulnerable: a hit lands and cancels it.
+	p.do_soul_weapon_press()
+	check(p.fsm.current_name == "draw_soul_weapon" and not p.soul_weapon_active, "draw begins, stance not yet raised")
+	for i in 6:
+		await physics_frame
+	check(p.fsm.current_name == "draw_soul_weapon", "draw still running at 0.1 s (full 0.38 s commitment)")
+	var draw_hit: String = p.take_damage(1, p.global_position + Vector3(1, 0, 0))
+	check(draw_hit == "hurt" and p.armor.tier == 1 and not p.soul_weapon_active,
+			"hit during draw: damage lands (no i-frames) and the draw cancels")
+	for i in 30:
+		await physics_frame
+	p.invuln_left = 0.0
+	p.armor.tier = 2
+	# A clean draw completes into the stance.
+	p.do_soul_weapon_press()
+	for i in 30:
+		await physics_frame
+	check(p.soul_weapon_active and p.fsm.current_name == "locomotion", "clean draw completes: soul stance raised")
+	# Three swings burn the full gauge, one charge each, then auto-sheath.
+	var sd_hp: int = sd.hp
+	for swing_i in 3:
+		sd.global_position = p.global_position + Vector3(1.6, 0.1, 0)
+		sd.velocity = Vector3.ZERO
+		face(p, sd.global_position)
+		p.do_attack_press()
+		# 60 frames: the soul swing rides the heavy chop's timing,
+		# which grew to a committed 0.85 s in the 2026-12-01
+		# rebalance — the old 36-frame budget cut each swing off
+		# before it resolved.
+		for i in 60:
+			await physics_frame
+		check(p.spirits == 60 - 20 * (swing_i + 1), "soul swing %d consumes exactly one charge" % (swing_i + 1))
+	# Hitstop stretches the last swing's tail past the loop's
+	# frame budget; let it fully land before judging the sheath.
+	for i in 24:
+		await physics_frame
+	check(sd.hp < sd_hp - 3 * p.cfg.heavy_chop_damage, "soul swings out-damage the plain heavy chop (weapon multiplier)")
+	check(not p.soul_weapon_active, "auto-sheath when the gauge runs dry")
+	# Early sheath by toggle.
+	p.spirits = 40
+	p.do_soul_weapon_press()
+	for i in 30:
+		await physics_frame
+	check(p.soul_weapon_active, "stance raised again for the early-sheath check")
+	p.do_soul_weapon_press()
+	check(not p.soul_weapon_active and p.spirits == 40, "toggle sheathes early, charges kept")
+	sd.queue_free()
 
 	# --- Gold Flame Finisher: hit 3 = 14 + 4 at extended range ---
-	var guard_f = gym.get_node("Boneguard")
+	# REWRITTEN (attack-cycle pass): fresh sparring partner, placed
+	# explicitly on FloorA. This segment used to borrow the gym's
+	# Boneguard and teleport the player to wherever he happened to
+	# be; with lunging strikes and recovery back-off he now roams
+	# into earlier segments' fights, dies to ambient swings, and
+	# his launched corpse falls out of the world - the player was
+	# teleported into the void after him and void-died during the
+	# plunge setup below (tier reset to Silver, shockwave lost).
+	var guard_f = load("res://src/entities/enemies/shielded_boneguard.tscn").instantiate()
+	gym.add_child(guard_f)
+	guard_f.global_position = Vector3(-5.6, 0.1, 0)
 	guard_f.shield_broken_guard = true  # isolate damage math from the shield
 	p.armor.tier = 3  # GOLD
 	p.combo_step = 2
@@ -305,8 +425,18 @@ func _run() -> void:
 	var ghp_f: int = guard_f.hp
 	p.perform_swing_hit()
 	check(guard_f.hp == ghp_f - 18, "gold finisher deals 14+4=18 at extended range")
+	guard_f.queue_free()
 
 	# --- Gold Sunfire Plunge: shockwave hits a second enemy, no double-hit ---
+	# REWRITTEN (attack-cycle pass): leftover enemies are parked
+	# first. Lunging strikes and recovery back-off make ambient
+	# enemies roam, die and fall out of the world unpredictably;
+	# the plunge math below must run in an empty arena.
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.dead:
+			e.global_position = Vector3(30, 0, 30)
+			e.cooldown = 999.0
+			e.windup = -1.0
 	var skel_scene: PackedScene = load("res://src/entities/enemies/crypt_skeleton.tscn")
 	var sk_a = skel_scene.instantiate()
 	var sk_b = skel_scene.instantiate()
@@ -365,7 +495,7 @@ func _run() -> void:
 	for i in 12:
 		await physics_frame
 	p.repair_shield()
-	p.throw_charges = 1.0
+	p.shield_durability = 20.0  # spent bar: the parry must feed it back
 	p.hurt_left = 0.0
 	p.invuln_left = 0.0
 	# Phase A physical shield: the throw segment's second disc
@@ -383,13 +513,19 @@ func _run() -> void:
 	p.guard_age = 0.05  # inside the 0.20 s parry window
 	var res_p: String = p.take_damage(1, skel_p.global_position)
 	check(res_p == "parried", "blocking inside the parry window returns 'parried'")
-	check(p.shield_durability == dur_full, "parry costs no shield durability")
-	check(p.throw_charges == 1.5, "parry awards +0.5 boomerang charge")
+	check(p.shield_durability == dur_full + p.cfg.shield_parry_restore, "parry costs nothing and restores +8 shield durability")
 	check(skel_p.stagger >= 1.0, "parry staggers the attacker (parry_stagger_seconds)")
 	p.guard_age = 0.5  # outside the window: a normal block
 	var res_b: String = p.take_damage(1, skel_p.global_position)
 	check(res_b == "blocked" and p.shield_durability < dur_full, "late block is a normal block and costs durability")
 	p.do_guard(false)
+	# A broken shield feeds on nothing: restores are for a whole
+	# shield only - repairs stay shrine-only.
+	p.shield_broken = true
+	var dur_broken_parry: float = p.shield_durability
+	p.restore_shield(p.cfg.shield_kill_restore)
+	check(p.shield_durability == dur_broken_parry, "restore does nothing while the shield is broken")
+	p.repair_shield()
 
 	# --- Kinetic pass: heavy launch, combo impulses, dodge/spin, air slash ---
 	# Heavy launch: a heavy hit sets the full launch velocity (non-boss).
@@ -746,7 +882,7 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	face(p, crow3.global_position)
 	crow3.global_position = Vector3(5, 1.3, 2)
-	p.throw_charges = 1.0
+	p.repair_shield()
 	await physics_frame
 	check(p.try_throw_shield(), "shield throw launches at the crow")
 	var crow3_dead: bool = false
@@ -792,7 +928,10 @@ func _run() -> void:
 		# Phase A: the crow3 disc may still be out - no guard
 		# until it lands, so only latch the guard once the arm
 		# is whole again.
-		if not guarding and not p.shield_in_flight and crow4.state == "swoop" and crow4.global_position.distance_to(p.global_position + Vector3(0, 0.7, 0)) < 1.45:
+		if not guarding and not p.shield_in_flight and crow4.state == "swoop" and crow4.global_position.distance_to(p.global_position + Vector3(0, 0.7, 0)) < 1.85:
+			# 1.85: just outside the swoop's 1.7 m catch sphere
+			# (widened 2026-12-01 with the crow reach fix) — the
+			# latest moment a snapped-up guard can still parry.
 			p.do_guard(true)
 			guarding = true
 		if guarding and p.fsm.current_name == "guard":
@@ -1068,6 +1207,268 @@ func _run() -> void:
 	wd4.queue_free()
 	p.invuln_left = 0.0
 
+	# --- Maximo attack cycle: strike phase, whiffs, recovery ---
+	# The strike ALWAYS fires (struck even on a whiff), the cone
+	# re-tests every frame of a decaying lunge, damage lands at
+	# most once per strike, the attacker then backs off — and
+	# its director token frees only when recovery ends.
+	CombatDirector.reset_shared()
+	# Park every leftover enemy out of the arena (suite hygiene,
+	# same pattern as the hitstop preamble): FloorA is the ring.
+	var park_i2: int = 0
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.dead:
+			e.global_position = Vector3(34 + park_i2 * 4, 0, 34)
+			e.cooldown = 999.0
+			e.windup = -1.0
+			park_i2 += 1
+	var CycScene = load("res://src/entities/enemies/crypt_skeleton.tscn")
+	p.armor.tier = ArmorState.Tier.GOLD
+	p.restore_armor()
+	p.hurt_left = 0.0
+	var cyc_hits: Array = [0]
+	var cyc_conn := func(_tier: int, _hp: int) -> void: cyc_hits[0] += 1
+	p.armor_changed.connect(cyc_conn)
+	# (1) Whiff: the strike fires, the player steps out, no damage.
+	var wk = CycScene.instantiate()
+	gym.add_child(wk)
+	wk.global_position = Vector3(-8, 0.3, -3)
+	wk.cooldown = 999.0
+	wk.rotation.y = 0.0  # faces -Z; the knight stands in front
+	p.global_position = wk.global_position + Vector3(0, 0, -1.4)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	for i in 10:
+		await physics_frame
+	var wk_struck: Array = [0]
+	wk.struck.connect(func(_r: float, _s: bool) -> void: wk_struck[0] += 1)
+	var hits_before: int = cyc_hits[0]
+	wk.attack_variant = 0
+	wk.cur_telegraph = 0.05
+	wk.windup = 0.0
+	var stepped: bool = false
+	var wk_recovered: bool = false
+	for i in 70:
+		await physics_frame
+		if wk_struck[0] > 0 and not stepped:
+			stepped = true
+			p.global_position = wk.global_position + Vector3(0, 0, 3.0)
+			p.velocity = Vector3.ZERO
+		if is_instance_valid(wk) and wk.recover_left >= 0.0:
+			wk_recovered = true
+	check(wk_struck[0] == 1, "cycle: the strike always fires at windup end (struck emitted)")
+	check(cyc_hits[0] == hits_before, "cycle: strike whiffs when the player steps out (no damage)")
+	check(wk_recovered, "cycle: a whiffed strike still flows into recovery")
+	wk.queue_free()
+	# (2) Lunge connect: 2.2 m out — beyond the static cone
+	# reach (attack_range + 0.2 = 1.9) but inside the carry of
+	# the decaying 5.0 lunge (~0.45 m over the phase).
+	var lk = CycScene.instantiate()
+	gym.add_child(lk)
+	lk.global_position = Vector3(-4, 0.3, -3)
+	lk.cooldown = 999.0
+	lk.rotation.y = 0.0
+	p.global_position = lk.global_position + Vector3(0, 0, -1.4)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	for i in 10:
+		await physics_frame
+	hits_before = cyc_hits[0]
+	# Step out to lunge-test distance the same frame the
+	# windup starts, so the chase brain never gets a say.
+	p.global_position = lk.global_position + Vector3(0, 0, -2.2)
+	p.velocity = Vector3.ZERO
+	lk.attack_variant = 0
+	lk.cur_telegraph = 0.05
+	lk.windup = 0.0
+	for i in 50:
+		await physics_frame
+	check(cyc_hits[0] == hits_before + 1, "cycle: lunging strike connects beyond static range (the lunge carries the hit)")
+	lk.queue_free()
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	# (3) Exactly once: the knight is pinned inside the cone
+	# for the whole phase with i-frames stripped — only the
+	# strike's own once-per-strike guard can save him.
+	var ok1 = CycScene.instantiate()
+	gym.add_child(ok1)
+	ok1.global_position = Vector3(-8, 0.3, 3)
+	ok1.cooldown = 999.0
+	ok1.rotation.y = 0.0
+	var pin: Vector3 = ok1.global_position + Vector3(0, 0, -1.2)
+	p.global_position = pin
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	for i in 10:
+		await physics_frame
+	hits_before = cyc_hits[0]
+	ok1.attack_variant = 0
+	ok1.cur_telegraph = 0.05
+	ok1.windup = 0.0
+	for i in 45:
+		await physics_frame
+		p.global_position = pin
+		p.velocity = Vector3.ZERO
+		p.invuln_left = 0.0
+		p.hurt_invuln_left = 0.0
+		p.hurt_left = 0.0
+	check(cyc_hits[0] == hits_before + 1, "cycle: a stationary player is hit exactly once per strike")
+	ok1.queue_free()
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	# (4) Recovery: he backs off, cannot re-wind up until the
+	# window ends, then the cycle loops and he attacks again.
+	var rk = CycScene.instantiate()
+	gym.add_child(rk)
+	rk.global_position = Vector3(-4, 0.3, 3)
+	rk.cooldown = 999.0
+	rk.rotation.y = 0.0
+	p.global_position = rk.global_position + Vector3(0, 0, -1.2)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 999.0  # isolate movement: no hurt knockback
+	for i in 10:
+		await physics_frame
+	rk.attack_variant = 0
+	rk.cur_telegraph = 0.05
+	rk.cooldown = 0.0
+	rk.windup = 0.0
+	var rec_start_dist: float = -1.0
+	var rec_later_dist: float = -1.0
+	var rec_frame: int = -1
+	var rec_end_frame: int = -1
+	var second_windup_frame: int = -1
+	var wound_during: bool = false
+	var saw_recovery: bool = false
+	for i in 280:
+		await physics_frame
+		if not is_instance_valid(rk):
+			break
+		var rec_now: bool = rk.recover_left >= 0.0
+		if rec_now:
+			saw_recovery = true
+			if rec_frame < 0:
+				rec_frame = i
+				rec_start_dist = rk.global_position.distance_to(p.global_position)
+			elif rec_later_dist < 0.0 and i >= rec_frame + 20:
+				rec_later_dist = rk.global_position.distance_to(p.global_position)
+		if saw_recovery and not rec_now and rec_end_frame < 0:
+			rec_end_frame = i
+		if rec_end_frame >= 0 and rk.windup >= 0.0 and second_windup_frame < 0:
+			second_windup_frame = i
+		if rk.windup >= 0.0 and (rk._strike_live or rec_now):
+			wound_during = true
+	check(saw_recovery, "cycle: recovery follows the strike phase")
+	check(rec_later_dist > rec_start_dist + 0.25, "cycle: the attacker backs off during recovery")
+	check(not wound_during, "cycle: no re-windup during strike or recovery")
+	check(rec_end_frame > 0 and second_windup_frame > rec_end_frame, "cycle: re-windup only after recovery ends (the loop re-approaches)")
+	rk.queue_free()
+	# (5) Token handoff: with the cap full, a third attacker
+	# cannot wind up until the first finishes RECOVERY — not
+	# merely its strike.
+	CombatDirector.reset_shared()
+	p.invuln_left = 999.0
+	var tk: Array = []
+	for k in 3:
+		var t = CycScene.instantiate()
+		gym.add_child(t)
+		var ang: float = TAU * float(k) / 3.0
+		t.global_position = p.global_position + Vector3(cos(ang) * 1.6, 0, sin(ang) * 1.6)
+		t.cooldown = 0.0
+		tk.append(t)
+	var pair_ready: bool = false
+	for i in 90:
+		await physics_frame
+		var winding: int = 0
+		for t in tk:
+			if is_instance_valid(t) and t.windup >= 0.0:
+				winding += 1
+		if winding == 2:
+			pair_ready = true
+			break
+	check(pair_ready, "cycle tokens: two attackers wind up, the third waits (setup)")
+	var ta = null
+	var tb = null
+	var tc = null
+	for t in tk:
+		if t.windup >= 0.0 and ta == null:
+			ta = t
+		elif t.windup >= 0.0:
+			tb = t
+		else:
+			tc = t
+	if ta != null and tb != null and tc != null:
+		tb.windup = -1.0  # B holds its token but sits the drill out
+		tb.cooldown = 999.0
+		ta.cur_telegraph = 0.05  # A's strike fires almost at once
+		var a_rec_end: int = -1
+		var a_saw_rec: bool = false
+		var c_windup_frame: int = -1
+		var c_early: bool = false
+		for i in 240:
+			await physics_frame
+			if not is_instance_valid(ta) or not is_instance_valid(tc):
+				break
+			if ta.recover_left >= 0.0:
+				a_saw_rec = true
+			if a_saw_rec and ta.recover_left < 0.0 and a_rec_end < 0:
+				a_rec_end = i
+				ta.cooldown = 999.0  # A sits out too: C is next by right
+			if tc.windup >= 0.0:
+				if c_windup_frame < 0:
+					c_windup_frame = i
+				# The token changes hands inside A's recovery-end
+				# processing, so C's windup may share that frame -
+				# but it must never overlap A's live strike/recovery.
+				if ta._strike_live or ta.recover_left >= 0.0:
+					c_early = true
+			if a_rec_end >= 0 and c_windup_frame >= 0:
+				break
+		check(a_rec_end > 0, "cycle tokens: first attacker passes through recovery")
+		check(c_windup_frame >= 0 and not c_early, "cycle tokens: the third attacker winds up only after the first finishes recovery")
+	for t in tk:
+		if is_instance_valid(t):
+			t.queue_free()
+	CombatDirector.reset_shared()
+	# (6) Windup ground sector: visible while winding up, sized
+	# to the variant's true reach, gone the frame the strike begins.
+	var sc = CycScene.instantiate()
+	gym.add_child(sc)
+	sc.global_position = Vector3(-6, 0.3, 0)
+	sc.cooldown = 999.0
+	sc.rotation.y = 0.0
+	p.global_position = sc.global_position + Vector3(0, 0, -1.3)
+	p.velocity = Vector3.ZERO
+	p.invuln_left = 999.0
+	for i in 10:
+		await physics_frame
+	sc.attack_variant = 0
+	sc.windup = 0.0
+	await physics_frame
+	await physics_frame
+	check(sc._sector != null and sc._sector.visible, "sector: ground sector shows during windup")
+	var expect_r: float = sc.attack_range + 0.2 + p.cfg.enemy_strike_lunge_speed * p.cfg.enemy_strike_duration
+	check(absf(sc.strike_sector_radius(0) - expect_r) < 0.001, "sector: radius = hit radius + lunge travel for the variant")
+	check(absf(sc._sector.mesh.get_aabb().size.z - expect_r) < 0.05, "sector: the drawn fan reaches the promised radius")
+	check(sc.strike_sector_radius(1) > expect_r, "sector: the leap-chop sector reaches farther (lunge 7.0 x 0.26 s)")
+	sc.cur_telegraph = 0.05
+	var sector_hidden: bool = false
+	for i in 30:
+		await physics_frame
+		if not sc._sector.visible:
+			sector_hidden = true
+			break
+	check(sector_hidden, "sector: hides the frame the strike begins")
+	sc.queue_free()
+	p.armor_changed.disconnect(cyc_conn)
+	p.invuln_left = 0.0
+
 	# --- Phase C: return-leg hits, mid-air throw, disc ignition ---
 	# (Runs BEFORE any relic grant: ignition here must come from
 	# a brazier, never from the Flameblade.)
@@ -1093,7 +1494,7 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	await physics_frame
 	face(p, ret_a.global_position)
-	p.throw_charges = 3.0
+	p.repair_shield()
 	check(p.try_throw_shield(), "phase C: throw launches on the return-leg row")
 	for i in 90:
 		await physics_frame
@@ -1122,7 +1523,7 @@ func _run() -> void:
 	await physics_frame
 	p.velocity = Vector3(0, -5.0, 0)
 	face(p, p.global_position + Vector3(5, 0, 0))
-	p.throw_charges = 3.0
+	p.repair_shield()
 	check(p.try_throw_shield(), "mid-air throw: launches while airborne")
 	check(absf(p.velocity.y - p.cfg.throw_air_hang_velocity) < 0.001, "mid-air throw: hang-time floors velocity.y at the tuning value")
 	for i in 300:
@@ -1157,7 +1558,7 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	await physics_frame
 	face(p, ign_skel.global_position)
-	p.throw_charges = 3.0
+	p.repair_shield()
 	check(p.try_throw_shield(), "ignition: throw launches along the brazier row")
 	for i in 150:
 		await physics_frame
@@ -1196,7 +1597,7 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	await physics_frame
 	face(p, bell_c.global_position)
-	p.throw_charges = 3.0
+	p.repair_shield()
 	check(p.try_throw_shield(), "bell: plain throw launches")
 	for i in 300:
 		await physics_frame
@@ -1206,7 +1607,7 @@ func _run() -> void:
 	var brz_bell = load("res://src/world/prefabs/brazier_fire.tscn").instantiate()
 	root.add_child(brz_bell)
 	brz_bell.global_position = Vector3(-3, 0.3, -6)
-	p.throw_charges = 3.0
+	p.repair_shield()
 	face(p, bell_c.global_position)
 	check(p.try_throw_shield(), "bell: second throw launches")
 	for i in 150:
@@ -1378,7 +1779,6 @@ func _run() -> void:
 	face(p, st1.global_position)
 	p.rig.lock_target = null  # an old lock-on would steal the throw's aim
 	p.repair_shield()  # an earlier segment left the shield broken
-	p.throw_charges = 2.0
 	p.try_throw_shield()
 	for i in 90:
 		await physics_frame
@@ -1427,9 +1827,8 @@ func _run() -> void:
 	# --- Phase A: the thrown shield is physically gone ---
 	p.rig.lock_target = null
 	p.repair_shield()
-	p.throw_charges = 2.0
 	face(p, p.global_position + Vector3(5, 0, 0))
-	check(p.try_throw_shield(), "throw launches while charges allow")
+	check(p.try_throw_shield(), "throw launches while durability allows")
 	check(p.shield_in_flight, "shield_in_flight set on throw")
 	check(not p.get_node("BodyPivot/Visual/ShieldMesh").visible, "ShieldMesh hidden while the disc is out")
 	p.do_guard(true)
@@ -1474,7 +1873,7 @@ func _run() -> void:
 	p.velocity = Vector3.ZERO
 	await physics_frame
 	face(p, pre_skel.global_position)
-	p.throw_charges = 3.0
+	p.repair_shield()
 	check(p.try_throw_shield(), "cinder disc: throw launches")
 	for i in 120:
 		await physics_frame
@@ -1628,11 +2027,13 @@ func _run() -> void:
 	check(p.relics.has(RelicState.GLASS_EMBER), "glass ember: relic owned")
 	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: taking the curse strips armor to EMBER at once")
 	check(not ShrineShop.can_buy(ShrineShop.GOLD_ARMOR, 500, p.shrine_facts(), p.cfg), "glass ember: gold armor offering barred while cursed")
-	# Tier lock: neither spirits, pickups nor shrine restores
-	# can raise the tier while the curse holds.
+	# Tier lock: neither pickups nor shrine restores can raise
+	# the tier while the curse holds (spirits never raise armor
+	# at all since Part 1 — they bank as soul charges instead).
 	p.spirits = 0
 	p.add_spirits(200)
-	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: spirit reforge cannot raise the cursed tier")
+	check(p.armor.tier == ArmorState.Tier.BOXERS and p.spirits == p.cfg.soul_weapon_max_charges * p.cfg.spirits_per_soul_charge,
+			"glass ember: spirits bank as soul charges only - armor never rises from gains (Part 1)")
 	p.upgrade_armor()
 	p.restore_armor()
 	check(p.armor.tier == ArmorState.Tier.BOXERS, "glass ember: upgrades and shrine restores stay capped")
@@ -1669,6 +2070,279 @@ func _run() -> void:
 	check(p.death_seq < 0.0, "lives: fast-path death still respawns the knight")
 	p.lives = 3
 	p.invuln_left = 999.0
+
+	# --- Phase E launch bug: standing on a live enemy's capsule
+	# must be stable — no bounce/mantle pinball, no poisoned
+	# fall peak, and the landing afterwards is not lethal. ---
+	var lt = SkelScene.instantiate()
+	root.add_child(lt)
+	lt.global_position = Vector3(-4, 0.2, 2)  # FloorA, off-origin
+	lt.hp = 5000
+	lt.hp_max = 5000
+	lt.move_speed = 0.0
+	lt.cooldown = 999.0
+	lt.windup = -1.0
+	await physics_frame
+	# Drop the knight onto the capsule and let him settle on it.
+	p.global_position = lt.global_position + Vector3(0, 2.6, 0)
+	p.velocity = Vector3.ZERO
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor():
+			break
+	var stand_col = p.get_last_slide_collision()
+	check(stand_col != null and stand_col.get_collider() == lt, "launch: knight can stand on an enemy capsule (setup)")
+	var lives_idle: int = p.lives
+	var tier_idle: int = p.armor.tier
+	var peak_idle: float = 0.0
+	var max_vy_idle: float = 0.0
+	for i in 90:
+		await physics_frame
+		max_vy_idle = maxf(max_vy_idle, p.velocity.y)
+		peak_idle = maxf(peak_idle, p.fall_peak_y)
+	check(max_vy_idle < 11.0, "launch: idling on an enemy for 90 frames never launches the knight")
+	check(p.lives == lives_idle and p.armor.tier == tier_idle, "launch: idling on an enemy costs no lives or armor")
+	check(peak_idle < lt.global_position.y + 3.2, "launch: fall peak stays sane while standing on an enemy")
+	# A standing-start "dive" (buffered plunge press + one
+	# airborne flicker frame while on the capsule) must LAND on
+	# the enemy, not bounce off it.
+	var bounce_count: Array = [0]
+	p.plunge_bounced.connect(func(_pos: Vector3) -> void: bounce_count[0] += 1)
+	p.land()
+	p.do_plunge_press()
+	p.fsm.transition("aerial", p)
+	for i in 40:
+		await physics_frame
+	check(bounce_count[0] == 0 and p.pogo_chain == 0, "launch: plunge dive starting on the capsule does not bounce")
+	check(p.fsm.current_name == "locomotion", "launch: standing-start dive settles back to locomotion")
+	# Stepping off to a normal landing is not a lethal fall.
+	p.global_position = Vector3(-6.5, 3.0, 2)
+	p.velocity = Vector3.ZERO
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor():
+			break
+	check(p.lives == lives_idle and p.armor.tier == tier_idle, "launch: landing after standing on an enemy is not lethal")
+	# Mantle refuses the enemy capsule even when every ray
+	# precondition is met (pre-fix this grabbed the capsule top).
+	lt.global_position = Vector3(-4, 0.2, 2)
+	lt.velocity = Vector3.ZERO
+	await physics_frame
+	p.global_position = lt.global_position + Vector3(-0.49, 0.98, -0.50)
+	p.velocity = Vector3.ZERO
+	face(p, lt.global_position)
+	for i in 2:
+		await physics_frame
+	p.get_node("BodyPivot/MantleLow").force_raycast_update()
+	p.get_node("BodyPivot/MantleHigh").force_raycast_update()
+	p.get_node("BodyPivot/MantleTop").force_raycast_update()
+	check(p.get_node("BodyPivot/MantleLow").get_collider() == lt
+		and p.get_node("BodyPivot/MantleTop").get_collider() == lt,
+		"launch: mantle rays really are on the enemy capsule (setup)")
+	var mantle_y_e: float = p.global_position.y
+	check(not p.try_mantle() and absf(p.global_position.y - mantle_y_e) < 0.05, "launch: try_mantle refuses an enemy capsule as a ledge")
+	# A genuine falling dive onto the same enemy still bounces.
+	p.land()
+	var lt_hp: int = lt.hp
+	p.global_position = lt.global_position + Vector3(0, 2.5, 0)
+	p.velocity = Vector3(0, -3, 0)
+	p.do_plunge_press()
+	var dove: bool = false
+	for i in 90:
+		await physics_frame
+		if bounce_count[0] > 0:
+			dove = true
+			break
+	check(dove and lt.hp < lt_hp and p.pogo_chain >= 1, "launch: a genuine falling plunge still bounces (pogo intact)")
+	lt.queue_free()
+
+	# --- Part 3: ground shockwaves are answered by jumping, not rolling ---
+	# Dodge i-frames raise the shared invuln_left pool, but the
+	# ring only respects post-hit i-frames (hurt_invuln_left).
+	# Direct calls pin the damage-path rule; real Warden rings
+	# pin the integration. Neutralize every leftover enemy first.
+	for e in get_nodes_in_group("enemies"):
+		if is_instance_valid(e) and not e.dead:
+			e.cooldown = 999.0
+			e.windup = -1.0
+	var ShockwaveSceneP3 = load("res://src/entities/enemies/shockwave.tscn")
+	p.global_position = Vector3(-8, 0.3, 6)
+	p.velocity = Vector3.ZERO
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	p.dodge_cooldown_left = 0.0
+	p.armor.tier = 2  # SILVER: one landed hit = BOXERS, never death here
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	# (d) A normal melee-kind hit during a roll is still dodged.
+	face(p, p.global_position + Vector3(5, 0, 0))
+	p.do_dodge_press()
+	var in_dodge_d: bool = false
+	for i in 8:
+		await physics_frame
+		if p.fsm.current_name == "dodge":
+			in_dodge_d = true
+			break
+	check(in_dodge_d and p.invuln_left > 0.0 and p.hurt_invuln_left <= 0.0, "shockwave seg: roll up with dodge-only i-frames (setup d)")
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0)) == "immune", "shockwave rule: dodge i-frames still stop a normal melee hit")
+	check(p.armor.tier == 2, "shockwave rule: the dodged melee hit costs no armor")
+	for i in 60:
+		await physics_frame
+		if p.fsm.current_name == "locomotion" and p.dodge_cooldown_left <= 0.0:
+			break
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	# (a, direct) The same roll does NOT stop a shockwave-kind hit.
+	p.do_dodge_press()
+	var in_dodge_a: bool = false
+	for i in 8:
+		await physics_frame
+		if p.fsm.current_name == "dodge":
+			in_dodge_a = true
+			break
+	check(in_dodge_a and p.invuln_left > 0.0 and p.hurt_invuln_left <= 0.0, "shockwave seg: roll up with dodge-only i-frames (setup a)")
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0), "shockwave") == "hurt", "shockwave rule: a grounded roll does NOT dodge a ground shockwave")
+	check(p.armor.tier == 1, "shockwave rule: the ring hit strips a tier through the roll")
+	# (c) Post-hit i-frames from that very hit block a second ring.
+	check(p.hurt_invuln_left > 0.0, "shockwave seg: the ring hit raised post-hit i-frames (setup c)")
+	check(p.take_damage(1, p.global_position + Vector3(5, 0, 0), "shockwave") == "immune", "shockwave rule: post-hit i-frames block a second ring hit (no double-dip)")
+	check(p.armor.tier == 1, "shockwave rule: the second ring costs no extra tier")
+	# (a, integration) A real Warden ring crossing a grounded roll lands.
+	p.armor.tier = 2
+	p.global_position = Vector3(-8, 0.3, 6)
+	p.velocity = Vector3.ZERO
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	p.dodge_cooldown_left = 0.0
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	var ring_center_a: Vector3 = p.global_position + Vector3(2.6, 0, 0)
+	var ring_a = ShockwaveSceneP3.instantiate()
+	gym.add_child(ring_a)
+	ring_a.global_position = ring_center_a
+	ring_a.source_pos = ring_center_a
+	face(p, ring_center_a)
+	p.do_dodge_press()
+	var ring_hit: bool = false
+	for i in 50:
+		await physics_frame
+		if p.armor.tier < 2:
+			ring_hit = true
+			break
+	check(ring_hit, "shockwave rule: a real ring crossing a grounded dodge-roll strips a tier")
+	if is_instance_valid(ring_a):
+		ring_a.queue_free()
+	# (b) A jumping player over the same ring takes nothing.
+	p.armor.tier = 2
+	p.global_position = Vector3(-8, 0.3, 6)
+	p.velocity = Vector3.ZERO
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	for i in 60:
+		await physics_frame
+		if p.is_on_floor() and p.fsm.current_name == "locomotion":
+			break
+	var ring_center_b: Vector3 = p.global_position + Vector3(1.6, 0, 0)
+	var ring_b = ShockwaveSceneP3.instantiate()
+	gym.add_child(ring_b)
+	ring_b.global_position = ring_center_b
+	ring_b.source_pos = ring_center_b
+	p.do_jump_press()
+	var saw_airborne: bool = false
+	for i in 80:
+		await physics_frame
+		if not p.is_on_floor():
+			saw_airborne = true
+	check(saw_airborne, "shockwave seg: the jump left the floor (setup b)")
+	check(p.armor.tier == 2, "shockwave rule: jumping over the ring takes no damage")
+	if is_instance_valid(ring_b):
+		ring_b.queue_free()
+
+	# --- Crypt Captain (Part 2): elite keybearer ----------------
+	# No boss bar, a deterministic cleave/slam alternation with
+	# readable telegraph colors, the Boneguard frontal shield,
+	# an unblockable slam with a punish window, and the GateKey
+	# drop that magnet-collects on death.
+	var cap = load("res://src/entities/enemies/crypt_captain.tscn").instantiate()
+	gym.add_child(cap)
+	cap.global_position = Vector3(6, 0.3, -6)
+	p.invuln_left = 5.0  # the captain must not interrupt the setup
+	for i in 30:
+		await physics_frame
+	check(cap.hp == p.cfg.captain_hp and cap.hp_max == p.cfg.captain_hp, "captain: HP comes from tuning")
+	check(not cap.has_signal("boss_died") and cap.get("show_boss_bar") == null, "captain: elite with no boss bar (diegetic tells only)")
+	check(cap.get_node_or_null("KeyMount/Key") != null, "captain: the Belfry Key rides on his hip")
+	var alt: Array = [cap.pick_attack(), cap.pick_attack(), cap.pick_attack(), cap.pick_attack()]
+	check(alt == [0, 1, 0, 1], "captain: attacks alternate cleave, slam, cleave, slam")
+	cap.attack_variant = 0
+	check(cap.telegraph_color() == p.cfg.telegraph_parryable_color, "captain: cleave telegraphs parryable amber")
+	cap.attack_variant = 1
+	check(cap.telegraph_color() == p.cfg.telegraph_heavy_color, "captain: slam telegraphs crimson (unblockable)")
+	check(cap.telegraph_scale(1) > cap.telegraph_scale(0), "captain: slam windup runs slower than the cleave")
+	# Slam recovery = the punish window: the slam's cycle
+	# hooks carry it — captain_slam_recovery of back-off where
+	# he cannot wind up, the unblockable damage kind, and the
+	# tuning lunge. (A live slam through the cycle is exercised
+	# in the attack-cycle segment above.)
+	check(cap.recover_time(1) >= p.cfg.captain_slam_recovery - 0.01, "captain: slam recovery opens the punish window")
+	check(cap.strike_damage_kind(1) == "unblockable" and cap.strike_damage_kind(0) == "", "captain: slam damage kind is unblockable, cleave is normal")
+	check(cap.strike_lunge_speed(1) == p.cfg.captain_slam_lunge, "captain: slam lunge speed comes from tuning")
+	# Frontal shield: a light sword hit from the front clangs off.
+	cap.cooldown = 5.0
+	cap.windup = -1.0
+	p.hurt_left = 0.0
+	p.invuln_left = 0.0
+	p.global_position = cap.global_position + Vector3(-1.4, 0.1, 0)
+	p.velocity = Vector3.ZERO
+	cap.look_at(Vector3(p.global_position.x, cap.global_position.y, p.global_position.z), Vector3.UP)
+	face(p, cap.global_position)
+	for i in 10:
+		await physics_frame
+	var cap_hp: int = cap.hp
+	await swing_until(p, 26)
+	check(cap.hp == cap_hp, "captain: shield blocks a frontal sword hit")
+	# The unblockable kind: guarding into a slam still hurts.
+	for i in 240:
+		await physics_frame
+		if not p.shield_in_flight:
+			break
+	p.do_guard(true)
+	for i in 8:
+		await physics_frame
+	check(p.fsm.current_name == "guard", "captain: guard entered for the unblockable test")
+	face(p, cap.global_position)
+	p.guard_age = 0.5  # outside the parry window: a block attempt
+	var tier_held: int = p.armor.tier
+	var res_u: String = p.take_damage(1, cap.global_position, "unblockable")
+	check(res_u == "hurt" and p.armor.tier == tier_held - 1, "captain: the crimson slam is unblockable (guard does not save you)")
+	p.do_guard(false)
+	p.invuln_left = 0.0
+	p.hurt_invuln_left = 0.0
+	# Kill him from behind — flanking is the honest counter —
+	# and the GateKey pops out and magnet-collects.
+	check(not p.has_gate_key, "captain: the knight starts without the Belfry Key")
+	var flank: Vector3 = cap.global_position + (cap.global_position - p.global_position)
+	flank.y = cap.global_position.y
+	cap.take_hit(999, flank, {"heavy": true})
+	var key_seen: bool = false
+	var key_got: bool = false
+	for i in 180:
+		await physics_frame
+		if get_nodes_in_group("gate_key").size() > 0:
+			key_seen = true
+		if p.has_gate_key:
+			key_got = true
+			break
+	check(key_seen, "captain: death drops the GateKey")
+	check(key_got, "gate key magnet-collects and sets has_gate_key")
+	check(get_nodes_in_group("gate_key").is_empty(), "gate key is consumed on claim")
 
 	print("---")
 	print(total, " checks, ", failures, " failures")

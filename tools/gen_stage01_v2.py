@@ -95,6 +95,12 @@ COLLIDE = {
     "hw_bench": (1.6, 0.85, 0.55),
     "hw_crypt": (4.4, 3.4, 4.8),
     "dg_pillar": (0.85, 3.2, 0.85),
+    # 2026-12-01 pass-through audit (Kazuo stood inside a hall
+    # coffin on the live build): solid dressing that was missing.
+    "hw_coffin": (2.1, 0.95, 1.05),
+    "hw_ribcage": (1.6, 0.8, 1.1),
+    "dg_candle_triple": (0.4, 0.6, 0.4),
+    "dg_chest_gold": (1.1, 0.75, 0.75),
     "dg_rubble_half": (1.3, 0.65, 1.3),
     "dg_rubble_large": (2.1, 1.7, 2.1),
     "sh": (1.05, 2.3, 1.05),
@@ -152,6 +158,19 @@ def body_box(name, parent, cx, cy, cz, sx, sy, sz, yaw=0.0):
          ["transform = " + xform(cx, cy, cz, yaw)])
     node(f'[node name="Collision" type="CollisionShape3D" parent="{parent}/{name}"]',
          [f'shape = SubResource("{sid}")'])
+
+
+def ramp(name, parent, cx, cy, cz, sx, sy, sz, yaw=0.0, pitch=0.0, roll=0.0):
+    """Visible stone ramp (CSG box, collision on, PS2 stone applied
+    at runtime by stage_01). The ONLY walkable way up a rise in
+    this game: a CharacterBody has no step-up and mantle is
+    airborne-only, so thresholds and pit exits are ramps, never
+    steps (probe-verified 2026-12-01: a 0.15 m face stops the
+    knight dead, and 0.53 m 'steps' were equally unwalkable)."""
+    node(f'[node name="{name}" type="CSGBox3D" parent="{parent}"]',
+         ["transform = " + xform(cx, cy, cz, yaw, pitch, roll),
+          f"size = Vector3({_num(sx)}, {_num(sy)}, {_num(sz)})",
+          "use_collision = true"])
 
 
 def uniq(prefix):
@@ -214,6 +233,7 @@ def register_resources():
     ext("h", "PackedScene", "res://src/ui/hud.tscn")
     ext("s", "PackedScene", E + "enemies/crypt_skeleton.tscn")
     ext("g", "PackedScene", E + "enemies/shielded_boneguard.tscn")
+    ext("cc", "PackedScene", E + "enemies/crypt_captain.tscn")
     ext("sp", "PackedScene", E + "enemies/grave_spitter.tscn")
     ext("wd", "PackedScene", E + "enemies/bell_tower_warden.tscn")
     ext("cr", "PackedScene", E + "enemies/belfry_crow.tscn")
@@ -221,6 +241,7 @@ def register_resources():
     ext("ac", "PackedScene", P + "acid_pool.tscn")
     ext("bs", "PackedScene", P + "bell_switch.tscn")
     ext("sg", "PackedScene", P + "sealed_gate.tscn")
+    ext("swp", "PackedScene", P + "soul_weapon_pedestal.tscn")
     ext("bc", "PackedScene", P + "buried_chest.tscn")
     ext("mp", "PackedScene", P + "moving_platform.tscn")
     ext("ep", "PackedScene", P + "exit_portal.tscn")
@@ -334,7 +355,20 @@ def infra_nodes():
          ["transform = Transform3D(0.866, -0.25, 0.433, 0, 0.866, 0.5, -0.5, -0.433, 0.75, 20, 10.548, 0)",
           "light_color = Color(0.71, 0.75, 1, 1)",
           "light_energy = 1.25",
-          "shadow_enabled = true"])
+          "shadow_enabled = true",
+          # Shadow stability (Kazuo, 2026-12-01: "when i move the
+          # camera, the shades change in a way it looks
+          # unnatural"). All-default shadow settings meant PSSM
+          # split boundaries popped hard as the view moved
+          # (blend_splits off), shadows cut off at the 100 m
+          # default distance, and default bias acne crawled on
+          # the low-poly terrain. Blend the splits, fade the far
+          # edge, cover the stage, steady the bias.
+          "directional_shadow_blend_splits = true",
+          "directional_shadow_max_distance = 160.0",
+          "directional_shadow_fade_start = 0.9",
+          "shadow_bias = 0.05",
+          "shadow_normal_bias = 1.0"])
     node('[node name="Moon" type="MeshInstance3D" parent="."]',
          ["transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 64, 44, -118)",
           "cast_shadow = 0",
@@ -351,14 +385,15 @@ def infra_nodes():
     node('[node name="ClearUI" type="CanvasLayer" parent="."]')
     node('[node name="Panel" type="PanelContainer" parent="ClearUI"]',
          ["visible = false", "offset_left = 370.0", "offset_top = 200.0",
-          "offset_right = 910.0", "offset_bottom = 510.0"])
+          "offset_right = 910.0", "offset_bottom = 580.0"])
     node('[node name="VBox" type="VBoxContainer" parent="ClearUI/Panel"]',
          ["theme_override_constants/separation = 8"])
     node('[node name="Title" type="Label" parent="ClearUI/Panel/VBox"]',
          ['label_settings = SubResource("ls")', 'text = "STAGE 1 CLEAR — RANK C"',
           "horizontal_alignment = 1"])
     for nm, txt in (("Time", "TIME: 00:00"), ("Enemies", "ENEMIES: 0/12"),
-                    ("Secrets", "SECRETS: 0/4"), ("Gold", "GOLD BANKED: 0")):
+                    ("Secrets", "SECRETS: 0/4"), ("Chests", "HIDDEN CHESTS: 0/9"),
+                    ("Gold", "GOLD BANKED: 0"), ("Completion", "COMPLETION: 0%")):
         node(f'[node name="{nm}" type="Label" parent="ClearUI/Panel/VBox"]',
              [f'text = "{txt}"', "horizontal_alignment = 1"])
     node('[node name="PlayAgain" type="Button" parent="ClearUI/Panel/VBox"]',
@@ -503,8 +538,13 @@ def zone2():
     # jutting slab) whose flat tread launches the overlook jump.
     sx, sz = -19.5, -25.5
     base_y = H(sx, sz)
-    inst("SpringboardBase", D, "dg_rubble_large", sx, base_y - 0.62, sz,
-         yaw=2.36, scale=(0.32, 0.45, 1.13))
+    # 2026-12-01 fly audit: the base mass hung over the pond-side
+    # slope (footprint sink ~1.05 m centre-to-lowest), reading as a
+    # floating rock shelf from below. Sunk 0.55 and stretched taller
+    # (0.45 -> 0.62) so it roots into the hillside; the tread and its
+    # collision are untouched.
+    inst("SpringboardBase", D, "dg_rubble_large", sx, base_y - 1.17, sz,
+         yaw=2.36, scale=(0.32, 0.62, 1.13))
     # The tread itself is a sculpted rock ledge now (no flat tile plank):
     # its footprint matches the collision box and it overlaps the base
     # mass, so the ledge reads as one grounded stone terrace.
@@ -519,6 +559,18 @@ def zone2():
         coin(P, cx2, H(cx2, cz2) + 1.5 + math.sin(ct * math.pi) * 1.0, cz2)
     # Overlook ledge: golden chest + lantern + fence posts.
     inst("ChestOverlook", P, "bc", -15, H(-15, -30), -30, props=('relic_id = "storm_boomerang"',))
+    # Overlook lift (2026-12-01, Maximo moving ground): a stone slab
+    # rising the ledge's south face from the bog's dry-rim shore to
+    # the chest ledge — the rideable alternative to the springboard
+    # bounce. Base and top come from the heightfield so it tracks
+    # terrain edits. The shaft at (-15,-26.8) clears the fence post
+    # at (-17.5,-27.5) by 1.4 m and the lantern at (-13.2,-28.6) by
+    # 1.3 m (deck half-width 1.2). Timings: the "lift" tuning pair.
+    lift_base_top = H(-15, -26.8) + 0.05
+    lift_top = H(-15, -30) + 0.05
+    inst(uniq("OverlookLift"), P, "mp", -15, lift_base_top - 0.175, -26.8,
+         props=['profile = "lift"',
+                f"offset = Vector3(0, {_num(lift_top - lift_base_top)}, 0)"])
     seat(uniq("Lantern"), D, "hw_lantern_standing", -13.2, -28.6)
     seat(uniq("Post"), D, "hw_fence_pillar", -17.5, -27.5)
     seat(uniq("Post"), D, "hw_fence_pillar", -12.5, -32)
@@ -530,7 +582,10 @@ def zone2():
     for x, z, yw in ((-33, -19, 0.5), (-27, -8, -0.4), (-36, -13, 1.2),
                      (-22, -26, 0.1), (-40, -19, -0.9), (-25, -12, 2.0)):
         seat(uniq("Grave"), D, "hw_gravestone", x, z, yaw=yw)
-    for x, z in ((-28, -6), (-34, -22), (-21, -13), (-30, -27), (-37, -9), (-26, -29)):
+    # (-23, -3.5) was (-28, -6) until the 2026-12-01 fly audit: that
+    # seat sat 0.7 m from the route polyline — a stone tile square in
+    # the middle of the dirt track. Moved off-path into the grass.
+    for x, z in ((-23, -3.5), (-34, -22), (-21, -13), (-30, -27), (-37, -9), (-26, -29)):
         seat(uniq("Weeds"), D, "dg_floor_tile_small_weeds_A", x, z, sink=0.02)
     scatter(D, -30, -16, 13, tufts=16, pebbles=6, bones=3, skulls=1)
     for x, z, v in ((-28.5, -17.5, 1), (-33.5, -5.5, 0)):
@@ -545,7 +600,7 @@ def zone2():
         inst(uniq("Ambush"), P, "ag", x, H(x, z), z)
 
 
-def _stone(parent, x, z, top, size=2.0):
+def _stone(parent, x, z, top, size=2.0, ped_w=None, base_extra=0.0):
     inst(uniq("Stone"), parent, "dg_floor_tile_small", x, top - 0.06, z,
          yaw=(x * 7.3) % 1.2)
     body_box(uniq("StoneBody"), parent, x, top - 0.3, z, size, 0.55, size)
@@ -553,9 +608,9 @@ def _stone(parent, x, z, top, size=2.0):
     # just under the tile down into the ground, so no stone ever reads
     # as a paper-thin plate floating on the hillside or the bog.
     ground = min(H(x, z), -1.62) if top < 0.5 else H(x, z)
-    base = ground - (0.6 if top < 0.5 else 1.2)
+    base = ground - (0.6 if top < 0.5 else 1.2) - base_extra
     sy = max((top - 0.12) - base, 0.4) / 3.5
-    w = 0.55 if top < 0.5 else 0.8
+    w = ped_w if ped_w is not None else (0.55 if top < 0.5 else 0.8)
     inst(uniq("StoneBase"), parent, "dg_rubble_half", x, base, z,
          yaw=(x * 3.1) % 1.5, scale=(w, sy, w))
 
@@ -584,10 +639,27 @@ def zone3():
         # One coin hovering over each stone: the trail pulls the
         # player across the acid line.
         coin(P, x, 0.7, z)
+    # Bog ferry: a stone slab sliding the pond's south line, the
+    # Maximo moving-ground alternative to hopping the stones. The
+    # straight line from (-9.5,-20.5) to (2.5,-22.5) would run
+    # through stones 2 and 4, so the route shifts south: from
+    # (-11,-22.8) to (0.5,-24.8) it keeps >= 2.5 m from every stone
+    # centre (the 2.4 m deck never clips a tread or its rubble
+    # pedestal) and docks a step from stones 2 and 5. Deck top is
+    # -0.52, level with the stones on purpose: the acid kill
+    # volume reaches y -0.75 and a rider's capsule bottom floats
+    # 0.05 above their feet, so any lower deck would kill its
+    # passenger mid-ride. Timings: the "bog" tuning pair.
+    inst(uniq("BogFerry"), P, "mp", -11.0, -0.52 - 0.175, -22.8,
+         props=['profile = "bog"', "offset = Vector3(11.5, 0, -2)"])
     # Branch stones climbing the north cliff to the alcove shelf.
+    # 2026-12-01 fly audit: on the steep face the standard pedestal
+    # under-reached and the treads read as floating slabs — wider
+    # (0.95) and deeper (+0.6) pedestals for this climb only; the
+    # pond crossing stones are untouched.
     for x, z, top in ((-7.5, -26.5, 0.0), (-8.5, -28, 0.9), (-9.5, -29.5, 1.85),
                       (-10.3, -31, 2.8), (-10.8, -32.2, 3.75)):
-        _stone(D, x, z, top, size=1.7)
+        _stone(D, x, z, top, size=1.7, ped_w=0.95, base_extra=0.6)
     inst("ChestAlcove", P, "bc", -11.5, H(-11.5, -33.5), -33.5, props=('grants_extra_life = true',))
     seat(uniq("Lantern"), D, "hw_lantern_standing", -12.8, -31.8)
     # Crypt hut decor on the south shore + coffin + pumpkins.
@@ -620,6 +692,13 @@ def zone4():
     # Sealed gate on the ridge line + flanking walls and pillars.
     gy = H(30, -34)
     inst("SealedGate", P, "sg", 30, gy, -34, yaw=math.pi / 2)
+    # Crypt Captain (Part 2): the Elite Keybearer stands on the
+    # gate approach with the Belfry Key on his hip — the gate
+    # opens for the key now, not the bells. The Soul vault
+    # pedestal waits east of his post, dormant until both
+    # terrace bells have rung (stage_01.gd wires the reveal).
+    inst("Captain", P, "cc", 30, H(30, -30) + 0.3, -30)
+    inst("SoulPedestal", P, "swp", 34, H(34, -30), -30)
     for x in (24.5, 35.5):
         wy = H(x, -34.5)
         inst(uniq("GateWall"), D, "dg_wall", x, wy - 0.4, -34.5)
@@ -628,6 +707,36 @@ def zone4():
         py = H(x, -34.5)
         inst(uniq("GatePillar"), D, "dg_pillar", x, py - 0.4, -34.5)
         body_box(uniq("GatePillarBody"), D, x, py + 1.6, -34.5, 1.6, 4.4, 1.6)
+    # Crest seal (Kazuo, 2026-12-01: he scrambled up the east
+    # ridge shoulder, crossed the crest and dropped onto the
+    # catacomb roof / behind the gate — the key gate was
+    # bypassable). The ridge arms are "unclimbable" on paper, but
+    # their feather shoulders + the mantle make a diagonal
+    # scramble line on both flanks. Tall blockers now run the
+    # crest behind the visible walls: west junction, the east
+    # shoulder (the proven scramble line), and the east arm.
+    # They top out at 12.5, above the 11.0 crest, and stay buried
+    # in the ridge along the crest itself.
+    body_box(uniq("CrestSeal"), D, 18, 8.0, -34.8, 9.5, 9.0, 4.6)
+    body_box(uniq("CrestSeal"), D, 36.5, 8.0, -33.5, 5.0, 9.0, 4.6)
+    body_box(uniq("CrestSeal"), D, 42.25, 8.0, -36.8, 7.0, 9.0, 4.8)
+    body_box(uniq("CrestSeal"), D, 49.5, 8.0, -38.6, 7.5, 9.0, 4.8)
+    # Crooked fence dressing along the east arm's south edge, so
+    # the seal reads as a boundary, not an invisible wall.
+    for fx, fz, fyaw in ((38.5, -32.6, 0.5), (41.5, -34.0, 0.35),
+                         (44.5, -35.4, 0.3)):
+        seat(uniq("CrestFence"), D, "hw_fence", fx, fz, yaw=fyaw, sink=0.35)
+    # Terrace east rim seal (same Kazuo report, probe-verified
+    # 2026-12-01): from tier 3 he could walk east off the rim and
+    # drop into the undesigned valley strip between the terrace
+    # and the catacomb mesa — the slope his screenshot showed.
+    # A blocker runs the rim from the crest seal north to the
+    # tier-2 feather; the pedestal (34,-30) stays reachable from
+    # the west, the Captain's arena is untouched.
+    body_box(uniq("RimSeal"), D, 36.5, 5.5, -27.5, 1.2, 13.0, 13.5)
+    for fz in (-33.5, -30.5, -27.5, -24.5):
+        seat(uniq("RimFence"), D, "hw_fence", 34.6, fz, yaw=math.pi / 2,
+             sink=0.3)
     # Ridge crest dressing (rocks on the progression ridge).
     for x, z in ((16, -35.5), (21, -33.5), (40, -36.5), (48, -38.5)):
         seat(uniq("RidgeRock"), D, "dg_rubble_half", x, z, sink=0.8)
@@ -646,17 +755,30 @@ def zone4():
     for i, (x, top) in enumerate(((19.8, -0.75), (21.2, 0.0), (22.6, 0.75))):
         inst(uniq("PitStep"), D, "dg_floor_tile_small", x, top - 0.06, -6)
         body_box(uniq("PitStepBody"), D, x, top - 0.3, -6, 1.6, 0.55, 2.2)
+        # 2026-12-01 fly audit: the steps were thin tiles with air
+        # beneath (collision only) — cantilevered off the pit wall.
+        # Give each a _stone-style rubble pedestal down to the pit
+        # floor so they read as rock ledges.
+        pbase = H(x, -6) - 0.6
+        psy = max((top - 0.12) - pbase, 0.4) / 3.5
+        inst(uniq("PitStepBase"), D, "dg_rubble_half", x, pbase, -6,
+             yaw=(x * 3.1) % 1.5, scale=(0.55, psy, 0.55))
     seat(uniq("Bones"), D, "hw_ribcage", 13, -4)
     # Terraces dressing.
-    seat(uniq("Grave"), D, "hw_gravestone", 12, -23, yaw=0.6)
+    # (13.5,-25.5) yaw -0.9 was (12,-23) yaw 0.6 until the 2026-12-01
+    # fly audit: 1.4 m off the shore->terrace path and nearly
+    # edge-on to it, the stone read as a stray white post standing
+    # in the track. Moved off-path and turned to face the route.
+    seat(uniq("Grave"), D, "hw_gravestone", 13.5, -25.5, yaw=-0.9)
     seat(uniq("Grave"), D, "hw_grave_A", 24.5, -27, yaw=-0.5)
     seat(uniq("Grave"), D, "hw_gravemarker_B", 30, -24.5, yaw=1.4)
     seat(uniq("Tree"), D, "hw_tree_dead_medium", 20, -27.5, yaw=2.4, scale=(1.2, 1.2, 1.2))
     scatter(D, 21, -21, 10, tufts=10, pebbles=5, bones=2)
-    for x, z, v in ((26, -21, 0), (16.5, -26.5, 1)):
+    for x, z, v in ((23, -18.5, 0), (16.5, -26.5, 1)):
         inst(uniq("Breakable"), P, "bp", x, H(x, z), z, props=[f"variant = {v}"])
     inst("Shrine2", P, "sh", 22, H(22, -21.5), -21.5)
-    # Enemies: 2 boneguards + 1 skeleton + 1 spitter (+1 ambush above) = 5.
+    # Enemies: 2 boneguards + 1 skeleton + 1 spitter + the Crypt
+    # Captain (+1 ambush above) = 6.
     inst(uniq("Boneguard"), P, "g", 16, H(16, -22) + 0.3, -22)
     inst(uniq("Boneguard"), P, "g", 26, H(26, -28) + 0.3, -28)
     inst(uniq("Skeleton"), P, "s", 22, H(22, -24) + 0.3, -24)
@@ -709,9 +831,27 @@ def zone5():
                            (40, -60, 10, 6), (43, -56, 15, 6), (30, -40, 30, 3)):
         body_box(uniq("FloorSlab"), D, cx, 5.7, cz, sx, 0.6, sz)
     body_box(uniq("PitFloor"), D, 15.5, 4.1, -60, 4.6, 0.6, 4.6)
-    body_box(uniq("PitStep"), D, 16.9, 4.8, -60, 1.0, 0.8, 2.6)
-    # Roof collision over the whole building (tiles are visual only).
-    body_box(uniq("RoofSlab"), D, 30, 10.25, -55, 36, 0.5, 34)
+    # Trap pit dressing + exit (Kazuo, 2026-12-01: the pit read as
+    # a dark rectangular void and he "cant easily get out"). The
+    # old exit was ONE invisible 0.8 m step (collision only). The
+    # exit is now a stone RAMP up the east side (4.4 -> 6.0 over a
+    # 4.0 m run, ~22 deg): steps do not work here — a CharacterBody
+    # has no step-up and mantle is airborne-only, so even a 0.15 m
+    # face stops the knight (probe-verified). A floor tile, a
+    # candle by the ramp foot and rubble dress the pit floor.
+    _tile(D, "dg_floor_tile_large", 15.5, 4.37, -60)
+    ramp(uniq("PitRamp"), D, 15.4, 5.05, -60, 4.3, 0.3, 2.2, roll=0.38)
+    inst(uniq("PitCandle"), D, "dg_candle_triple", 17.0, 4.4, -58.3)
+    inst(uniq("PitRubble"), D, "dg_rubble_half", 14.6, 4.35, -61.6,
+         yaw=0.7, scale=(0.7, 0.55, 0.7))
+    # Roof collision over the whole building (tiles are visual
+    # only). The slab's underside must sit BELOW the 9.8 ceiling
+    # visual: at the old 10.25 centre (10.0 underside) the camera
+    # spring arm legally parked at ~9.9 — above the ceiling mesh,
+    # under the slab — and the hall rendered its roof from inside
+    # (Kazuo's see-through ceiling, 2026-12-01). 9.5 centre puts
+    # the underside at 9.25, so the boom always stays in the room.
+    body_box(uniq("RoofSlab"), D, 30, 9.5, -55, 36, 0.5, 34)
     # Ceiling visual (see ceilmesh note): solid dark slab under the
     # roof tiles so the interior reads as roofed from inside.
     node('[node name="Ceiling" type="MeshInstance3D" parent="Zone5/Dressing"]',
@@ -757,8 +897,13 @@ def zone5():
     for x, z in grid:
         if not (x == 14 and z == -60):  # trap panel covers this square
             _tile(D, "dg_floor_tile_large", x, 5.97, z)
-        _tile(D, "dg_floor_tile_large", x, 9.95, z)
-    _tile(D, "dg_floor_tile_large", 30, 9.97, -53)  # corridor/hall roof seam
+    # Roof tiles: a FULL fill over the building footprint, not a
+    # mirror of the floor grid — the mirrored grid left dark
+    # untiled rectangles (wall lines, the trap room) that read as
+    # holes in the roof from any high camera (Kazuo, 2026-12-01).
+    for rx in range(14, 47, 4):
+        for rz in range(-72, -39, 4):
+            _tile(D, "dg_floor_tile_large", rx, 9.95, rz)
     # Facade pillars + torches.
     for x in (27, 33):
         inst(uniq("FacadePillar"), D, "dg_pillar", x, 5.9, -38.6)
@@ -823,7 +968,7 @@ def zone5():
     inst(uniq("GoldChestDecor"), D, "dg_chest_gold", 42.5, 6.0, -58.8, yaw=-0.7)
     # Gameplay: lockdown, trap room, secret nook, chests, enemies.
     plain("AmbushLockdown", P, "Node3D", 30, 6.0, -62, props=['script = ExtResource("lk")'])
-    inst("ChestTrap", P, "bc", 14.2, 4.4, -60.5)
+    inst("ChestTrap", P, "bc", 13.9, 4.4, -58.3)
     inst(uniq("TrapFloor"), P, "tp", 15.5, 6.02, -60)
     inst(uniq("Ambush"), P, "ag", 13.2, 6.0, -58.9)
     inst("ChestNook", P, "bc", 40, 6.0, -60)
@@ -866,11 +1011,19 @@ def zone6():
     _deck(D, 52.5, -58, 4, -7, 8.0)        # S1
     _deck(D, 56.05, -64.65, 3.1, -6.3, 8.75)  # S2
     _deck(D, 60.6, -73.7, 1.2, -3.0, 9.5)  # S3
-    # Two moving platforms hop the S2->S3 gap.
+    # Two moving platforms hop the S2->S3 gap (explicit custom
+    # timings, the RollingBell props pattern).
     inst(uniq("Ferry"), P, "mp", 58.3, 9.15, -69.3,
-         props=["travel_offset = Vector3(0.65, 0, -1.2)", "speed = 0.9"])
+         props=["offset = Vector3(0.65, 0, -1.2)",
+                "cycle_time = 3.5", "dwell_time = 0.4"])
     inst(uniq("Ferry"), P, "mp", 59.6, 9.15, -71.4,
-         props=["travel_offset = Vector3(0.65, 0, -1.2)", "speed = 0.9"])
+         props=["offset = Vector3(0.65, 0, -1.2)",
+                "cycle_time = 3.5", "dwell_time = 0.4"])
+    # (The gorge has no lift: it is a death basin by design — its
+    # kill volume covers the floor and every fall into it exceeds
+    # the 8 m lethal-fall height, so a rescue lift could never be
+    # reached alive. The lift lives at the Zone 2 overlook instead;
+    # see zone2.)
     # Rolling bell patrols deck S1.
     inst("RollingBell", P, "rb", 52.6, 8.55, -56,
          props=["lane_x = 52.6", "z_start = -56.0", "z_end = -60.5",
@@ -928,11 +1081,21 @@ def zone7():
         inst(uniq("TowerArch"), D, "dg_wall_arched", x, ty + 8.0, z, yaw=yw)
     for x, z in ((59.9, -88.1), (64.1, -88.1), (59.9, -83.9), (64.1, -83.9)):
         inst(uniq("TowerPillar"), D, "dg_pillar", x, ty, z)
-    for x, z in ((60, -88), (64, -88), (60, -84), (64, -84)):
-        inst(uniq("TowerRoof"), D, "dg_floor_tile_large", x, ty + 12.05, z)
+    # Tower cap: three STEPPED slabs, not four flat floor tiles —
+    # the flat 8x8 tile plane floated over the 5.2 m tower like a
+    # stray disc and the bare beacon flame on it read as a glitch
+    # speck (Kazuo: "the thing at the top of the tower looks
+    # weird", 2026-12-01). The flame now burns inside the top
+    # arch, a belfry light seen through the openings.
+    inst(uniq("TowerRoof"), D, "dg_floor_tile_large", 62, ty + 12.05, -86,
+         scale=(1.9, 1.0, 1.9))
+    inst(uniq("TowerRoof"), D, "dg_floor_tile_large", 62, ty + 12.29, -86,
+         scale=(1.35, 1.0, 1.35))
+    inst(uniq("TowerRoof"), D, "dg_floor_tile_large", 62, ty + 12.53, -86,
+         scale=(0.75, 1.0, 0.75))
     inst(uniq("TowerBanner"), D, "dg_banner_patternA_red", 62, ty + 4.4, -83.4,
          yaw=math.pi)
-    inst(uniq("TowerFire"), D, "bf", 62, ty + 12.5, -86, props=["flame_scale = 1.2"])
+    inst(uniq("TowerFire"), D, "bf", 62, ty + 9.2, -86, props=["flame_scale = 1.2"])
     body_box("TowerBody", D, 62, ty + 6.0, -86, 5.2, 12.5, 5.2)
     # Portal lanterns, graves, breakables.
     for x, z in ((69.5, -73.5), (69.5, -78.5)):
@@ -954,7 +1117,12 @@ def zone7():
     seat(uniq("RimTree"), D, "hw_tree_dead_medium", 72.5, -69, yaw=2.8, scale=(1.05, 1.05, 1.05))
     seat(uniq("RimRock"), D, "dg_rubble_half", 50.5, -67.5, sink=0.7)
     inst("ChestSummit", P, "bc", 56.5, H(56.5, -81.5), -81.5)
-    inst("Shrine3", P, "sh", 58.5, H(58.5, -70.5), -70.5)
+    # Shrine3 was at (58.5,-70.5): H 1.29 on a 73 deg gorge wall —
+    # the gorge carve eats the landing capsule's west edge there
+    # (Kazuo: "i see the shrine in a wierd spot", 2026-12-01).
+    # Moved onto the flat summit apron (H 9.81, slope ~0): the
+    # pre-Warden checkpoint at the arena's south edge.
+    inst("Shrine3", P, "sh", 62.5, H(62.5, -74.5), -74.5)
     # Enemies: 2 crows here; the Warden is a root node (stage contract).
     inst(uniq("Crow"), P, "cr", 57, H(57, -71) + 3.5, -71)
     inst(uniq("Crow"), P, "cr", 67, H(67, -81) + 3.5, -81)

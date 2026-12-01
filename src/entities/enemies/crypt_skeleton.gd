@@ -33,17 +33,16 @@ func death_clip() -> String:
 func has_taunt() -> bool:
 	return true
 
-func on_strike(_dist: float) -> void:
-	if attack_variant == 1:
-		# Leap-chop: the strike itself carries the skeleton forward,
-		# but the hit still obeys the frontal cone — a player who
-		# dodged behind the leap is not clipped by it.
-		struck.emit(attack_range + 0.2, false)
-		var fwd: Vector3 = -global_transform.basis.z
-		fwd.y = 0.0
-		if fwd.length() > 0.01:
-			velocity += fwd.normalized() * 7.0 + Vector3(0, 2.5, 0)
-		if _strike_lands():
-			player.take_damage(1, global_position)
-	else:
-		super.on_strike(_dist)
+## Leap-chop (variant 1) on the cycle hooks: a harder, longer
+## lunge with a real hop — the old one-shot impulse numbers,
+## carried by the strike phase instead. The hit still obeys
+## the frontal cone every frame of the leap, so a player who
+## dodged behind it is not clipped.
+func strike_duration(v: int) -> float:
+	return 0.26 if v == 1 else tuning_cfg().enemy_strike_duration
+
+func strike_lunge_speed(v: int) -> float:
+	return 7.0 if v == 1 else tuning_cfg().enemy_strike_lunge_speed
+
+func strike_hop(v: int) -> float:
+	return 2.5 if v == 1 else 0.0

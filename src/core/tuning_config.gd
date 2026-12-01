@@ -21,22 +21,31 @@ extends Resource
 # Combo cadence (Phase B): per-step swing duration, swept active
 # window [start, end] and reach. The hit query runs on every
 # physics frame inside the window; each target is hit once.
-@export var combo_durations: Array[float] = [0.26, 0.28, 0.44]
-@export var combo_active_starts: Array[float] = [0.06, 0.07, 0.14]
-@export var combo_active_ends: Array[float] = [0.14, 0.15, 0.24]
+@export var combo_durations: Array[float] = [0.30, 0.32, 0.48]
+@export var combo_active_starts: Array[float] = [0.07, 0.08, 0.16]
+@export var combo_active_ends: Array[float] = [0.16, 0.17, 0.27]
 @export var combo_ranges: Array[float] = [2.0, 2.1, 2.4]
 @export var hitstop_seconds: float = 0.04
 @export var plunge_damage: int = 24
 @export var plunge_bounce_velocity: float = 9.8
 
 @export var shield_max_durability: float = 30.0
+# Shield Boomerang (unified durability, Maximo rule): a throw
+# spends the shield's own bar - 3 throws from full, and a throw
+# that empties the bar breaks it. Aggressive play feeds it back:
+# melee kills and timed parries restore durability (never while
+# broken; repairs stay shrine-only).
+@export var shield_throw_cost: float = 10.0
+@export var shield_kill_restore: float = 4.0
+@export var shield_parry_restore: float = 8.0
 # Retired 2026-11-30 (Kazuo: no shield auto-regeneration - repairs
 # are shrine-only). Kept so existing tuning.tres loads unchanged.
 @export var shield_regen_per_second: float = 5.0
 @export var shield_regen_delay: float = 2.0
 
-# Shield Boomerang (Death's Door pivot): charges are earned by melee, not
-# a transformation gauge. Grim duration tuning was removed with Grim Mode.
+# Retired 2026-12-01 (shield unification): the separate throw-charge
+# economy is gone - throws spend shield durability itself. Kept so
+# existing tuning.tres loads unchanged.
 @export var throw_max_charges: int = 3
 @export var throw_charge_per_kill: float = 0.5
 @export var throw_charge_per_bounce: float = 0.5
@@ -56,6 +65,10 @@ extends Resource
 # Plunge magnetism (Phase B): while plunging, steer toward the
 # nearest enemy / unopened chest / plunge bell below in radius.
 @export var plunge_magnet_radius: float = 2.2
+# A plunge strike only fires after the dive has descended at
+# least this far — a "dive" that starts standing on the target
+# (capsule floor flicker) lands instead of bouncing (Phase E).
+@export var plunge_min_dive_descent: float = 0.12
 @export var plunge_magnet_speed: float = 6.0
 
 @export var camera_distance: float = 5.3
@@ -75,7 +88,19 @@ extends Resource
 @export var shake_medium: float = 0.38
 @export var shake_heavy: float = 0.65
 
+# Retired in Part 1 (soul weapon): spirits no longer reforge
+# armor. Kept so existing tuning.tres loads unchanged.
 @export var spirits_per_armor_upgrade: int = 40
+# Soul Weapon (Part 1): spirits bank into a charge pool; one
+# charge fuels one committed soul swing. Armor never comes
+# from kills — shrine/shop/pickups only.
+@export var soul_weapon_max_charges: int = 3
+@export var spirits_per_soul_charge: int = 20
+@export var soul_draw_duration: float = 0.38
+@export var iron_bastard_damage_mult: float = 1.3
+@export var iron_bastard_range_bonus: float = 0.25
+@export var soul_greatsword_damage_mult: float = 1.85
+@export var soul_greatsword_range_bonus: float = 0.65
 @export var gold_plunge_shockwave_radius: float = 2.4
 @export var gold_plunge_shockwave_damage: int = 12
 @export var gold_finisher_bonus_damage: int = 4
@@ -109,18 +134,27 @@ extends Resource
 @export var hurt_stun_seconds: float = 0.28
 @export var post_hit_invuln_seconds: float = 0.75
 @export var parry_window_seconds: float = 0.20
+# Player damage / hazard constants (externalized in Phase E;
+# values unchanged from the literals they replaced).
+@export var parry_hitstop_seconds: float = 0.08
+@export var block_durability_damage: float = 12.0
+@export var hurt_knockback_horizontal: float = 6.0
+@export var hurt_knockback_upward: float = 2.0
+@export var void_kill_y: float = -20.0
+@export var lethal_fall_height: float = 8.0
+@export var combo_idle_reset_seconds: float = 0.8
 @export var combo_step_impulses: Array[float] = [2.5, 2.8, 5.2]
 @export var dodge_speed: float = 8.6
 @export var dodge_duration: float = 0.28
 @export var dodge_iframes: float = 0.22
-@export var dodge_cooldown: float = 0.45
+@export var dodge_cooldown: float = 0.48
 @export var spin_slash_damage: int = 14
 @export var spin_slash_radius: float = 2.6
 @export var air_slash_damage: int = 10
-@export var heavy_chop_damage: int = 25
-@export var heavy_chop_duration: float = 0.52
-@export var heavy_chop_active_at: float = 0.22
-@export var heavy_chop_active_end: float = 0.30
+@export var heavy_chop_damage: int = 30
+@export var heavy_chop_duration: float = 0.85
+@export var heavy_chop_active_at: float = 0.40
+@export var heavy_chop_active_end: float = 0.50
 @export var heavy_chop_impulse: float = 4.5
 @export var heavy_chop_range: float = 2.3
 @export var heavy_knockback_horizontal: float = 9.0
@@ -131,6 +165,23 @@ extends Resource
 # attackers; tokenless enemies hold a flank ring instead.
 @export var max_simultaneous_attackers: int = 2
 @export var director_flank_distance: float = 1.1
+# Enemy attack cycle (Maximo rebuild): windup -> STRIKE PHASE
+# (committed decaying lunge, cone re-tested every physics frame,
+# always fires — whiffs included) -> recovery back-off toward
+# the flank ring. The director token is held until recovery
+# ends, so a pack trades places instead of face-hugging.
+@export var enemy_strike_duration: float = 0.18
+@export var enemy_strike_lunge_speed: float = 5.0
+@export var enemy_recover_time: float = 0.5
+@export var enemy_recover_backoff_mult: float = 0.55
+# Approach softening: inside aggro_range * this fraction of the
+# way in, chase speed scales down — enemies walk the last
+# stretch instead of sprinting to contact. Chase facing is
+# turn-capped (the windup-start snap stays instant: that snap
+# IS the commitment read).
+@export var approach_slow_radius_mult: float = 0.45
+@export var approach_slow_mult: float = 0.75
+@export var enemy_turn_rate: float = 7.0
 # Telegraph glint colors (Phase B): parryable attacks flash warm
 # amber-gold; heavy / unblockable AoE flashes crimson.
 @export var telegraph_parryable_color: Color = Color(1.0, 0.72, 0.22)
@@ -140,6 +191,27 @@ extends Resource
 @export var warden_phase2_hp_fraction: float = 0.5
 @export var warden_phase2_cooldown_mult: float = 0.75
 @export var warden_phase2_slam_delay: float = 0.45
+# Crypt Captain (Part 2): the Elite Keybearer guarding the
+# SealedGate approach. Frontal shield like a Boneguard, plus a
+# deterministic cleave / lunge-slam alternation.
+@export var captain_hp: int = 65
+@export var captain_move_speed: float = 2.7
+@export var captain_attack_range: float = 2.0
+@export var captain_gold_value: int = 35
+@export var captain_spirit_value: int = 15
+@export var captain_telegraph_time: float = 0.62
+@export var captain_attack_cooldown: float = 1.05
+@export var captain_shield_durability: float = 30.0
+@export var captain_slam_telegraph_scale: float = 1.45
+@export var captain_slam_recovery: float = 1.6
+@export var captain_slam_lunge: float = 7.0
+@export var captain_cleave_radius: float = 2.6
+# Gate Key (Part 2): pops out of the Captain, bounces once,
+# then magnet-collects into the player (LootOrb timing shape).
+@export var gate_key_bounce_seconds: float = 0.55
+@export var gate_key_magnet_speed: float = 11.0
+# Soul Weapon Pedestal (Part 2): touch radius that claims it.
+@export var pedestal_claim_radius: float = 1.7
 # Armor-strip debris (Phase B): plates that fly off on a tier loss.
 @export var armor_shard_count: int = 5
 # LootOrb chime escalation (Phase B): rapid pickups climb in pitch.
@@ -170,6 +242,15 @@ extends Resource
 @export var vfx_arc_pool_size: int = 8
 # Bog mist (Phase D): soft emerald quads drifting over the Acid Bog.
 @export var bog_mist_count: int = 6
+
+# Moving ground (Maximo set-pieces): ping-pong platform timings,
+# one-way travel seconds + dwell pause at each end. The bog
+# ferry slides ~12 m of acid; the gorge lift rises ~8.9 m, so it
+# gets a slower cycle and a longer dwell to step on/off.
+@export var moving_platform_bog_cycle: float = 8.0
+@export var moving_platform_bog_dwell: float = 1.2
+@export var moving_platform_lift_cycle: float = 6.5
+@export var moving_platform_lift_dwell: float = 1.6
 
 @export var validator_safety_factor: float = 0.80
 @export var death_gold_drop_fraction: float = 0.5

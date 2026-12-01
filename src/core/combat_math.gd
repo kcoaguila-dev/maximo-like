@@ -1,6 +1,6 @@
 class_name CombatMath
 extends RefCounted
-## Pure combat math: shield durability, throw charges, pogo chains, combo damage. Static only.
+## Pure combat math: shield durability, pogo chains, combo damage. Static only.
 
 ## A frontal block absorbs the hit; durability drops by the incoming damage.
 ## Returns {durability, broken, absorbed}. Fail-closed on negative inputs.
@@ -11,19 +11,27 @@ static func shield_after_block(durability: float, incoming: float, _cfg: TuningC
 	var after: float = d - dmg
 	return {"durability": maxf(after, 0.0), "broken": after <= 0.0 and dmg > 0.0, "absorbed": absorbed}
 
-## Shield Boomerang charges (Death's Door pivot): melee earns throws.
-## event is "kill" or "bounce"; anything else grants nothing (fail-closed).
-static func throw_charge_after_event(charges: float, event: String, cfg: TuningConfig) -> float:
-	var gain: float = 0.0
-	match event:
-		"kill": gain = cfg.throw_charge_per_kill
-		"bounce": gain = cfg.throw_charge_per_bounce
-		_: gain = 0.0
-	return clampf(charges + gain, 0.0, float(cfg.throw_max_charges))
+## Shield Boomerang (unified durability): a throw needs a working
+## shield with durability left to spend - there is no separate
+## charge economy anymore.
+static func can_throw_shield(durability: float, shield_broken: bool) -> bool:
+	return durability > 0.0 and not shield_broken
 
-## A throw needs a full charge and a working shield to throw.
-static func can_throw_shield(charges: float, shield_broken: bool) -> bool:
-	return charges >= 1.0 and not shield_broken
+## Durability after a throw: the cost comes off the same bar
+## blocking drains, clamped at 0; a throw that empties the bar
+## breaks the shield. Returns {durability, broken}.
+static func shield_after_throw(durability: float, cfg: TuningConfig) -> Dictionary:
+	var after: float = maxf(durability, 0.0) - maxf(cfg.shield_throw_cost, 0.0)
+	return {"durability": maxf(after, 0.0), "broken": after <= 0.0}
+
+## Aggressive play restores the bar: melee kills and timed
+## parries feed durability back, clamped to max. A broken shield
+## restores nothing - repairs are shrine-only (fail-closed on
+## negative amounts).
+static func shield_after_restore(durability: float, amount: float, shield_broken: bool, cfg: TuningConfig) -> float:
+	if shield_broken:
+		return maxf(durability, 0.0)
+	return clampf(maxf(durability, 0.0) + maxf(amount, 0.0), 0.0, cfg.shield_max_durability)
 
 ## Pogo chain: the Nth consecutive plunge bounce (1-based) deals
 ## 1.0x, 1.5x, 2.0x... capped at cfg.pogo_chain_max_mult.
@@ -36,20 +44,21 @@ static func combo_damage(step: int, cfg: TuningConfig) -> int:
 		return 0
 	return cfg.combo_damage[step]
 
-## Spirit auto-reforge (pure): bank gained spirits; while the bank covers
-## the threshold and the tier can still rise, consume and count an upgrade
-## (overflow carries forward). GOLD banks without consuming; DEAD never
-## upgrades. Returns {"spirits": remaining, "upgrades": count}.
-static func apply_spirits(current_spirits: int, gained: int, armor_tier: int, cfg: TuningConfig) -> Dictionary:
-	var spirits: int = current_spirits + maxi(gained, 0)
-	var upgrades: int = 0
-	if cfg.spirits_per_armor_upgrade > 0:
-		var tier: int = armor_tier
-		while spirits >= cfg.spirits_per_armor_upgrade and tier < ArmorState.Tier.GOLD and tier != ArmorState.Tier.DEAD:
-			spirits -= cfg.spirits_per_armor_upgrade
-			upgrades += 1
-			tier += 1
-	return {"spirits": spirits, "upgrades": upgrades}
+## Soul charge pool (pure, Part 1): gained spirits bank toward
+## Soul Weapon charges and NEVER touch armor — kills must not
+## heal or reforge (Kazuo's no-auto-heal rule). The pool caps at
+## a full gauge (max charges x spirits per charge); overflow is
+## lost. Negative gains are ignored (fail-closed). Returns the
+## new pool total.
+static func apply_spirits(current_spirits: int, gained: int, cfg: TuningConfig) -> int:
+	var cap: int = maxi(cfg.soul_weapon_max_charges * cfg.spirits_per_soul_charge, 0)
+	return mini(maxi(current_spirits, 0) + maxi(gained, 0), cap)
+
+## Whole Soul Weapon charges banked in a spirit pool (floor).
+static func soul_charges(spirits: int, cfg: TuningConfig) -> int:
+	if cfg.spirits_per_soul_charge <= 0:
+		return 0
+	return clampi(spirits / cfg.spirits_per_soul_charge, 0, maxi(cfg.soul_weapon_max_charges, 0))
 
 ## Unbanked gold lost on death (the other half drops at the grave marker).
 static func gold_kept_on_death(unbanked: int, cfg: TuningConfig) -> int:

@@ -35,6 +35,15 @@ func physics_update(p, delta: float) -> String:
 			return "dodge"
 		if p.guard_held:
 			return "guard"
+	# Heavy -> Light mix (2026-12-01, Kazuo's Maximo note): once
+	# the chop has landed its window, a buffered light press flows
+	# straight into combo step 1 (the quick return slash) instead
+	# of eating the chop's long recovery — Triangle/Square mixing
+	# now runs both ways (the combo state branches Light -> Heavy).
+	if t >= p.cfg.heavy_chop_active_end and p.attack_buffered:
+		p.attack_buffered = false
+		p.combo_step = 1
+		return "melee"
 	if t >= p.cfg.heavy_chop_duration:
 		return "locomotion"
 	return ""

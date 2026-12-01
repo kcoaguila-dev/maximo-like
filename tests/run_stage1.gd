@@ -71,12 +71,12 @@ func _run() -> void:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
 	for n in ["Zone1/Dressing/Mausoleum", "Zone1/ChestPocket", "Zone1/ChestPlaza", "Zone1/Shrine1",
 			"Zone2/ChestOverlook", "Zone3/ChestAlcove", "Zone4/Bell1", "Zone4/Bell2",
-			"Zone4/SealedGate", "Zone4/ChestUndercroft", "Zone4/Shrine2", "Zone5/Shrine4",
+			"Zone4/SealedGate", "Zone4/Captain", "Zone4/SoulPedestal", "Zone4/ChestUndercroft", "Zone4/Shrine2", "Zone5/Shrine4",
 			"Zone6/ChestDeck",
 			"Zone5/ChestTrap", "Zone5/ChestNook", "Zone5/AmbushLockdown",
 			"Zone6/RollingBell", "Zone7/ChestSummit", "Zone7/Shrine3"]:
 		check(stage.get_node_or_null(n) != null, "stage has " + n)
-	check(layout.zone_enemy_counts() == [2, 9, 2, 5, 8, 5, 3], "layout roster is 2/9/2/5/8/5/3")
+	check(layout.zone_enemy_counts() == [2, 9, 2, 6, 8, 5, 3], "layout roster is 2/9/2/6/8/5/3")
 	for i in 40:
 		await physics_frame
 	check(p.is_on_floor(), "player lands at stage spawn")
@@ -102,21 +102,26 @@ func _run() -> void:
 			if gp.x < -16.0 or gp.x > 8.0 or gp.z < -30.0 or gp.z > -10.0:
 				mist_in_area = false
 	check(mist_in_area, "bog mist: every quad hangs over the bog area")
-	# Sealed gate teaching: standing before the locked gate puts
-	# the rule in the HUD context prompt (no floating billboard).
+	# Sealed gate teaching: standing before the locked gate
+	# raises the HUD's key-required element (glyph + title +
+	# who holds it; no floating billboard).
 	var gate_hud = stage.get_node("HUD")
 	p.global_position = Vector3(27, 6, -34)
 	for i in 20:
 		await physics_frame
-	check(gate_hud.prompt_label.text.contains("BELLS"), "gate prompt: locked gate explains itself nearby")
+	check(gate_hud.key_prompt.visible, "gate prompt: locked gate raises the key-required UI")
+	check(gate_hud.key_prompt_sub.text.contains("CAPTAIN"), "gate prompt: key UI names the keybearer nearby")
 	p.global_position = Vector3(-38, 1, 20)
 	for i in 20:
 		await physics_frame
-	check(gate_hud.prompt_label.text == "", "gate prompt: clears when the player walks away")
+	check(not gate_hud.key_prompt.visible and gate_hud.prompt_label.text == "", "gate prompt: key UI clears when the player walks away")
 	# Buried chest teaching: the seal explains itself nearby, a
 	# sword hit is refused (not silent), a plunge opens it.
 	var chest = stage.get_node("Zone1/ChestPlaza")
-	p.global_position = Vector3(-32.5, 1.5, 25.5)
+	# On top of the seal: the prompt radius shrank to 1.9 m on
+	# 2026-12-01 (a buried chest is a secret — it must not
+	# announce itself from 4 m away / through floors).
+	p.global_position = Vector3(-31.8, 1.5, 24.8)
 	for i in 20:
 		await physics_frame
 	check(gate_hud.prompt_label.text.contains("PLUNGE"), "chest prompt: buried chest names the plunge nearby")
@@ -134,8 +139,8 @@ func _run() -> void:
 	check(not paused and not overlay.pause_shown, "pause menu resumes cleanly")
 
 	# Roster: stage counters + per-zone containers agree with the layout.
-	check(stage.total_enemies == 34, "mastery total counts 34 enemies (placed + ambush + lockdown waves)")
-	check(stage.total_secrets == 9, "stage holds 9 buried-chest secrets")
+	check(stage.total_enemies == 35, "mastery total counts 35 enemies (placed + ambush + lockdown waves)")
+	check(stage.total_secrets == 10, "stage holds 10 secrets (9 buried chests + the soul vault)")
 	var counts: Array = []
 	for zi in 7:
 		var zc: int = zone_count(stage.get_node("Zone" + str(zi + 1)))
@@ -156,11 +161,16 @@ func _run() -> void:
 	check(absf(ground_y(58, -79) - 9.8) < 0.6, "zone 7 summit arena floor at Y +9.8")
 	check(absf(ground_y(-11, -33) - 4.6) < 0.7, "zone 3 alcove shelf at Y +4.6")
 	check(absf(ground_y(16, -6) + 1.5) < 0.5, "zone 4 undercroft pit floor at Y -1.5")
-	check(absf(ground_y(14.2, -60.5, 5.6) - 4.4) < 0.35, "zone 5 trap pit floor at Y 4.4")
+	# (16.9,-61.6): bare pit floor — the chest moved to the SW
+	# corner and the exit ramp covers the pit's centre-east.
+	check(absf(ground_y(16.9, -61.6, 5.6) - 4.4) < 0.35, "zone 5 trap pit floor at Y 4.4")
 
 	# The catacombs are a true roofed pass-through: roof overhead, open
 	# facade doorway, open exit corridor through the east arch.
-	check(ground_y(30, -62, 14.0) > 9.9, "catacomb hall is roofed (ray from above stops at the roof)")
+	# Roof slab top is 9.75 since 2026-12-01 (slab lowered so its
+	# underside, 9.25, stays below the 9.8 ceiling visual and the
+	# camera boom can no longer park above the ceiling).
+	check(ground_y(30, -62, 14.0) > 9.5, "catacomb hall is roofed (ray from above stops at the roof)")
 	check(stage.get_node_or_null("Zone5/Dressing/Ceiling") != null, "catacombs have a visible ceiling from inside (roof tiles are single-sided)")
 	# Interior readability (Kazuo, 2026-11-30 23:27): the knight
 	# carries an ember glow, and zone 5 pools lantern light on
@@ -268,6 +278,23 @@ func _run() -> void:
 	check(p.armor.tier == 1, "shrine armor restore is one-time (re-touch does not farm armor)")
 	p.invuln_left = 0.0
 
+	# Cross-to-interact at the shrine: entry registered the
+	# shrine as the active interactable and the prompt names
+	# Cross / F; one delivered press opens the shop through
+	# the shared entry and consumes the registration.
+	var shrine1 = stage.get_node("Zone1/Shrine1")
+	check(p.interact_prompt_active() and p.current_interactable == shrine1,
+			"shrine prompt: entry registers the shrine as the active interactable")
+	check(gate_hud.prompt_label.text == "PRESS CROSS / F — SHRINE OFFERINGS",
+			"shrine prompt: names Cross / F")
+	p.jump_buffer_age = -1.0
+	check(p.do_interact_press() and shrine1._shop.is_open(),
+			"shrine prompt: Cross press opens the offerings shop")
+	check(p.jump_buffer_age < 0.0 and not p.interact_prompt_active(),
+			"shrine prompt: the interact consumed the prompt - no jump buffered")
+	shrine1._shop.close()
+	check(not paused and not shrine1._shop.is_open(), "shrine prompt: shop closed again (tree unpaused)")
+
 	# Zone 3 spitter lobs a projectile at a player on the bog shore.
 	var spitter = find_by_prefix(stage.get_node("Zone3"), "Spitter")
 	check(spitter != null, "zone 3 bog spitter placed")
@@ -307,11 +334,16 @@ func _run() -> void:
 	check(melted, "a skeleton entering acid dies immediately (environmental kill)")
 	check(stage.kills == kills_acid + 1, "acid kill feeds the mastery kill counter")
 
-	# Bells + sealed gate: boomerang snipes bell 1; bell 2 is plunge-only.
+	# Bells + sealed gate (Part 2 rule): the bells feed the soul
+	# vault now — the gate wants the Captain's key, not the bells.
+	# Boomerang snipes bell 1; bell 2 is plunge-only.
 	var gate = stage.get_node("Zone4/SealedGate")
 	var bell1 = stage.get_node("Zone4/Bell1")
 	var bell2 = stage.get_node("Zone4/Bell2")
+	var pedestal = stage.get_node("Zone4/SoulPedestal")
 	check(not gate.unlocked, "sealed gate starts locked")
+	check(gate.require_key, "sealed gate uses the key rule in Stage 1")
+	check(not pedestal.is_revealed and not pedestal.get_node("Sword").visible, "soul vault starts dormant (bare plinth, no sword)")
 	check(bell2.take_hit(10, p.global_position, {"plunge": false}) == false and not bell2.has_rung, "plunge bell ignores melee hits")
 	p.invuln_left = 99.0
 	p.global_position = Vector3(14, 2.6, -14)
@@ -320,7 +352,7 @@ func _run() -> void:
 		await physics_frame
 		if p.is_on_floor():
 			break
-	p.throw_charges = 2.0
+	p.repair_shield()
 	var bd: Vector3 = bell1.global_position - p.global_position
 	# BodyPivot yaw is local; the player root carries the spawn yaw.
 	p.get_node("BodyPivot").rotation.y = atan2(-bd.x, -bd.z) - p.global_rotation.y
@@ -333,11 +365,10 @@ func _run() -> void:
 			break
 	check(sniped, "shield boomerang snipes bell 1 from terrace 1")
 	check(not gate.unlocked, "gate stays sealed after 1 of 2 bells")
+	check(not pedestal.is_revealed, "soul vault stays dormant after 1 of 2 bells")
 	check(bell2.take_hit(20, p.global_position, {"plunge": true}) and bell2.has_rung, "plunge rings bell 2")
-	check(gate.unlocked and gate.get_node("Collision").disabled, "gate unlocks + drops collision after both bells")
-	for i in 200:
-		await physics_frame
-	check(gate.is_open() and gate.global_position.y > gate.start_y + 3.9, "gate slides up 4 m once unlocked")
+	check(pedestal.is_revealed and pedestal.get_node("Sword").visible, "both bells reveal the Soul Greatsword pedestal")
+	check(not gate.unlocked and not gate.get_node("Collision").disabled, "gate stays sealed after both bells (the key rules now)")
 	p.invuln_left = 0.0
 
 	# Buried chest (starter pocket): plunge-only, pays gold + spirits.
@@ -348,7 +379,63 @@ func _run() -> void:
 	check(chest1.take_hit(20, p.global_position, {"plunge": true}) and chest1.opened, "buried chest opens on plunge")
 	check(p.unbanked_gold == gold0 + 30, "buried chest awards +30 gold")
 	check(p.spirits == spirits0 + 12, "buried chest awards +12 spirits")
-	check(stage.secrets_found == 1 and stage.total_secrets == 9, "secret_found counted (1 of 9 chests)")
+	check(stage.secrets_found == 1 and stage.total_secrets == 10, "secret_found counted (1 of 10 secrets)")
+
+	# --- Part 2: the Captain's key opens the gate; the revealed
+	# vault grants the Soul Greatsword. ---
+	var captain = stage.get_node("Zone4/Captain")
+	check(captain.hp_max == cfg.captain_hp, "stage captain carries the tuning HP")
+	var cap_key_mount = captain.get_node("KeyMount")
+	check(cap_key_mount.scale.x >= 1.6, "captain: Belfry Key mount scaled up so the key reads at range")
+	p.invuln_left = 99.0  # terrace guards must not interrupt the flow
+	# Without the key, standing before the gate changes nothing.
+	p.global_position = Vector3(27, 6, -34)
+	p.velocity = Vector3.ZERO
+	for i in 20:
+		await physics_frame
+	check(not gate.unlocked, "gate ignores a knight without the key")
+	check(gate_hud.key_prompt.visible and gate_hud.key_prompt_sub.text.contains("CAPTAIN"), "gate prompt: key UI names the Crypt Captain")
+	check(not gate_hud.art.has_key, "HUD key indicator: hidden before the key is claimed")
+	# Slay the Captain from behind his shield and take the key
+	# (attacker position behind him: the shield never engages).
+	var behind_cap: Vector3 = captain.global_position + captain.global_transform.basis.z * 2.0
+	captain.take_hit(999, behind_cap, {"heavy": true})
+	var key_got_s1: bool = false
+	for i in 240:
+		await physics_frame
+		if p.has_gate_key:
+			key_got_s1 = true
+			break
+	check(key_got_s1, "the Captain's GateKey magnet-collects in the stage")
+	check(gate_hud.art.has_key and gate_hud.art.key_count == 1, "HUD key indicator: shows the Belfry Key once claimed")
+	# The key survives the checkpoint respawn path untouched.
+	PlayerCombat.respawn(p)
+	check(p.has_gate_key, "belfry key survives the checkpoint respawn")
+	# Claim the vault: the Greatsword unlocks AND equips, and
+	# the pedestal counts as a stage secret.
+	var secrets_before: int = stage.secrets_found
+	p.global_position = pedestal.global_position + Vector3(0, 0.4, 0)
+	p.velocity = Vector3.ZERO
+	var claimed_s1: bool = false
+	for i in 60:
+		await physics_frame
+		if pedestal.claimed:
+			claimed_s1 = true
+			break
+	check(claimed_s1, "touching the revealed pedestal claims it")
+	check(p.arsenal.is_unlocked(ArsenalState.SOUL_GREATSWORD), "pedestal unlocks the Soul Greatsword in the Arsenal")
+	check(p.arsenal.equipped == ArsenalState.SOUL_GREATSWORD, "pedestal equips the Soul Greatsword")
+	check(stage.secrets_found == secrets_before + 1, "the soul vault counts as a stage secret")
+	# With the key in hand, approaching the gate opens it.
+	p.global_position = Vector3(27, 6, -34)
+	p.velocity = Vector3.ZERO
+	for i in 30:
+		await physics_frame
+	check(gate.unlocked and gate.get_node("Collision").disabled, "gate unlocks + drops collision for the keybearer")
+	for i in 200:
+		await physics_frame
+	check(gate.is_open() and gate.global_position.y > gate.start_y + 3.9, "gate slides up 4 m once unlocked")
+	p.invuln_left = 0.0
 
 	# Breakable prop: shatters on one hit and pays its gold value.
 	var prop1 = find_by_prefix(stage.get_node("Zone1"), "Breakable")
@@ -441,10 +528,13 @@ func _run() -> void:
 	var trap_dropped: bool = false
 	for i in 200:
 		await physics_frame
-		if not is_instance_valid(trap) and p.global_position.y < 5.2:
+		# He lands on the exit ramp (top ~5.25 at the panel
+		# centre) or the pit floor (4.4) — both are "in the pit":
+		# well below the 6.0 room floor he started on.
+		if not is_instance_valid(trap) and p.global_position.y < 5.45:
 			trap_dropped = true
 			break
-	check(trap_dropped and p.is_on_floor(), "trap floor drops the player into the pit (chest depth)")
+	check(trap_dropped and p.is_on_floor(), "trap floor drops the player into the pit (below floor level)")
 	p.invuln_left = 0.0
 
 	# Ferry platforms oscillate across the gorge gap.
@@ -524,9 +614,18 @@ func _run() -> void:
 	check(stage.scorecard_shown and stage.scorecard.visible, "portal entry shows the mastery scorecard")
 	check(stage.title_label.text.contains("RANK"), "scorecard title carries the rank")
 	check(stage.enemies_label.text.begins_with("ENEMIES:"), "scorecard lists enemies")
-	check(stage.secrets_label.text == "SECRETS: 1/9", "scorecard lists secrets found")
+	check(stage.secrets_label.text == "SECRETS: 2/10", "scorecard lists secrets found")
 	check(stage.gold_label.text.begins_with("GOLD BANKED:"), "scorecard lists gold")
 	check(stage.time_label.text.begins_with("TIME:"), "scorecard lists time")
+	# Stage-clear freeze + Maximo completion (Kazuo, 2026-12-01):
+	# the game stops behind the scorecard, hidden chests get
+	# their own discovered/total line, and a completion % lands.
+	check(paused, "stage clear freezes the game behind the scorecard")
+	check(stage.chests_label.text.begins_with("HIDDEN CHESTS:") and stage.chests_label.text.ends_with("/9"),
+			"scorecard lists hidden chests discovered vs total")
+	check(stage.completion_label.text.begins_with("COMPLETION:") and stage.completion_label.text.ends_with("%"),
+			"scorecard shows a completion percentage")
+	paused = false  # release the freeze for the segments below
 
 	# Gorge basin: falling in is a death + checkpoint respawn.
 	var deaths_basin: int = stage.deaths

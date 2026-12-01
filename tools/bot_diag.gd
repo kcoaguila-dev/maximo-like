@@ -61,7 +61,7 @@ func _run() -> void:
 				near_d = d
 				near = e
 		if near != null:
-			if p.throw_charges >= 1.0:
+			if p.shield_durability > 0.0 and not p.shield_broken:
 				p.try_throw_shield()
 			fight_frames += 1
 			var to_e: Vector3 = near.global_position - p.global_position

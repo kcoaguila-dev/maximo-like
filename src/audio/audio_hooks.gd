@@ -69,6 +69,18 @@ static func connect_player(am, p) -> void:
 		am.play("bell_chime", 0.55))
 	p.shield_blocked.connect(func(_pos: Vector3, broken: bool) -> void:
 		am.play("shield_break" if broken else "shield_clang"))
+	# Soul Weapon (Part 1): the draw scrapes steel; the completed
+	# draw answers with a low soul chime; sheathing clicks home.
+	if p.has_signal("soul_draw_started"):
+		p.soul_draw_started.connect(func() -> void: am.play("soul_draw"))
+	if p.has_signal("soul_weapon_drawn"):
+		p.soul_weapon_drawn.connect(func() -> void: am.play("bell_chime", 0.5))
+	if p.has_signal("soul_weapon_sheathed"):
+		p.soul_weapon_sheathed.connect(func() -> void: am.play("shield_clang", 0.8))
+	# Belfry key (Part 2): the Captain's key lands with a bright
+	# chime, pitched above the draw's low soul toll.
+	if p.has_signal("gate_key_acquired"):
+		p.gate_key_acquired.connect(func() -> void: am.play("bell_chime", 1.2))
 	p.parry_landed.connect(func(_pos: Vector3) -> void: am.play("parry"))
 	p.armor_changed.connect(func(tier: int, _hp: int) -> void:
 		if am._last_tier >= 0 and tier < am._last_tier:
@@ -102,19 +114,27 @@ static func connect_enemy(am, e) -> void:
 		am.play(cue, randf_range(0.94, 1.06))
 	if e.has_signal("aggroed"):
 		e.aggroed.connect(func() -> void: ebark.call("skel_aggro", 1.0))
+	# The Warden (slam_impacted is his alone) swings deeper.
+	var pitch: float = 0.7 if e.has_signal("slam_impacted") else 1.0
+	var is_warden: bool = e.has_signal("slam_impacted")
+	var is_skel: bool = e is CryptSkeleton or e is ShieldedBoneguard
 	if e.has_signal("attack_started"):
-		# The Warden (slam_impacted is his alone) swings deeper.
-		var pitch: float = 0.7 if e.has_signal("slam_impacted") else 1.0
-		var is_warden: bool = e.has_signal("slam_impacted")
-		var is_skel: bool = e is CryptSkeleton or e is ShieldedBoneguard
+		# Barks ride the windup start: the bark IS the tell.
 		e.attack_started.connect(func(v: int) -> void:
-			am.play("enemy_attack", pitch)
 			if is_warden:
 				# Roar telegraphs the Slam and the Whirlwind.
 				if v == 1 or v == 2:
 					ebark.call("warden_roar", 0.8)
 			elif is_skel:
 				ebark.call("skel_attack"))
+	if e.has_signal("struck"):
+		# The swing whoosh rides struck — it fires at the strike
+		# moment (windup end / strike-phase start), synced with
+		# the swing's visual apex, not ~0.5 s early at windup
+		# start. The Warden's slam has no struck; its impact
+		# speaks through slam_impacted -> warden_slam instead.
+		e.struck.connect(func(_radius: float, _spin: bool) -> void:
+			am.play("enemy_attack", pitch))
 	if e.has_signal("died"):
 		e.died.connect(func(_e) -> void: am.play("enemy_die"))
 	if e.has_signal("spat"):

@@ -25,10 +25,30 @@ DISCS = [
     (8.0, -24.0, 5.0, 0.2),      # Z3 east shore landing
     (16.0, -6.0, 5.0, -1.5),     # Z4 undercroft pit
     (14.0, -20.0, 6.0, 2.0),     # Z4 terrace tier 1
+    (27.0, -17.0, 5.5, 2.6),     # Z4 terrace shoulder: fills the void
+    # notch NE of tier 2 (was H~0.9 between 3.3 plateau and a 56-60 deg
+    # wall - a fall trap beside the shrine->gate path, Kazuo 2026-12-01)
     (22.0, -24.0, 5.5, 3.5),     # Z4 terrace tier 2
     (28.0, -30.0, 5.0, 5.0),     # Z4 terrace tier 3
+    (31.5, -37.5, 4.5, 5.95),    # Z5 facade apron: widens the gate ->
+    # facade channel floor (the east pinch was a 74 deg wall at
+    # (32,-35) the knight slid into, Kazuo 2026-12-01) and raises the
+    # doorstep terrain flush with the 6.0 interior slab (was a ~0.2 m
+    # lip he had to jump at the facade door).
+    (30.0, -38.3, 1.6, 6.0),     # Z5 doorstep disc: concentrates
+    # region weight at the facade edge so the regions side of the
+    # blend also sits at slab height where the carve arrives
+    # (see the PATH note at (30,-38.6,6.0)).
     (32.0, -56.0, 17.0, 6.0),    # Z5 catacomb mesa (interior sits on it)
-    (15.5, -60.0, 2.4, 3.9),     # Z5 trap-room pit (under the trap floor)
+    (15.5, -60.0, 3.2, 2.0),     # Z5 trap-room pit (under the trap
+    # floor). Widened + deepened 2026-12-01: at r 2.4 / h 3.9 the
+    # disc's feather ring crossed the 4.4 pit-floor top in the
+    # corners and the terrain poked through the pit floor as a
+    # dirt mound (ray-verified at (16.9,-61.6): terrain 5.03).
+    # The pit (4.6 m) is narrower than the 2.6 feather, so the
+    # disc must sit far below the floor — h 2.0 puts even the
+    # half-blended corners under 4.4. The depth is invisible:
+    # slabs and the pit floor body cover the terrain here.
     (62.0, -76.0, 11.0, 10.0),   # Z7 summit arena
 ]
 
@@ -53,6 +73,10 @@ PATH = [
     (-30.0, -14.0, 2.4), (-18.0, -19.0, 1.6), (-13.0, -19.0, 0.2),
     (-4.0, -21.0, -0.9), (8.0, -24.0, 0.2), (14.0, -20.0, 2.0),
     (22.0, -24.0, 3.5), (28.0, -30.0, 5.0), (30.0, -34.0, 5.4),
+    (30.0, -38.6, 6.0),  # carve reaches slab height AT the facade
+    # edge (-38.5), not 1.5 m inside it — the old straight segment
+    # to (30,-40,6.0) left the doorstep at carve-height 5.85, a
+    # 0.15 m face the knight could not step up (probe, 2026-12-01).
     (30.0, -40.0, 6.0),
 ]
 
@@ -139,11 +163,33 @@ def H(x, z):
         h = h * (1.0 - pw) + ph * pw
     # Acid bog bowl: hold the whole bowl floor below the acid surface
     # (-1.25) so the pools read as glowing sheets over a sunken floor —
-    # the route carve's dirt ridge (-0.9) otherwise buries them.
+    # the route carve's dirt ridge (-0.9) otherwise buries them. The
+    # blend band is wide (12.5 -> 8.0) so the submerged floor transition
+    # does not add its own cliff to the banks.
     bd = math.hypot(x + 4.0, z + 20.0)
-    if bd < 10.5:
-        bw = _smoothstep(10.5, 7.5, bd)
+    if bd < 12.5:
+        bw = _smoothstep(12.5, 8.0, bd)
         h = h * (1.0 - bw) + min(h, -1.62) * bw
+    # Dry rim (2026-12-01 pond-bank fix): a flat shoreline shelf at
+    # -0.55 (full weight bd 10.0-11.6), level with the stepping-stone
+    # tops (-0.5) so boarding reads as a step, not a climb out of a
+    # bowl. Before this, the banks fell from the surrounding heights
+    # straight to the -1.62 floor: 96 sampled segments over 45
+    # degrees, worst 84. The shelf splits the drop into two gentler
+    # banks and gives the pond a walkable dry ring. The outer blend
+    # is wide (to bd 15.0) so the climb off the shelf is spread out.
+    # The rim fades out across the NORTH sector (azimuth within ~45
+    # degrees of -z): there the pond meets the terrace cliff and the
+    # alcove-shelf route, and a shelf would cut a moat into both —
+    # the first full-ring version dragged the alcove approach from
+    # 4.91 to 1.18. The cliff plunge on that side is the zone wall,
+    # not a bank the player walks.
+    if 8.2 < bd < 15.0:
+        rw = _smoothstep(8.2, 10.2, bd) * _smoothstep(15.0, 11.6, bd)
+        az = math.degrees(math.atan2(z + 20.0, x + 4.0)) % 360.0
+        d_north = abs((az - 270.0 + 180.0) % 360.0 - 180.0)
+        rw *= _smoothstep(45.0, 60.0, d_north)
+        h = h * (1.0 - rw) + (-0.55) * rw
     # Outer skirt: fall away beyond the grid so the world ends in mist.
     gx0, gx1, gz0, gz1 = GRID
     edge = min(x - gx0, gx1 - x, z - gz0, gz1 - z)

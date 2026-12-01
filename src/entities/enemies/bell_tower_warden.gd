@@ -72,11 +72,26 @@ func _physics_process(delta: float) -> void:
 		_spark_t = 0.4
 		get_tree().call_group("combat_vfx", "spawn_wound_sparks", global_position)
 
-## The whirlwind's gate reaches its full 3.4 m hit/draw radius.
-func strike_gate_radius() -> float:
-	if attack_variant == 2:
-		return 3.45
-	return attack_range + 0.5
+## The Warden opts OUT of the strike-phase cycle: its wrapper
+## process, chained Phase 2 windups and instant slam resolution
+## predate the cycle, and its stagger windows (0.4 / 0.8 / 2.0 s)
+## already ARE its recovery — the generic back-off must not
+## shorten or replace them. It still always fires at windup
+## end (the old strike_gate_radius firing gate is retired):
+## a fled player gets a whiffed sweep, a ringing slam, a
+## spinning whirlwind — never a silently cancelled attack.
+func uses_cycle() -> bool:
+	return false
+
+## Ground sector shapes for the Warden's three tells: the
+## Sweep shows its frontal cone; the Slam and the Whirlwind
+## are radial, so they show discs (the whirlwind at its full
+## 3.4 m hit/draw radius).
+func sector_is_disc(v: int) -> bool:
+	return v != 0
+
+func strike_sector_radius(v: int) -> float:
+	return 3.4 if v == 2 else attack_range + 0.2
 
 func _spawn_slam_ring() -> void:
 	slam_impacted.emit(global_position)
