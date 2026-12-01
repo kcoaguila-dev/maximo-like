@@ -64,4 +64,5 @@ static func close_settings(o) -> void:
 
 static func restart(o) -> void:
 	o.get_tree().paused = false
+	TitleScreen.after_reload = true
 	o.get_tree().reload_current_scene()

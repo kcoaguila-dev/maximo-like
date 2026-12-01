@@ -70,10 +70,16 @@ func show(o) -> void:
 	o.get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	retry_btn.grab_focus()
+	# show() runs inside a physics-frame signal emission;
+	# in the web build the immediate grab can be lost, so
+	# re-assert focus next frame (a keyboard player whose
+	# Enter does nothing is stranded on this screen).
+	retry_btn.grab_focus.call_deferred()
 
 func retry(o) -> void:
 	o.game_over_shown = false
 	o.get_tree().paused = false
+	TitleScreen.after_reload = true
 	o.get_tree().reload_current_scene()
 
 func open_settings_go(o) -> void:

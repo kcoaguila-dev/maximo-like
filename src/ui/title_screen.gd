@@ -5,6 +5,13 @@ extends RefCounted
 ## line. Static helpers taking the MenuOverlay coordinator,
 ## which keeps the screen-state vars and the input routing.
 
+## Set by the reload callers (game-over retry, pause
+## restart) just before reload_current_scene: the title that
+## follows a reload must pause a few frames late (see
+## show_title). Statics survive the reload; boot leaves it
+## false and pauses instantly, as before.
+static var after_reload: bool = false
+
 static func show_title(o) -> void:
 	o.title_shown = true
 	o.title_panel.visible = true
@@ -15,7 +22,17 @@ static func show_title(o) -> void:
 	var hud: CanvasLayer = o._hud()
 	if hud != null:
 		hud.visible = false
-	o.get_tree().paused = true
+	# After a scene reload, pause a few frames late
+	# (MenuOverlay._pause_for_title): the new scene's deferred
+	# calls can run before its first _process, and pausing
+	# instantly froze the title backdrop inside the player
+	# model. At boot the pause lands after a live frame
+	# anyway, so pause instantly there.
+	if after_reload:
+		after_reload = false
+		o._pause_for_title()
+	else:
+		o.get_tree().paused = true
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	o.get_node("Title/VBox/Play").grab_focus()
 

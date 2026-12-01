@@ -26,6 +26,7 @@ var _from_title: bool = false
 var _pad_mask_prev: int = 0
 var _pad_poll_t: float = 0.0
 var _pad_status_text: String = ""
+var _title_pause_token: int = 0
 var _joy_input_frame: int = -1
 
 @onready var title_panel: PanelContainer = $Title
@@ -194,6 +195,23 @@ func _hud() -> CanvasLayer:
 # game_over_overlay.gd hold the behavior; the state vars and
 # input routing stay here) ---
 func _show_title() -> void: TitleScreen.show_title(self)
+
+## Pause for the title, a few frames late. After
+## reload_current_scene the new scene's deferred calls can
+## run before its first _process — pausing there froze the
+## title backdrop with the camera still collapsed inside the
+## player model (web build; the desktop flow usually gets a
+## frame in first). Let the rig settle, then freeze. The
+## token + title_shown guard keep a fast PLAY press from
+## being paused over.
+func _pause_for_title() -> void:
+	_title_pause_token += 1
+	var token: int = _title_pause_token
+	for i in 3:
+		await get_tree().process_frame
+		if token != _title_pause_token or not title_shown:
+			return
+	get_tree().paused = true
 func _on_play() -> void: TitleScreen.on_play(self)
 func toggle_pause() -> void: PauseMenu.toggle_pause(self)
 func _on_resume() -> void: PauseMenu.resume(self)
