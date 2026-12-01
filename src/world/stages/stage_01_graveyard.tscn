@@ -1,4 +1,4 @@
-[gd_scene load_steps=195 format=3 uid="uid://grim_stage01_v2"]
+[gd_scene load_steps=196 format=3 uid="uid://grim_stage01_v2"]
 
 
 
@@ -716,6 +716,11 @@ size = Vector3(0.91, 0.358, 0.91)
 
 [sub_resource type="BoxShape3D" id="shape_36_0p5_34"]
 size = Vector3(36, 0.5, 34)
+
+
+
+[sub_resource type="BoxShape3D" id="shape_37_3p4_34p8"]
+size = Vector3(37, 3.4, 34.8)
 
 
 
@@ -2845,6 +2850,12 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.5, -55)
 [node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/RoofSlab1"]
 shape = SubResource("shape_36_0p5_34")
 
+[node name="RoofGuard" type="StaticBody3D" parent="Zone5/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 11.3, -56.6)
+
+[node name="Collision" type="CollisionShape3D" parent="Zone5/Dressing/RoofGuard"]
+shape = SubResource("shape_37_3p4_34p8")
+
 [node name="Ceiling" type="MeshInstance3D" parent="Zone5/Dressing"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.8, -55)
 material_override = SubResource("ceilmat")
@@ -3324,248 +3335,30 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 5.97, -40)
 [node name="Tile33" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 5.97, -40)
 
-[node name="Tile34" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -72)
-
-[node name="Tile35" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -68)
-
-[node name="Tile36" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -64)
-
-[node name="Tile37" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -60)
-
-[node name="Tile38" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -56)
-
-[node name="Tile39" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -52)
-
-[node name="Tile40" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -48)
-
-[node name="Tile41" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -44)
-
-[node name="Tile42" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 9.95, -40)
-
-[node name="Tile43" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -72)
-
-[node name="Tile44" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -68)
-
-[node name="Tile45" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -64)
-
-[node name="Tile46" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -60)
-
-[node name="Tile47" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -56)
-
-[node name="Tile48" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -52)
-
-[node name="Tile49" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -48)
-
-[node name="Tile50" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -44)
-
-[node name="Tile51" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18, 9.95, -40)
-
-[node name="Tile52" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -72)
-
-[node name="Tile53" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -68)
-
-[node name="Tile54" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -64)
-
-[node name="Tile55" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -60)
-
-[node name="Tile56" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -56)
-
-[node name="Tile57" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -52)
-
-[node name="Tile58" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -48)
-
-[node name="Tile59" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -44)
-
-[node name="Tile60" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22, 9.95, -40)
-
-[node name="Tile61" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -72)
-
-[node name="Tile62" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -68)
-
-[node name="Tile63" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -64)
-
-[node name="Tile64" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -60)
-
-[node name="Tile65" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -56)
-
-[node name="Tile66" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -52)
-
-[node name="Tile67" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -48)
-
-[node name="Tile68" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -44)
-
-[node name="Tile69" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 9.95, -40)
-
-[node name="Tile70" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -72)
-
-[node name="Tile71" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -68)
-
-[node name="Tile72" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -64)
-
-[node name="Tile73" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -60)
-
-[node name="Tile74" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -56)
-
-[node name="Tile75" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -52)
-
-[node name="Tile76" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -48)
-
-[node name="Tile77" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -44)
-
-[node name="Tile78" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.95, -40)
-
-[node name="Tile79" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -72)
-
-[node name="Tile80" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -68)
-
-[node name="Tile81" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -64)
-
-[node name="Tile82" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -60)
-
-[node name="Tile83" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -56)
-
-[node name="Tile84" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -52)
-
-[node name="Tile85" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -48)
-
-[node name="Tile86" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -44)
-
-[node name="Tile87" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 34, 9.95, -40)
-
-[node name="Tile88" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -72)
-
-[node name="Tile89" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -68)
-
-[node name="Tile90" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -64)
-
-[node name="Tile91" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -60)
-
-[node name="Tile92" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -56)
-
-[node name="Tile93" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -52)
-
-[node name="Tile94" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -48)
-
-[node name="Tile95" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -44)
-
-[node name="Tile96" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 38, 9.95, -40)
-
-[node name="Tile97" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -72)
-
-[node name="Tile98" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -68)
-
-[node name="Tile99" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -64)
-
-[node name="Tile100" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -60)
-
-[node name="Tile101" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -56)
-
-[node name="Tile102" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -52)
-
-[node name="Tile103" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -48)
-
-[node name="Tile104" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -44)
-
-[node name="Tile105" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 42, 9.95, -40)
-
-[node name="Tile106" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -72)
-
-[node name="Tile107" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -68)
-
-[node name="Tile108" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -64)
-
-[node name="Tile109" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -60)
-
-[node name="Tile110" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -56)
-
-[node name="Tile111" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -52)
-
-[node name="Tile112" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -48)
-
-[node name="Tile113" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -44)
-
-[node name="Tile114" parent="Zone5/Dressing" instance=ExtResource("dg_floor_tile_large")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 9.95, -40)
+[node name="CatacombRoof1" type="CSGBox3D" parent="Zone5/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 9.9, -56.4)
+size = Vector3(34.5, 0.3, 33.7)
+use_collision = false
+
+[node name="CatacombRoofLip1" type="CSGBox3D" parent="Zone5/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 10.2, -39.8)
+size = Vector3(34.5, 0.9, 0.4)
+use_collision = false
+
+[node name="CatacombRoofLip2" type="CSGBox3D" parent="Zone5/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 10.2, -72.95)
+size = Vector3(34.5, 0.9, 0.4)
+use_collision = false
+
+[node name="CatacombRoofLip3" type="CSGBox3D" parent="Zone5/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.8, 10.2, -56.4)
+size = Vector3(0.4, 0.9, 33.7)
+use_collision = false
+
+[node name="CatacombRoofLip4" type="CSGBox3D" parent="Zone5/Dressing"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.2, 10.2, -56.4)
+size = Vector3(0.4, 0.9, 33.7)
+use_collision = false
 
 [node name="FacadePillar1" parent="Zone5/Dressing" instance=ExtResource("dg_pillar")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 27, 5.9, -38.6)

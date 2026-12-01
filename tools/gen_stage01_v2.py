@@ -863,6 +863,14 @@ def zone5():
     # (Kazuo's see-through ceiling, 2026-12-01). 9.5 centre puts
     # the underside at 9.25, so the boom always stays in the room.
     body_box(uniq("RoofSlab"), D, 30, 9.5, -55, 36, 0.5, 34)
+    # Roof guard: the roof is NOT a playground (Kazuo, 2026-12-01).
+    # Probes proved two live climbs: the gate-crest gap over the
+    # facade, and a running mantle off deck S1 onto the east edge.
+    # One invisible solid fills the whole roof volume (9.6..13.0)
+    # so no edge, slot or corner of it can be stood on; its south
+    # face overlaps the facade wall row, closing the slot between
+    # the wall tops and the RoofSlab's south edge.
+    body_box("RoofGuard", D, 30, 11.3, -56.6, 37, 3.4, 34.8)
     # Ceiling visual (see ceilmesh note): solid dark slab under the
     # roof tiles so the interior reads as roofed from inside.
     node('[node name="Ceiling" type="MeshInstance3D" parent="Zone5/Dressing"]',
@@ -908,13 +916,17 @@ def zone5():
     for x, z in grid:
         if not (x == 14 and z == -60):  # trap panel covers this square
             _tile(D, "dg_floor_tile_large", x, 5.97, z)
-    # Roof tiles: a FULL fill over the building footprint, not a
-    # mirror of the floor grid — the mirrored grid left dark
-    # untiled rectangles (wall lines, the trap room) that read as
-    # holes in the roof from any high camera (Kazuo, 2026-12-01).
-    for rx in range(14, 47, 4):
-        for rz in range(-72, -39, 4):
-            _tile(D, "dg_floor_tile_large", rx, 9.95, rz)
+    # Roof: ONE crypt-stone slab over the building footprint, not
+    # a fill of dg_floor_tile_large — the pale hex pavers read as
+    # a lavender patio from any high camera (Kazuo, 2026-12-01:
+    # same complaint as the bridge deck). The slab sits on the
+    # RoofSlab collision (top 9.75) with a low parapet lip so the
+    # edge reads as a built mausoleum roof, not a floating plane.
+    csg_box(uniq("CatacombRoof"), D, 30, 9.9, -56.4, 34.5, 0.3, 33.7)
+    csg_box(uniq("CatacombRoofLip"), D, 30, 10.2, -39.8, 34.5, 0.9, 0.4)
+    csg_box(uniq("CatacombRoofLip"), D, 30, 10.2, -72.95, 34.5, 0.9, 0.4)
+    csg_box(uniq("CatacombRoofLip"), D, 12.8, 10.2, -56.4, 0.4, 0.9, 33.7)
+    csg_box(uniq("CatacombRoofLip"), D, 47.2, 10.2, -56.4, 0.4, 0.9, 33.7)
     # Facade pillars + torches.
     for x in (27, 33):
         inst(uniq("FacadePillar"), D, "dg_pillar", x, 5.9, -38.6)
