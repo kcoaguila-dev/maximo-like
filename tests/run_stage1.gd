@@ -643,6 +643,17 @@ func _run() -> void:
 	check(stage.cleared, "warden death clears the stage")
 	var portal = stage.get_node("ExitPortal")
 	check(portal.active, "warden death activates the exit portal (gatekeeper)")
+	# Portal dressing (audit 2026-12-02): the disc used to face
+	# north/south, so from the arena the goal showed its thin
+	# edge — a pale slab. It must face the arena (thin in X),
+	# framed by its stone ring on a plinth.
+	var disc_mi: MeshInstance3D = portal.get_node("Disc")
+	var disc_aabb: AABB = disc_mi.global_transform * disc_mi.get_aabb()
+	check(disc_aabb.size.x < disc_aabb.size.z,
+		"portal disc faces the arena (thin in X, wide in Z)")
+	check(portal.get_node_or_null("Ring") != null
+		and portal.get_node_or_null("Base") != null,
+		"portal wears its stone ring and plinth")
 	check(not stage.scorecard_shown, "scorecard waits for portal entry")
 	p.global_position = portal.global_position + Vector3(0, 0.3, 0)
 	p.velocity = Vector3.ZERO
