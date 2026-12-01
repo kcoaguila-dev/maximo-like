@@ -25,6 +25,31 @@ func _ready() -> void:
 	# to either side along the corridor axis.
 	_make_bar(global_position + Vector3(0, 0.05, 6.5))
 	_make_bar(global_position + Vector3(0, 0.05, -6.5))
+	call_deferred("_wire_player")
+
+## Death must never seal the player out (Kazuo, 2026-12-01:
+## dying mid-lockdown left the bars down with the wave alive
+## inside, and re-entry meant circling the whole building —
+## "bad design"). On death the lockdown stands down
+## completely: bars rise, the wave dissolves, and the hall
+## re-arms for the next attempt.
+func _wire_player() -> void:
+	var ps: Array = get_tree().get_nodes_in_group("player")
+	if ps.size() > 0 and ps[0].has_signal("death_begun"):
+		ps[0].death_begun.connect(_on_player_death)
+
+func _on_player_death(_dropped: int) -> void:
+	if not triggered or cleared:
+		return
+	triggered = false
+	bars_down = false
+	_wave = 0
+	for e in wave_enemies:
+		if is_instance_valid(e):
+			e.queue_free()
+	wave_enemies.clear()
+	for b in _bars:
+		_set_bar(b, false)
 
 func _make_bar(at: Vector3) -> void:
 	var body := StaticBody3D.new()

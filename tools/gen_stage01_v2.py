@@ -834,9 +834,10 @@ def zone5():
     # Floor slab collision (tops at Y 6.0) under the whole building. The
     # trap room slab is split around a pit (floor top 4.4, one step at 5.2)
     # that the trap floor drops the player into; ChestTrap sits in the pit.
-    for cx, cz, sx, sz in ((28, -62, 18, 18), (30, -47, 6, 15),
+    for cx, cz, sx, sz in ((28, -62, 18, 18), (31, -47, 8, 15),
                            (18.7, -60, 2.6, 6), (12.8, -60, 1.6, 6),
-                           (40, -60, 10, 6), (43, -56, 15, 6), (30, -40, 30, 3)):
+                           (40, -60, 10, 6), (43, -56, 15, 6), (30, -40, 30, 3),
+                           (42, -46.3, 14, 13.4)):
         body_box(uniq("FloorSlab"), D, cx, 5.7, cz, sx, 0.6, sz)
     body_box(uniq("PitFloor"), D, 15.5, 4.1, -60, 4.6, 0.6, 4.6)
     # Trap pit dressing + exit (Kazuo, 2026-12-01: the pit read as
@@ -885,12 +886,14 @@ def zone5():
         _wall_seg(D, 36, z, True, kind)
     for z in (-42, -46, -50):  # entry corridor sides
         _wall_seg(D, 28, z, True, "W")
-        _wall_seg(D, 32, z, True, "C" if z == -42 else "W")
-    for x in (28, 32):  # plugs where the corridor meets the hall wall
+        # East side pushed 32 -> 34 (same Kazuo report as the
+        # exit corridor: 2.8 m was too tight for the camera).
+        _wall_seg(D, 34, z, True, "C" if z == -42 else "W")
+    for x in (28, 34):  # plugs where the corridor meets the hall wall
         inst(uniq("WallPlug"), D, "dg_wall_half", x, 6.0, -52, yaw=math.pi / 2)
         body_box(uniq("WallPlugBody"), D, x, 8.0, -53, 1.2, 4.4, 2.2)
     for x, kind in ((18, "W"), (22, "W"), (26, "A"), (30, "D"), (34, "A"),
-                    (38, "W"), (42, "W")):  # facade
+                    (38, "W"), (42, "W"), (46, "W")):  # facade
         _wall_seg(D, x, -40, False, kind)
     for x in (14, 18):  # trap room north + south
         _wall_seg(D, x, -62, False, "W")
@@ -917,12 +920,29 @@ def zone5():
     _wall_seg(D, 44, -60, True, "W")  # nook east
     for x, kind in ((38, "W"), (42, "W"), (46, "W")):  # exit corridor north (shared with nook south)
         _wall_seg(D, x, -58, False, kind)
-    for x, kind in ((38, "W"), (42, "A"), (46, "W")):  # exit corridor south
-        _wall_seg(D, x, -54, False, kind)
+    # Exit corridor south wall REMOVED (Kazuo, 2026-12-01: the
+    # corridor was a 2.8 m tunnel his camera arm (5.3 m) could
+    # never extend in — the whole passage played jammed into
+    # the knight's helmet, "unnatural, should have more
+    # space"). The corridor now merges with the unused strip
+    # beside it into one chamber between the hall door and the
+    # exit arch; the floor slab list and tile grid below pave
+    # the merged half.
     inst(uniq("ExitArch"), D, "dg_wall_doorway_sides", 49, 6.0, -56, yaw=math.pi / 2)
+    # Chamber east wall (probe-verified hole, 2026-12-01: the
+    # arch frame was the ONLY thing at x 49 — eastward rays at
+    # z -48/-52 left the building unobstructed, out onto the
+    # gorge rim slope at y 1-4. The widened chamber inherited
+    # the opening; the old corridor never reached it.) Segs
+    # run from the facade corner to the arch posts; the arch
+    # passage itself stays open.
+    for z in (-41, -45, -49, -53):  # chamber east
+        _wall_seg(D, 49, z, True, "W")
     # Floor + roof tiles.
     grid = [(x, z) for x in (22, 26, 30, 34) for z in (-56, -60, -64, -68)]
     grid += [(30, z) for z in (-42, -46, -50)]
+    grid += [(34, z) for z in (-42, -46, -50)]
+    grid += [(x, z) for x in (38, 42, 46) for z in (-52, -48, -44)]
     grid += [(x, -60) for x in (14, 18, 38, 42)]
     grid += [(x, -56) for x in (38, 42, 46)]
     grid += [(x, -40) for x in (18, 22, 26, 30, 34, 38, 42)]
@@ -960,13 +980,13 @@ def zone5():
                                 (35.6, 8.2, -67, -1.57, 35.1, -67),
                                 (26, 8.2, -69.6, 3.14, 26, -69.1),
                                 (28.4, 8.0, -46, 1.57, 28.9, -46),
-                                (31.6, 8.0, -42.2, -1.57, 31.1, -42.2),
+                                (33.6, 8.0, -42.2, -1.57, 33.1, -42.2),
                                 (27.9, 8.0, -54.5, 3.14, 27.9, -55.0),
                                 (32.1, 8.0, -53.5, 0.0, 32.1, -53.0),
                                 (19.6, 8.0, -62.1, -1.57, 19.1, -62.1),
                                 (35.6, 8.0, -58.1, -1.57, 35.1, -58.1),
                                 (36.4, 8.0, -53.9, 1.57, 36.9, -53.9),
-                                (47.5, 8.0, -54.4, 0.0, 47.5, -54.9),
+                                (48.4, 8.0, -54.2, -1.57, 47.9, -54.2),
                                 (47.5, 8.0, -57.6, 3.14, 47.5, -57.1)):
         inst(uniq("Torch"), D, "dg_torch_mounted", x, y, z, yaw=yw)
         inst(uniq("TorchFire"), D, "bf", fx, y + 0.45, fz, props=["flame_scale = 0.8"])

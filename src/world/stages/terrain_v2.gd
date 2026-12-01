@@ -10,6 +10,9 @@ extends Node3D
 const TERRAIN_MATERIAL := preload("res://assets/terrain_material.tres")
 
 func _ready() -> void:
+	# Stage-load hook for the web-only render profile
+	# (no-op on desktop; see web_render_profile.gd).
+	WebRenderProfile.apply(get_parent())
 	var mi := _find_mesh(self)
 	if mi == null:
 		return

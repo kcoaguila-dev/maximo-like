@@ -1,19 +1,40 @@
-[gd_scene load_steps=6 format=3 uid="uid://grim_chest"]
+[gd_scene load_steps=9 format=3 uid="uid://grim_chest"]
 
 [ext_resource type="Script" path="res://src/world/prefabs/buried_chest.gd" id="1"]
 [ext_resource type="PackedScene" path="res://assets/packs/dungeon/chest.glb" id="2"]
 
 [sub_resource type="StandardMaterial3D" id="sealmat"]
-albedo_color = Color(0.23, 0.25, 0.28, 1)
-roughness = 0.9
-emission_enabled = true
-emission = Color(0.95, 0.62, 0.2, 1)
-emission_energy_multiplier = 0.45
+albedo_color = Color(0.16, 0.13, 0.1, 1)
+roughness = 1.0
 
 [sub_resource type="CylinderMesh" id="sealmesh"]
 top_radius = 0.58
 bottom_radius = 0.58
 height = 0.08
+radial_segments = 24
+
+[sub_resource type="StandardMaterial3D" id="ringmat"]
+albedo_color = Color(0.42, 0.44, 0.48, 1)
+roughness = 0.95
+
+[sub_resource type="TorusMesh" id="ringmesh"]
+inner_radius = 0.4
+outer_radius = 0.6
+rings = 24
+ring_segments = 12
+
+[sub_resource type="StandardMaterial3D" id="coinmat"]
+albedo_color = Color(0.8, 0.58, 0.18, 1)
+metallic = 0.9
+roughness = 0.32
+emission_enabled = true
+emission = Color(0.95, 0.62, 0.2, 1)
+emission_energy_multiplier = 0.45
+
+[sub_resource type="CylinderMesh" id="coinmesh"]
+top_radius = 0.3
+bottom_radius = 0.3
+height = 0.05
 radial_segments = 24
 
 [sub_resource type="BoxShape3D" id="shape"]
@@ -30,6 +51,15 @@ shape = SubResource("shape")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 0)
 material_override = SubResource("sealmat")
 mesh = SubResource("sealmesh")
+
+[node name="SealRing" type="MeshInstance3D" parent="Seal"]
+material_override = SubResource("ringmat")
+mesh = SubResource("ringmesh")
+
+[node name="SealCoin" type="MeshInstance3D" parent="Seal"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.045, 0)
+material_override = SubResource("coinmat")
+mesh = SubResource("coinmesh")
 
 [node name="Chest" type="Node3D" parent="."]
 

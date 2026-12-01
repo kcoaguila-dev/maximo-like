@@ -19,8 +19,17 @@ var lit: bool = true
 ## brazier still glows from afar); hysteresis avoids flicker.
 const EMIT_ON_DIST := 26.0
 const EMIT_OFF_DIST := 32.0
+## Second gate, web-only (2026-12-01, P0 round two): the
+## omni lights themselves. ~34 always-on omnis tax every lit
+## fragment in range; on web, a brazier's light only burns
+## while the player is within the wider light radius (the
+## emissive bowl still reads at a distance in the fog).
+## Desktop keeps every light, as shipped.
+const LIGHT_ON_DIST := 34.0
+const LIGHT_OFF_DIST := 40.0
 static var _player_cache: Node3D = null
 var _near: bool = true
+var _light_near: bool = true
 var _check_left: float = 0.0
 
 func _ready() -> void:
@@ -46,14 +55,18 @@ func _process(delta: float) -> void:
 	var d := global_position.distance_to(_player_cache.global_position)
 	var was := _near
 	_near = d < EMIT_OFF_DIST if _near else d < EMIT_ON_DIST
-	if _near != was:
+	var was_light := _light_near
+	if OS.has_feature("web"):
+		_light_near = d < LIGHT_OFF_DIST if _light_near \
+				else d < LIGHT_ON_DIST
+	if _near != was or _light_near != was_light:
 		_apply_lit()
 
 func _apply_lit() -> void:
 	var on := lit and _near
 	($Flame as CPUParticles3D).emitting = on
 	($Embers as CPUParticles3D).emitting = on
-	($Light as OmniLight3D).visible = lit
+	($Light as OmniLight3D).visible = lit and _light_near
 
 func ignite() -> void:
 	if lit:

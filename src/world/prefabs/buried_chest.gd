@@ -10,8 +10,10 @@ static func tuning_cfg() -> TuningConfig:
 		_tuning_cache = load("res://config/tuning.tres")
 	return _tuning_cache
 signal secret_found
-## A Maximo-style buried chest: a cracked rune seal flush with the
-## flagstones. ONLY a downward plunge opens it — sword swings and the
+## A Maximo-style buried chest: a stone ring with a gold
+## medallion at its heart, flush with the flagstones — the old
+## plain dark disc read as a dirt patch, not treasure (Kazuo,
+## 2026-12-01). ONLY a downward plunge opens it — sword swings and the
 ## thrown shield do nothing. On open, a golden chest pops out of the
 ## floor and pays gold + spirits to the player. Groups: "secret"
 ## (scorecard counting) and "breakable" (hit queries).
@@ -29,6 +31,7 @@ var opened: bool = false
 var pop: float = 0.0
 
 @onready var seal_mesh: MeshInstance3D = $Seal
+@onready var coin_mesh: MeshInstance3D = $Seal/SealCoin
 @onready var chest_node: Node3D = $Chest
 
 var _seal_mat: StandardMaterial3D = null
@@ -41,12 +44,12 @@ func _ready() -> void:
 	add_to_group("buried_chest")
 	chest_node.visible = false
 	chest_node.position.y = -0.55
-	# Per-instance copy so the seal can breathe a soft amber
-	# pulse (the shared tscn material would pulse every chest
-	# in the stage in lockstep).
-	if seal_mesh.material_override is StandardMaterial3D:
-		_seal_mat = (seal_mesh.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
-		seal_mesh.material_override = _seal_mat
+	# Per-instance copy so the gold medallion can breathe a
+	# soft amber pulse (the shared tscn material would pulse
+	# every chest in the stage in lockstep).
+	if coin_mesh.material_override is StandardMaterial3D:
+		_seal_mat = (coin_mesh.material_override as StandardMaterial3D).duplicate() as StandardMaterial3D
+		coin_mesh.material_override = _seal_mat
 
 func _process(_delta: float) -> void:
 	if _seal_mat != null and not opened:

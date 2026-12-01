@@ -25,6 +25,24 @@ const ENEMY_LABELS := {
 	"captain": "Crypt Captain", "warden": "Bell Tower Warden",
 }
 
+## Stage-select warps (Kazuo, 2026-12-01: "in debug mode to
+## be able to select the stage so its easier to do testing.
+## thats how senior game devs do right"). One tap drops the
+## knight on vetted floor in each zone; fall_peak_y is reset
+## to the drop height so the lethal-fall rule never bills a
+## warp as a fall. The Catacombs warp lands on the lockdown
+## trigger on purpose — it is the fastest way to test it.
+const WARPS := {
+	"courtyard": ["Courtyard", Vector3(-38, 0.6, 20)],
+	"graves": ["Graves", Vector3(-30, 3.0, -14)],
+	"bog": ["Bog Shore", Vector3(5.5, 2.5, -13.5)],
+	"terrace": ["Terrace", Vector3(30, 6.2, -28)],
+	"catacombs": ["Catacombs", Vector3(30, 7.0, -62)],
+	"exit": ["Exit Arch", Vector3(44, 7.0, -56)],
+	"gorge": ["Gorge Deck", Vector3(56, 9.4, -64.6)],
+	"summit": ["Summit", Vector3(62, 10.6, -76)],
+}
+
 var _fly: DebugFly = null
 var _observer: DebugObserver
 var _readout: Label
@@ -90,12 +108,31 @@ func _ready() -> void:
 		b.text = ENEMY_LABELS[kind]
 		b.pressed.connect(func() -> void: spawn_enemy(kind))
 		grid.add_child(b)
+	box.add_child(_label("Warp to:", 13))
+	var wgrid := GridContainer.new()
+	wgrid.columns = 3
+	box.add_child(wgrid)
+	for key in WARPS:
+		var b := Button.new()
+		b.text = WARPS[key][0]
+		var pos: Vector3 = WARPS[key][1]
+		b.pressed.connect(func() -> void: warp_to(pos))
+		wgrid.add_child(b)
 	_readout = _label("", 13)
 	box.add_child(_readout)
 	box.add_child(_label("— LOG (audio cues + events) —", 12))
 	_log_label = _label("", 12)
 	box.add_child(_log_label)
 	_observer.log.push("debug panel open")
+
+func warp_to(pos: Vector3) -> void:
+	var p := get_tree().get_first_node_in_group("player") as Node3D
+	if p == null:
+		return
+	p.global_position = pos
+	p.set("velocity", Vector3.ZERO)
+	p.set("fall_peak_y", pos.y)
+	_observer.log.push("warp -> " + str(pos))
 
 func _label(text: String, size: int) -> Label:
 	var l := Label.new()

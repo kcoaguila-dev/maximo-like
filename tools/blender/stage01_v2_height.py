@@ -40,6 +40,14 @@ DISCS = [
     # blend also sits at slab height where the carve arrives
     # (see the PATH note at (30,-38.6,6.0)).
     (32.0, -56.0, 17.0, 6.0),    # Z5 catacomb mesa (interior sits on it)
+    (43.0, -42.0, 5.5, 2.0),     # Z5 exit-chamber NE fill: the
+    # plateau shoulder (edge lift) pokes through the widened
+    # chamber's north strip as a grass-topped dirt bank up to
+    # ~8.9 (probe-verified at (46,-42), 2026-12-01) — the mesa
+    # disc (r 17 at (32,-56)) does not reach the corner. Same
+    # fix shape as the trap-room pit disc below: sit far under
+    # the 6.0 floor slab (extended over the strip in the
+    # generator) so even half-blended corners stay buried.
     (15.5, -60.0, 3.2, 2.0),     # Z5 trap-room pit (under the trap
     # floor). Widened + deepened 2026-12-01: at r 2.4 / h 3.9 the
     # disc's feather ring crossed the 4.4 pit-floor top in the

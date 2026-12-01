@@ -18,6 +18,22 @@ static func show_title(o) -> void:
 	var pst: Node = o.get_node_or_null("PressStart")
 	if pst != null:
 		pst.visible = true
+	# Debug Mode teaches itself (Kazuo, 2026-12-01: he asked
+	# for the fly-around tools the probes use — F9 has always
+	# opened the panel, nothing ever said so).
+	var hint: Node = o.get_node_or_null("DebugHint")
+	if hint == null:
+		var lab := Label.new()
+		lab.name = "DebugHint"
+		lab.text = "F9 — DEBUG MODE · FLY / WARP / SPAWN"
+		lab.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+		lab.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+		lab.position = Vector2(12, -30)
+		lab.size = Vector2(420, 20)
+		MenuStyle.font_label(lab, 12, MenuStyle.GOLD)
+		o.add_child(lab)
+	else:
+		hint.visible = true
 	# No HUD over the title art — it fades in when play starts.
 	var hud: CanvasLayer = o._hud()
 	if hud != null:
@@ -42,6 +58,9 @@ static func on_play(o) -> void:
 	var pst: Node = o.get_node_or_null("PressStart")
 	if pst != null:
 		pst.visible = false
+	var hint: Node = o.get_node_or_null("DebugHint")
+	if hint != null:
+		hint.visible = false
 	o.get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	var hud: CanvasLayer = o._hud()
