@@ -11,11 +11,17 @@ extends RefCounted
 ## threshold, so the margin has to be structural, and it is
 ## web-only: the desktop build keeps its full look.
 ##
-## Two of the three levers live here (sun shadows off,
-## internal 3D render scale 0.85 — the HUD/canvas stays at
-## full resolution). The third, distance-gating the brazier
-## omni lights, lives in brazier_fire.gd next to the flame
-## emission gate it mirrors.
+## One lever lives here (sun shadows off). The distance
+## gating of the brazier omni lights lives in brazier_fire.gd
+## next to the flame emission gate it mirrors.
+##
+## P0 round three (2026-12-02): do NOT touch
+## root.scaling_3d_scale here. The 0.85 scale tried in round
+## two splits the 3D/2D framebuffers in gl_compatibility
+## (WebGL2/ANGLE) and adds a blit pass that can blank the
+## opaque 3D pass on real GPUs — Brave on Windows rendered
+## HUD + sky + the unshaded moon but NO lit meshes from the
+## first frame after Start. Keep the scale at 1.0 on web.
 
 static func apply(stage_root: Node) -> void:
 	if not OS.has_feature("web"):
@@ -24,4 +30,3 @@ static func apply(stage_root: Node) -> void:
 			as DirectionalLight3D
 	if sun != null:
 		sun.shadow_enabled = false
-	stage_root.get_tree().root.scaling_3d_scale = 0.85

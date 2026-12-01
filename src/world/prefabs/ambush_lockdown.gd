@@ -81,6 +81,15 @@ func _physics_process(_delta: float) -> void:
 	var ps: Array = get_tree().get_nodes_in_group("player")
 	if ps.size() == 0:
 		return
+	# Dead-player guard (P1, 2026-12-02): _on_player_death
+	# re-arms the hall (triggered = false) at death_begun, but
+	# the corpse lies inside the trigger box for the whole
+	# DeadState beat — without this guard the very next physics
+	# frame re-triggered, dropping the bars and respawning
+	# wave 1 over the corpse. The hall only re-arms for a
+	# LIVING player walking back in after respawn.
+	if ps[0].death_seq >= 0.0 or (ps[0].armor != null and ps[0].armor.is_dead()):
+		return
 	var pp: Vector3 = ps[0].global_position
 	var c: Vector3 = global_position
 	if absf(pp.x - c.x) < 3.5 and absf(pp.z - c.z) < 4.0 and absf(pp.y - c.y) < 1.5:

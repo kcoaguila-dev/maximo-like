@@ -22,14 +22,24 @@ const EMIT_OFF_DIST := 32.0
 ## Second gate, web-only (2026-12-01, P0 round two): the
 ## omni lights themselves. ~34 always-on omnis tax every lit
 ## fragment in range; on web, a brazier's light only burns
-## while the player is within the wider light radius (the
-## emissive bowl still reads at a distance in the fog).
-## Desktop keeps every light, as shipped.
-const LIGHT_ON_DIST := 34.0
-const LIGHT_OFF_DIST := 40.0
+## while the player is within the light radius (the emissive
+## bowl still reads at a distance in the fog). Desktop keeps
+## every light, as shipped. Round three (2026-12-02): the web
+## radius tightened 34/40 -> 16/20 so WebGL2 stays well under
+## the gl_compatibility per-pass omni budget at spawn.
+const LIGHT_ON_DIST := 16.0
+const LIGHT_OFF_DIST := 20.0
 static var _player_cache: Node3D = null
-var _near: bool = true
-var _light_near: bool = true
+## Frame-0 state (P0 round three): both gates start OFF.
+## They used to start true, so all 31 braziers (62 particle
+## emitters + 31 omni lights) burned on frame 0 and at Start
+## until the first _process check culled them 0.05-0.41 s
+## later — exactly the spike that blanks lit meshes on
+## WebGL2. _ready applies the off state, then ONE deferred
+## proximity check (below) turns on only the fires actually
+## near the player before the first live frame.
+var _near: bool = false
+var _light_near: bool = not OS.has_feature("web")
 var _check_left: float = 0.0
 
 func _ready() -> void:
@@ -41,12 +51,19 @@ func _ready() -> void:
 	_configure_embers($Embers as CPUParticles3D)
 	_check_left = 0.05 + float(get_instance_id() % 10) * 0.04
 	_apply_lit()
+	# The player is in the tree by the time deferred calls
+	# run, so the near fires light before frame 0 renders —
+	# distant ones never turn on at all.
+	call_deferred("_check_proximity")
 
 func _process(delta: float) -> void:
 	_check_left -= delta
 	if _check_left > 0.0:
 		return
 	_check_left = 0.35
+	_check_proximity()
+
+func _check_proximity() -> void:
 	if not is_instance_valid(_player_cache):
 		_player_cache = get_tree().get_first_node_in_group(
 			"player") as Node3D

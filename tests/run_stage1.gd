@@ -511,6 +511,45 @@ func _run() -> void:
 	check(lk_clear, "clearing both waves raises the bars with a chime")
 	check(stage.kills == kills_lk + 4, "lockdown wave kills feed the mastery counter")
 
+	# Death regression (P1, 2026-12-02): dying inside the hall
+	# stands the lockdown down via death_begun, but the corpse
+	# stays in the trigger box for the DeadState beat — the
+	# dead-player guard must stop _physics_process re-triggering
+	# (bars dropping + wave 1 respawning over the corpse).
+	# (A cleared hall keeps triggered=true forever by design, so
+	# hand-reset the full fresh-hall state to simulate a first
+	# attempt that ends in death.)
+	lk.cleared = false
+	lk.triggered = false
+	lk._wave = 0
+	p.lives = 3
+	p.invuln_left = 99.0
+	p.global_position = Vector3(30, 6.3, -62)
+	p.velocity = Vector3.ZERO
+	var lk_on2: bool = false
+	for i in 40:
+		await physics_frame
+		if lk.triggered and lk.bars_down:
+			lk_on2 = true
+			break
+	check(lk_on2, "lockdown death test: hall re-arms and triggers for a fresh attempt")
+	p.dramatic_death_for_test = true
+	PlayerCombat.die(p)
+	check(p.death_seq >= 0.0, "lockdown death test: dramatic DeadState entered inside the hall")
+	check(not lk.triggered and not lk.bars_down, "lockdown death test: bars rise on death_begun")
+	for i in 30:
+		await physics_frame
+	check(not lk.triggered and lk.wave_enemies.is_empty(), "lockdown death test: NO re-trigger while the player is dead inside the hall")
+	var lk_respawned: bool = false
+	for i in 160:
+		await physics_frame
+		if p.death_seq < 0.0:
+			lk_respawned = true
+			break
+	check(lk_respawned, "lockdown death test: DeadState completes and the player respawns")
+	p.dramatic_death_for_test = false
+	p.invuln_left = 0.0
+
 	# Secret wall: light hits thud off, heavy force shatters it open.
 	var wall = find_by_prefix(stage.get_node("Zone5"), "SecretWall")
 	check(wall != null, "catacomb secret wall placed")

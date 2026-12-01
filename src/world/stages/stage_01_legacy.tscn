@@ -1,4 +1,4 @@
-[gd_scene load_steps=76 format=3 uid="uid://grim_stage01"]
+[gd_scene load_steps=75 format=3 uid="uid://grim_stage01"]
 
 [ext_resource type="PackedScene" path="res://src/entities/player/player.tscn" id="p"]
 [ext_resource type="PackedScene" path="res://src/entities/enemies/crypt_skeleton.tscn" id="s"]
@@ -32,7 +32,6 @@
 [ext_resource type="PackedScene" path="res://src/world/prefabs/trap_floor.tscn" id="tp"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/rolling_bell.tscn" id="rb"]
 [ext_resource type="Script" path="res://src/world/prefabs/ambush_lockdown.gd" id="lk"]
-[ext_resource type="PackedScene" path="res://src/entities/enemies/belfry_crow.tscn" id="cr"]
 [ext_resource type="Script" path="res://src/world/perimeter_guard.gd" id="pg"]
 [ext_resource type="Script" path="res://src/world/prefabs/hazard_basin.gd" id="hb"]
 [ext_resource type="PackedScene" path="res://src/world/prefabs/breakable_prop.tscn" id="bp"]
@@ -1061,24 +1060,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.5, 5, -40)
 
 [node name="Brazier5" parent="." instance=ExtResource("ob")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 10, -50)
-
-[node name="Crow1" parent="." instance=ExtResource("cr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 3.917, -3)
-
-[node name="Crow2" parent="." instance=ExtResource("cr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2.2, -19)
-
-[node name="Crow3" parent="." instance=ExtResource("cr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 8.3, -47)
-
-[node name="Crow4" parent="." instance=ExtResource("cr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 7.5, -45)
-
-[node name="Crow5" parent="." instance=ExtResource("cr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 12.4, -38)
-
-[node name="Crow6" parent="." instance=ExtResource("cr")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 60, 12.4, -50)
 
 [node name="VistaFenceZ1S1" parent="." instance=ExtResource("fn")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, 0.05, 7.5)
