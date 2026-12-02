@@ -1,4 +1,4 @@
-[gd_scene load_steps=196 format=3 uid="uid://grim_stage01_v2"]
+[gd_scene load_steps=195 format=3 uid="uid://grim_stage01_v2"]
 
 
 
@@ -747,11 +747,6 @@ size = Vector3(1.1, 0.75, 0.75)
 
 
 
-[sub_resource type="BoxShape3D" id="shape_4p4_0p5_9p262"]
-size = Vector3(4.4, 0.5, 9.262)
-
-
-
 [sub_resource type="BoxShape3D" id="shape_4p4_0p5_8p221"]
 size = Vector3(4.4, 0.5, 8.221)
 
@@ -984,7 +979,7 @@ transform = Transform3D(0.637, 0, -0.771, 0, 1, 0, 0.771, 0, 0.637, -38, 0.204, 
 [node name="HUD" parent="." instance=ExtResource("h")]
 
 [node name="Warden" parent="." instance=ExtResource("wd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 62, 10.108, -74)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 65.5, 10.115, -79.5)
 
 [node name="ExitPortal" parent="." instance=ExtResource("ep")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 71, 9.794, -76)
@@ -3853,244 +3848,123 @@ shape = SubResource("shape_1p05_2p3_1p05")
 
 [node name="Dressing" type="Node3D" parent="Zone6"]
 
-[node name="DeckBody1" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 52.5, 7.75, -58)
-
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody1"]
-shape = SubResource("shape_4p4_0p5_9p262")
-
-[node name="BridgePlank1" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.864, 0, 0.503, 0, 1, 0, -0.503, 0, -0.864, 50.446, 7.898, -54.373)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank2" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.872, 0, 0.489, 0, 1, 0, -0.489, 0, -0.872, 50.892, 7.916, -55.185)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank3" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.87, 0, 0.493, 0, 1, 0, -0.493, 0, -0.87, 51.337, 7.904, -55.997)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank4" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.818, 7.922, -56.79)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank5" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 52.263, 7.91, -57.602)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank6" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.864, 0, 0.503, 0, 1, 0, -0.503, 0, -0.864, 52.744, 7.898, -58.394)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank7" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.872, 0, 0.489, 0, 1, 0, -0.489, 0, -0.872, 53.189, 7.916, -59.206)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank8" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.87, 0, 0.493, 0, 1, 0, -0.493, 0, -0.87, 53.635, 7.904, -60.018)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank9" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.115, 7.922, -60.811)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgePlank10" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.866, 0, 0.5, 0, 1, 0, -0.5, 0, -0.866, 54.561, 7.91, -61.623)
-size = Vector3(4.4, 0.18, 0.856)
-use_collision = false
-
-[node name="BridgeBeam1" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.193, 7.68, -57.033)
-size = Vector3(0.34, 0.3, 9.262)
-use_collision = false
-
-[node name="BridgeBeam2" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.807, 7.68, -58.967)
-size = Vector3(0.34, 0.3, 9.262)
-use_collision = false
-
-[node name="BridgePost1" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 52.105, 8.5, -53.237)
-size = Vector3(0.3, 1.16, 0.3)
-use_collision = true
-
-[node name="BridgePost2" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.254, 8.5, -56.998)
-size = Vector3(0.3, 1.16, 0.3)
-use_collision = true
-
-[node name="BridgePost3" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 56.403, 8.5, -60.758)
-size = Vector3(0.3, 1.16, 0.3)
-use_collision = true
-
-[node name="BridgeRail1" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.254, 8.62, -56.998)
-size = Vector3(0.14, 0.15, 8.862)
-use_collision = true
-
-[node name="BridgeRail2" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 54.254, 9, -56.998)
-size = Vector3(0.14, 0.15, 8.862)
-use_collision = true
-
-[node name="BridgePost4" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 48.597, 8.5, -55.242)
-size = Vector3(0.3, 1.16, 0.3)
-use_collision = true
-
-[node name="BridgePost5" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.746, 8.5, -59.002)
-size = Vector3(0.3, 1.16, 0.3)
-use_collision = true
-
-[node name="BridgePost6" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 52.895, 8.5, -62.763)
-size = Vector3(0.3, 1.16, 0.3)
-use_collision = true
-
-[node name="BridgeRail3" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.746, 8.62, -59.002)
-size = Vector3(0.14, 0.15, 8.862)
-use_collision = true
-
-[node name="BridgeRail4" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 50.746, 9, -59.002)
-size = Vector3(0.14, 0.15, 8.862)
+[node name="Causeway1" type="CSGBox3D" parent="Zone6/Dressing"]
+transform = Transform3D(-0.685, -0.269, 0.677, 0, 0.929, 0.369, -0.728, 0.253, -0.637, 51.72, 6.54, -58.58)
+size = Vector3(3.4, 1.8, 8.5)
 use_collision = true
 
 [node name="CliffPier1" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.38, 1.95, -56.04)
-size = Vector3(2.3, 11.1, 2.3)
-use_collision = false
-
-[node name="CliffPierBase1" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 51.38, -3.15, -56.04)
-size = Vector3(3.1, 0.9, 3.1)
+transform = Transform3D(-0.685, 0, 0.728, 0, 1, 0, -0.728, 0, -0.685, 50.95, 4.1, -57.85)
+size = Vector3(2.2, 2.6, 2.2)
 use_collision = false
 
 [node name="CliffPier2" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 53.62, 1.95, -59.96)
-size = Vector3(2.3, 11.1, 2.3)
+transform = Transform3D(-0.685, 0, 0.728, 0, 1, 0, -0.728, 0, -0.685, 52.69, 3.4, -59.49)
+size = Vector3(2.4, 6.4, 2.4)
 use_collision = false
 
-[node name="CliffPierBase2" type="CSGBox3D" parent="Zone6/Dressing"]
-transform = Transform3D(-0.868, 0, 0.496, 0, 1, 0, -0.496, 0, -0.868, 53.62, -3.15, -59.96)
-size = Vector3(3.1, 0.9, 3.1)
-use_collision = false
-
-[node name="DeckBody2" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="DeckBody1" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.05, 8.5, -64.65)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody2"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody1"]
 shape = SubResource("shape_4p4_0p5_8p221")
 
-[node name="BridgePlank11" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank1" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.894, 0, 0.449, 0, 1, 0, -0.449, 0, -0.894, 54.476, 8.648, -61.416)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank12" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank2" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.901, 0, 0.434, 0, 1, 0, -0.434, 0, -0.901, 54.916, 8.666, -62.345)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank13" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank3" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.899, 0, 0.438, 0, 1, 0, -0.438, 0, -0.899, 55.355, 8.654, -63.274)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank14" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank4" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.83, 8.672, -64.185)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank15" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank5" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.895, 0, 0.445, 0, 1, 0, -0.445, 0, -0.895, 56.27, 8.66, -65.115)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank16" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank6" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.894, 0, 0.449, 0, 1, 0, -0.449, 0, -0.894, 56.745, 8.648, -66.026)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank17" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank7" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.901, 0, 0.434, 0, 1, 0, -0.434, 0, -0.901, 57.184, 8.666, -66.955)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgePlank18" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank8" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.899, 0, 0.438, 0, 1, 0, -0.438, 0, -0.899, 57.624, 8.654, -67.884)
 size = Vector3(4.4, 0.18, 0.958)
 use_collision = false
 
-[node name="BridgeBeam3" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeBeam1" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.8, 8.43, -63.789)
 size = Vector3(0.34, 0.3, 8.221)
 use_collision = false
 
-[node name="BridgeBeam4" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeBeam2" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.3, 8.43, -65.511)
 size = Vector3(0.34, 0.3, 8.221)
 use_collision = false
 
-[node name="BridgePost7" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost1" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.18, 9.25, -60.339)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgePost8" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost2" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.862, 9.25, -63.758)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgePost9" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost3" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 59.545, 9.25, -67.177)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgeRail5" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail1" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.862, 9.37, -63.758)
 size = Vector3(0.14, 0.15, 7.821)
 use_collision = true
 
-[node name="BridgeRail6" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail2" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 57.862, 9.75, -63.758)
 size = Vector3(0.14, 0.15, 7.821)
 use_collision = true
 
-[node name="BridgePost10" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost4" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 52.555, 9.25, -62.123)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgePost11" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost5" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.238, 9.25, -65.542)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgePost12" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost6" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.92, 9.25, -68.961)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgeRail7" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail3" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.238, 9.37, -65.542)
 size = Vector3(0.14, 0.15, 7.821)
 use_collision = true
 
-[node name="BridgeRail8" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail4" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 54.238, 9.75, -65.542)
 size = Vector3(0.14, 0.15, 7.821)
 use_collision = true
@@ -4100,7 +3974,7 @@ transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.182, 2.
 size = Vector3(2.3, 11.85, 2.3)
 use_collision = false
 
-[node name="CliffPierBase3" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="CliffPierBase1" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 55.182, -3.15, -62.886)
 size = Vector3(3.1, 0.9, 3.1)
 use_collision = false
@@ -4110,83 +3984,83 @@ transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.918, 2.
 size = Vector3(2.3, 11.85, 2.3)
 use_collision = false
 
-[node name="CliffPierBase4" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="CliffPierBase2" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.897, 0, 0.442, 0, 1, 0, -0.442, 0, -0.897, 56.918, -3.15, -66.414)
 size = Vector3(3.1, 0.9, 3.1)
 use_collision = false
 
-[node name="DeckBody3" type="StaticBody3D" parent="Zone6/Dressing"]
+[node name="DeckBody2" type="StaticBody3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.6, 9.25, -73.7)
 
-[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody3"]
+[node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/DeckBody2"]
 shape = SubResource("shape_4p4_0p5_4p431")
 
-[node name="BridgePlank19" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank9" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.925, 0, 0.379, 0, 1, 0, -0.379, 0, -0.925, 59.998, 9.398, -72.151)
 size = Vector3(4.4, 0.18, 1.038)
 use_collision = false
 
-[node name="BridgePlank20" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank10" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.931, 0, 0.364, 0, 1, 0, -0.364, 0, -0.931, 60.394, 9.416, -73.186)
 size = Vector3(4.4, 0.18, 1.038)
 use_collision = false
 
-[node name="BridgePlank21" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank11" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.93, 0, 0.368, 0, 1, 0, -0.368, 0, -0.93, 60.791, 9.404, -74.22)
 size = Vector3(4.4, 0.18, 1.038)
 use_collision = false
 
-[node name="BridgePlank22" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePlank12" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 61.225, 9.422, -75.24)
 size = Vector3(4.4, 0.18, 1.038)
 use_collision = false
 
-[node name="BridgeBeam5" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeBeam3" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 62.411, 9.18, -72.976)
 size = Vector3(0.34, 0.3, 4.431)
 use_collision = false
 
-[node name="BridgeBeam6" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeBeam4" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.789, 9.18, -74.424)
 size = Vector3(0.34, 0.3, 4.431)
 use_collision = false
 
-[node name="BridgePost13" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost7" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 61.764, 10, -71.171)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgePost14" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost8" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 63.187, 10, -74.728)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgeRail9" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail5" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 62.476, 10.12, -72.95)
 size = Vector3(0.14, 0.15, 4.031)
 use_collision = true
 
-[node name="BridgeRail10" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail6" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 62.476, 10.5, -72.95)
 size = Vector3(0.14, 0.15, 4.031)
 use_collision = true
 
-[node name="BridgePost15" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost9" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.013, 10, -72.672)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgePost16" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgePost10" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 59.436, 10, -76.229)
 size = Vector3(0.3, 1.16, 0.3)
 use_collision = true
 
-[node name="BridgeRail11" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail7" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.724, 10.12, -74.45)
 size = Vector3(0.14, 0.15, 4.031)
 use_collision = true
 
-[node name="BridgeRail12" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="BridgeRail8" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 58.724, 10.5, -74.45)
 size = Vector3(0.14, 0.15, 4.031)
 use_collision = true
@@ -4196,7 +4070,7 @@ transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.264, 2.
 size = Vector3(2.3, 12.6, 2.3)
 use_collision = false
 
-[node name="CliffPierBase5" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="CliffPierBase3" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.264, -3.15, -72.86)
 size = Vector3(3.1, 0.9, 3.1)
 use_collision = false
@@ -4206,7 +4080,7 @@ transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.936, 2.
 size = Vector3(2.3, 12.6, 2.3)
 use_collision = false
 
-[node name="CliffPierBase6" type="CSGBox3D" parent="Zone6/Dressing"]
+[node name="CliffPierBase4" type="CSGBox3D" parent="Zone6/Dressing"]
 transform = Transform3D(-0.928, 0, 0.371, 0, 1, 0, -0.371, 0, -0.928, 60.936, -3.15, -74.54)
 size = Vector3(3.1, 0.9, 3.1)
 use_collision = false
@@ -4224,24 +4098,23 @@ cycle_time = 3.5
 dwell_time = 0.4
 
 [node name="RollingBell" parent="Zone6" instance=ExtResource("rb")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.6, 8.55, -56)
-lane_x = 52.6
-z_start = -56.0
-z_end = -60.5
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.24, 9.3, -60.95)
+from_pos = Vector3(54.24, 9.3, -60.95)
+to_pos = Vector3(49.2, 6.55, -56.2)
 speed = 5.0
 pause_seconds = 3.0
 
 [node name="DeckLantern1" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 7.97, -53.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.26, 8.72, -61.92)
 
 [node name="Blk162" type="StaticBody3D" parent="Zone6/Dressing"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 8.445, -53.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.26, 9.195, -61.92)
 
 [node name="Collision" type="CollisionShape3D" parent="Zone6/Dressing/Blk162"]
 shape = SubResource("shape_0p3_1p05_0p3")
 
 [node name="DeckFire1" parent="Zone6/Dressing" instance=ExtResource("bf")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.8, 8.74, -53.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.26, 9.49, -61.92)
 flame_scale = 0.55
 
 [node name="DeckLantern2" parent="Zone6/Dressing" instance=ExtResource("hw_lantern_standing")]
@@ -4314,31 +4187,37 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 57.3, 8.75, -67.2)
 relic_id = "quake_plunge"
 
 [node name="Coin11" type="MeshInstance3D" parent="Zone6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 46, 7, -57)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.6, 6.9, -56.3)
 script = ExtResource("lo")
 placed = true
 coin_value = 1
 
 [node name="Coin12" type="MeshInstance3D" parent="Zone6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47.5, 7.6, -57.3)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.78, 7.15, -56.75)
 script = ExtResource("lo")
 placed = true
 coin_value = 1
 
 [node name="Coin13" type="MeshInstance3D" parent="Zone6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49, 8.2, -57.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.8, 7.7, -57.71)
 script = ExtResource("lo")
 placed = true
 coin_value = 1
 
 [node name="Coin14" type="MeshInstance3D" parent="Zone6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.5, 8.8, -57.9)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 51.82, 8.25, -58.67)
 script = ExtResource("lo")
 placed = true
 coin_value = 1
 
 [node name="Coin15" type="MeshInstance3D" parent="Zone6"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52, 9.3, -58.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.84, 8.8, -59.63)
+script = ExtResource("lo")
+placed = true
+coin_value = 1
+
+[node name="Coin16" type="MeshInstance3D" parent="Zone6"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 53.85, 9.35, -60.59)
 script = ExtResource("lo")
 placed = true
 coin_value = 1

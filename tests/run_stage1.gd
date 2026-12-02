@@ -157,7 +157,8 @@ func _run() -> void:
 	check(absf(ground_y(31, -28) - 5.0) < 0.7, "zone 4 top terrace floor at Y +5")
 	check(absf(ground_y(30, -62, 9.0) - 6.0) < 0.2, "zone 5 catacomb hall floor at Y 6")
 	check(absf(ground_y(43, -56, 9.0) - 6.0) < 0.2, "zone 5 exit corridor floor at Y 6")
-	check(absf(ground_y(52.5, -58) - 8.0) < 0.2, "zone 6 bridge deck S1 top at Y 8")
+	check(absf(ground_y(51.72, -58.58) - 7.38) < 0.25, "zone 6 causeway mid-slope at Y +7.4 (S1 deck removed 2026-12-02)")
+	check(absf(ground_y(49, -56) - 6.0) < 0.3, "zone 6 crypt exit threshold clear at Y 6 (no deck over the door)")
 	check(absf(ground_y(58, -79) - 9.8) < 0.6, "zone 7 summit arena floor at Y +9.8")
 	check(absf(ground_y(-11, -33) - 4.6) < 0.7, "zone 3 alcove shelf at Y +4.6")
 	check(absf(ground_y(16, -6) + 1.5) < 0.5, "zone 4 undercroft pit floor at Y -1.5")
@@ -595,7 +596,7 @@ func _run() -> void:
 		if bell.visible:
 			bell_seen = true
 			break
-	check(bell_seen, "rolling bell sweeps bridge deck S1 on its cycle")
+	check(bell_seen, "rolling bell sweeps the causeway on its cycle")
 	# The bell's warning chime must be positional: routed through the
 	# global AudioManager pool it pinged the whole map every cycle.
 	var chime = bell.get_node_or_null("Chime")

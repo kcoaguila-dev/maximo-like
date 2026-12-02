@@ -1095,7 +1095,27 @@ def zone6():
     plain("Zone6", ".", "Node3D")
     D = "Zone6/Dressing"
     plain("Dressing", P, "Node3D")
-    _deck(D, 52.5, -58, 4, -7, 8.0)        # S1
+    # S1 is GONE (Kazuo, 2026-12-02: "the bridge is too close
+    # from the castle... it's barely able to get out from
+    # there"). The old timber deck's near corner overhung the
+    # crypt's ExitArch: leaving meant squeezing under the
+    # deck (1.5 m headroom) and mantling its 2.0 m end wall
+    # in a pocket between the wall and the gorge. In its
+    # place, a stone CAUSEWAY climbs from the arch threshold
+    # (49.2, 6.0, -56.2) diagonally to S2's end edge
+    # (54.24, 8.75, -60.95): 21.6 degrees of honest slope —
+    # the only climb a knight with no step-up can walk —
+    # 3.4 m wide, pier-carried over the gorge slope, flush
+    # with S2's deck at the top. Stone at a stone castle's
+    # door also reads right where the timber read wrong.
+    # Pitch sign follows the Ry@Rx basis: the +Z end rises
+    # when pitch < 0 (probe-verified against the built scene).
+    ramp(uniq("Causeway"), D, 51.72, 6.54, -58.58, 3.4, 1.8, 8.5,
+         yaw=2.326, pitch=-0.378)
+    csg_box(uniq("CliffPier"), D, 50.95, 4.1, -57.85, 2.2, 2.6, 2.2,
+            yaw=2.326)
+    csg_box(uniq("CliffPier"), D, 52.69, 3.4, -59.49, 2.4, 6.4, 2.4,
+            yaw=2.326)
     _deck(D, 56.05, -64.65, 3.1, -6.3, 8.75)  # S2
     _deck(D, 60.6, -73.7, 1.2, -3.0, 9.5)  # S3
     # Two moving platforms hop the S2->S3 gap (explicit custom
@@ -1111,16 +1131,19 @@ def zone6():
     # the 8 m lethal-fall height, so a rescue lift could never be
     # reached alive. The lift lives at the Zone 2 overlook instead;
     # see zone2.)
-    # Rolling bell patrols deck S1.
-    inst("RollingBell", P, "rb", 52.6, 8.55, -56,
-         props=["lane_x = 52.6", "z_start = -56.0", "z_end = -60.5",
+    # Rolling bell patrols the causeway: it starts at the
+    # top (S2's end) and bowls down to the crypt door — the
+    # climb's timed hazard now that S1's deck is gone.
+    inst("RollingBell", P, "rb", 54.24, 9.3, -60.95,
+         props=["from_pos = Vector3(54.24, 9.3, -60.95)",
+                "to_pos = Vector3(49.2, 6.55, -56.2)",
                 "speed = 5.0", "pause_seconds = 3.0"])
     # Lantern pools at the deck corners: the gauntlet glows goal-ward.
-    for x, z, top in ((51.8, -53.6, 8.0), (56.4, -68.8, 8.75), (61.5, -71.6, 9.5)):
+    for x, z, top in ((52.26, -61.92, 8.75), (56.4, -68.8, 8.75), (61.5, -71.6, 9.5)):
         inst(uniq("DeckLantern"), D, "hw_lantern_standing", x, top - 0.03, z)
         inst(uniq("DeckFire"), D, "bf", x, top + 0.74, z,
              props=["flame_scale = 0.55"])
-    # Spitter pillar west of S1.
+    # Spitter pillar west of the causeway.
     py = H(48.5, -62)
     inst(uniq("SpitterPillar"), D, "dg_pillar", 48.5, py - 0.2, -62,
          scale=(1.4, 0.55, 1.4))
@@ -1132,9 +1155,11 @@ def zone6():
     # guards it): relic spikes now pace Z1 -> Z2 -> Z6 instead of
     # ending at 57% of the stage.
     inst("ChestDeck", P, "bc", 57.3, 8.75, -67.2, props=('relic_id = "quake_plunge"',))
-    # Coin arc up the Belfry Bridge approach to deck S1.
-    for bx, by, bz in ((46, 7.0, -57), (47.5, 7.6, -57.3), (49, 8.2, -57.6),
-                       (50.5, 8.8, -57.9), (52, 9.3, -58.2)):
+    # Coin trail up the causeway from the crypt door to S2
+    # (surface + ~0.85, vacuum pickup does the rest).
+    for bx, by, bz in ((47.6, 6.9, -56.3), (49.78, 7.15, -56.75),
+                       (50.8, 7.7, -57.71), (51.82, 8.25, -58.67),
+                       (52.84, 8.8, -59.63), (53.85, 9.35, -60.59)):
         coin(P, bx, by, bz)
     # Enemies: 2 skeletons on decks + spitter above = 3.
     inst(uniq("Skeleton"), P, "s", 56.05, 9.05, -64.65)
@@ -1232,7 +1257,16 @@ def main():
     inst("Stage01V2Terrain", ".", "tv2")
     inst("Player", ".", "p", -38, H(-38, 20) + 0.2, 20, yaw=-0.88)
     inst("HUD", ".", "h")
-    inst("Warden", ".", "wd", 62, H(62, -74) + 0.3, -74)
+    # Warden placement (moved 2026-12-02, Kazuo: stepping off
+    # the bridge was "too close from the castle" — he stood
+    # 1.2 m from Shrine3 and ~1 m past the S3 deck end with
+    # his guard skeleton, so the landing was a point-blank
+    # boss fight with no room to retreat or even save). He
+    # now holds the arena's north-east, between the belfry
+    # and the portal approach: 6.5 m from the portal (still
+    # inside its 14 m seal), 5.8 m from Shrine3, ~6 m of open
+    # apron between him and the deck landing.
+    inst("Warden", ".", "wd", 65.5, H(65.5, -79.5) + 0.3, -79.5)
     inst("ExitPortal", ".", "ep", 71, H(71, -76), -76)
     zone1()
     zone2()

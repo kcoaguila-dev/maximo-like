@@ -1,16 +1,19 @@
 class_name RollingBell
 extends Area3D
-## A bronze bell that periodically rolls the catacomb lane from the
-## Zone 4 door to the south exit: jump it, or let it bowl the room.
+## A bronze bell that periodically rolls a lane from its top
+## to its bottom: jump it, sidestep it, or let it bowl the
+## lane's other occupants. In v2 it patrols the Zone 6
+## causeway, bowling down from S2's end to the crypt door.
 
-@export var lane_x: float = 28.0
-@export var z_start: float = -40.0
-@export var z_end: float = -88.0
+@export var from_pos: Vector3 = Vector3(54.24, 9.3, -60.95)
+@export var to_pos: Vector3 = Vector3(49.2, 6.55, -56.2)
 @export var speed: float = 5.0
 @export var pause_seconds: float = 3.0
 
 var _rolling: bool = false
 var _wait: float = 2.0
+var _t: float = 0.0
+var _spin: float = 0.0
 var _hit_done: Array = []
 var _chime: AudioStreamPlayer3D
 @onready var bell_mesh: MeshInstance3D = $Bell
@@ -18,6 +21,7 @@ var _chime: AudioStreamPlayer3D
 func _ready() -> void:
 	visible = false
 	monitoring = false
+	position = from_pos
 	# The warning chime is POSITIONAL: the AudioManager pool is global,
 	# so routing this through it pinged the whole map every cycle.
 	_chime = AudioStreamPlayer3D.new()
@@ -39,11 +43,21 @@ func _physics_process(delta: float) -> void:
 		if _wait <= 0.0:
 			_start_roll()
 		return
-	position.z -= speed * delta
-	position.y = _lane_y(position.z)
-	bell_mesh.rotation.x -= speed * delta / 0.55
+	var lane: Vector3 = to_pos - from_pos
+	var len: float = maxf(lane.length(), 0.01)
+	_t += speed * delta / len
+	position = from_pos + lane * minf(_t, 1.0)
+	# Spin around the horizontal axis perpendicular to travel,
+	# signed so the top of the bell moves with the lane. The
+	# basis is set from a cumulative angle: rotate() would
+	# precess, since the axis is in world space.
+	var dir: Vector3 = lane / len
+	var axis: Vector3 = Vector3(dir.z, 0, -dir.x)
+	if axis.length() > 0.01:
+		_spin += speed * delta / 0.55
+		bell_mesh.basis = Basis(axis.normalized(), _spin)
 	_check_hits()
-	if position.z <= z_end:
+	if _t >= 1.0:
 		_rolling = false
 		visible = false
 		monitoring = false
@@ -52,15 +66,11 @@ func _physics_process(delta: float) -> void:
 func _start_roll() -> void:
 	_rolling = true
 	_hit_done.clear()
-	position = Vector3(lane_x, _lane_y(z_start), z_start)
+	_t = 0.0
+	position = from_pos
 	visible = true
 	monitoring = true
 	_chime.play()
-
-func _lane_y(_z: float) -> float:
-	# The v2 bell lane runs along the Belfry Gauntlet's first bridge
-	# deck (flat top at Y 8.0) — deck height + bell radius, constant.
-	return 8.55
 
 func _check_hits() -> void:
 	for body in get_overlapping_bodies():
