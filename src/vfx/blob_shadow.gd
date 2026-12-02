@@ -5,10 +5,18 @@ extends Node3D
 ## Visual only; the disc shrinks as the entity rises and hides over voids.
 
 const RAY_LEN: float = 12.0
+## Perf (2026-12-02): enemy blobs farther than this from the
+## player are sub-pixel smudges — hide and skip the raycast.
+const SLEEP_DIST: float = 36.0
 var _ray: RayCast3D
 var _disc: MeshInstance3D
 var _ring: MeshInstance3D
 var _ring_mat: StandardMaterial3D
+var _last_owner_pos: Vector3 = Vector3.ZERO
+var _has_last: bool = false
+var _owner_checked: bool = false
+var _owner_is_enemy: bool = false
+var _player: Node3D = null
 
 func _ready() -> void:
 	_ray = RayCast3D.new()
@@ -55,7 +63,38 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if _ray == null or _disc == null:
 		return
+	var owner_node: Node = get_parent()
+	if not _owner_checked:
+		_owner_checked = true
+		_owner_is_enemy = owner_node != null \
+			and owner_node.is_in_group("enemies")
+	var owner_pos: Vector3 = (owner_node as Node3D).global_position \
+		if owner_node is Node3D else global_position
+	# Distance sleep: a far-off enemy's blob is invisible in
+	# practice; hide it and skip the raycast entirely. (The
+	# player's own blob never sleeps.)
+	if _owner_is_enemy:
+		if _player == null or not is_instance_valid(_player):
+			_player = get_tree().get_first_node_in_group("player") \
+				as Node3D
+		if _player != null and owner_pos.distance_to(
+				_player.global_position) > SLEEP_DIST:
+			_disc.visible = false
+			_ring.visible = false
+			_last_owner_pos = owner_pos
+			_has_last = true
+			return
+	# Idle skip: a grounded owner that has not moved since
+	# the last cast is standing on the same floor patch — the
+	# disc is already exactly where the ray would put it.
+	var body := owner_node as CharacterBody3D
+	if body != null and body.is_on_floor() and _disc.visible \
+			and _has_last and owner_pos.distance_squared_to(
+				_last_owner_pos) < 0.0004:
+		return
 	_ray.force_raycast_update()
+	_last_owner_pos = owner_pos
+	_has_last = true
 	if _ray.is_colliding():
 		var hit: Vector3 = _ray.get_collision_point()
 		_disc.visible = true

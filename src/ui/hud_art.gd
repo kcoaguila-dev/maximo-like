@@ -45,8 +45,16 @@ var relics: Array = []
 var _pulse: float = 0.0
 
 func _process(delta: float) -> void:
-	_pulse += delta
-	queue_redraw()
+	# Perf (2026-12-02): the canvas only ANIMATES at BOXERS
+	# tier (danger vignette + medallion glow pulse) or while a
+	# soul weapon is active (pulsing charge pips). In every
+	# other state the drawing is static and hud.gd's _refresh()
+	# already queue_redraw()s on signal changes — so idle
+	# frames must not burn a full Canvas redraw at 60 FPS,
+	# least of all on single-threaded WebGL2.
+	if tier == 1 or soul_active:
+		_pulse += delta
+		queue_redraw()
 
 ## 1 HP danger vignette (Phase B): at BOXERS tier the screen
 ## edges breathe crimson. Alpha is a pure function of the pulse

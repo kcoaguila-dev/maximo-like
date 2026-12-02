@@ -30,3 +30,34 @@ static func apply(stage_root: Node) -> void:
 			as DirectionalLight3D
 	if sun != null:
 		sun.shadow_enabled = false
+	_trim_dressing(stage_root)
+
+## Draw-call trim (2026-12-02): small set-dressing props get
+## a generous 52 m visibility range. Past that the fog
+## (density 0.016) has eaten them anyway, and WebGL2 stops
+## paying their draw calls — measured at spawn, the range
+## takes the courtyard view from ~3,100 draws to ~2,240
+## (-28%). Large structural pieces (any axis over 6 m —
+## roof slabs, arch spans, terrain-scale work) are exempt
+## so the stage silhouette can never pop.
+static func _trim_dressing(stage_root: Node) -> void:
+	var stack: Array = [stage_root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is MeshInstance3D):
+			continue
+		var mi := n as MeshInstance3D
+		if mi.visibility_range_end != 0.0:
+			continue
+		if not "/Dressing/" in str(stage_root.get_path_to(mi)):
+			continue
+		var aabb: AABB = mi.global_transform * mi.get_aabb()
+		var maxd: float = maxf(aabb.size.x,
+			maxf(aabb.size.y, aabb.size.z))
+		if maxd > 6.0:
+			continue
+		mi.visibility_range_end = 52.0
+		mi.visibility_range_fade_mode = \
+			GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED

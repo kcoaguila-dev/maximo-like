@@ -75,6 +75,15 @@ var _sector_mat: StandardMaterial3D = null
 var hitstop_left: float = 0.0
 var _hitstop_ap_speed: float = -1.0
 var launched_timer: float = 0.0
+## Distance-sleep anchor: the position after the last frame
+## this enemy actually simulated (steering tail ran). A far,
+## grounded enemy whose transform still matches the anchor
+## skips move_and_slide; any external move (teleport, launch
+## landing elsewhere) mismatches and buys one simulated frame
+## so the physics server registers the new transform — area
+## overlaps (acid pools, ambush triggers) depend on it.
+var _sleep_anchor: Vector3 = Vector3.ZERO
+var _sleep_anchor_set: bool = false
 var corpse_flight: bool = false
 var _domino_hit: Array = []
 var dead: bool = false
@@ -167,6 +176,25 @@ func _physics_process(delta: float) -> void:
 	to_p.y = 0.0
 	var dist: float = to_p.length()
 	cooldown -= delta
+	# Distance sleep (perf, 2026-12-02): a grounded enemy at
+	# rest far beyond its aggro band has nothing to simulate —
+	# skip steering, separation and move_and_slide until the
+	# player closes in. Combat states never sleep: stagger and
+	# hitstop returned above, and windup / strike / recovery
+	# are excluded here (a launched enemy is airborne, so the
+	# floor test excludes it too). The anchor guard keeps the
+	# sleep honest: if anything moved this body since its last
+	# simulated frame (a teleport, a scripted placement), fall
+	# through and simulate once — without that move_and_slide
+	# the physics server never registers the new transform
+	# and area overlaps (acid, triggers) silently never fire.
+	if is_on_floor() and windup < 0.0 and not _strike_live \
+			and recover_left < 0.0 \
+			and dist > maxf(aggro_range * 2.4, 34.0) \
+			and _sleep_anchor_set \
+			and global_position.distance_squared_to(_sleep_anchor) < 0.000001:
+		velocity = Vector3.ZERO
+		return
 	if _strike_live:
 		# Strike phase: the committed lunge runs and the cone
 		# re-tests every frame (see _process_strike).
@@ -264,6 +292,8 @@ func _physics_process(delta: float) -> void:
 			velocity.x = 0.0
 			velocity.z = 0.0
 	move_and_slide()
+	_sleep_anchor = global_position
+	_sleep_anchor_set = true
 
 ## Attack-director holding pattern: circle the player at the
 ## flank ring, drifting tangentially (deterministic side per

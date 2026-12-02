@@ -8,6 +8,12 @@ extends Node
 const RIM := preload("res://assets/rim_material.tres")
 
 func _ready() -> void:
+	# Web trim (2026-12-02): the rim next_pass roughly doubles
+	# a skinned mesh's draw calls. On WebGL2 only the hero
+	# keeps it — enemies stay readable through their telegraph
+	# flashes and blob shadows — while desktop is unchanged.
+	if OS.has_feature("web") and get_parent() is EnemyBase:
+		return
 	_apply(get_parent())
 
 func _apply(node: Node) -> void:
