@@ -55,6 +55,14 @@ func _ready() -> void:
 		player.died.connect(_on_player_died)
 	$ClearUI/Panel/VBox/PlayAgain.pressed.connect(_on_play_again)
 	_spawn_bog_mist()
+	_batch_dressing.call_deferred()
+
+## Static dressing merges into MultiMesh batches once the
+## whole stage is ready (draw calls — static_mesh_batcher).
+## Deferred so Ps2Materials and the web profile's range
+## trim have already settled the props' final materials.
+func _batch_dressing() -> void:
+	StaticMeshBatcher.batch_stage(self)
 
 ## Emerald bog mist (Phase D): a handful of large horizontal
 ## soft quads layered over the Acid Bog (generator places the

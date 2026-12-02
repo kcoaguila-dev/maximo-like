@@ -18,6 +18,9 @@ var _prompt_key: String = ""
 var _t: float = 0.0
 var _flare: float = 0.0
 var _gate_acc: float = 0.0
+var _foes_cached: int = -1
+var _seal_acc: float = 1.0
+var _seal_dirty: bool = true
 var _disc_mat: StandardMaterial3D = null
 var _ring_mat: StandardMaterial3D = null
 var _base_mat: StandardMaterial3D = null
@@ -33,6 +36,15 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 	_disc_base_scale = disc.scale
 	_set_visuals()
+	# A death anywhere flags an immediate seal recheck
+	# (see _physics_process) instead of waiting out the
+	# throttle — the flare should greet the killing blow.
+	for e in get_tree().get_nodes_in_group("enemies"):
+		if e.has_signal("died"):
+			e.died.connect(_on_foe_died)
+
+func _on_foe_died(_e = null) -> void:
+	_seal_dirty = true
 
 ## Living foes inside the seal radius. Death removes an enemy
 ## from the "enemies" group, so group membership IS the alive
@@ -58,14 +70,31 @@ func activate() -> void:
 	_set_visuals()
 	get_tree().call_group("audio_manager", "play", "bell_chime")
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	if active:
 		return
-	# The seal breaks the moment the arena is clear — check
-	# on the physics tick so the flare greets the killing blow.
-	if foes_remaining() == 0:
-		activate()
-		return
+	# Throttled seal check (2026-12-02): the full group
+	# scan used to run — and allocate its Array — on every
+	# physics tick from frame 0, while the player was
+	# across the map. It now runs at 4 Hz, with two fast
+	# paths that keep the behaviour identical where it
+	# matters: any enemy death flags an immediate recheck,
+	# and once the player is near the arena (CLEAR_RADIUS
+	# + 4) the scan runs every tick, so the flare still
+	# greets the killing blow.
+	_seal_acc += delta
+	var near := false
+	var ps: Array = get_tree().get_nodes_in_group("player")
+	if ps.size() > 0:
+		near = (ps[0] as Node3D).global_position.distance_to(
+				global_position) <= CLEAR_RADIUS + 4.0
+	if _seal_dirty or near or _seal_acc >= 0.25:
+		_seal_dirty = false
+		_seal_acc = 0.0
+		_foes_cached = foes_remaining()
+		if _foes_cached == 0:
+			activate()
+			return
 	_update_prompt()
 
 ## Teaching, same pattern as the sealed gate and the buried
@@ -82,7 +111,12 @@ func _update_prompt() -> void:
 			- global_position
 		if Vector2(d.x, d.z).length() < PROMPT_RADIUS \
 				and absf(d.y) < 2.5:
-			key = "foes:%d" % foes_remaining()
+			# The prompt radius sits well inside the
+			# fast-path radius, so the cached count was
+			# refreshed on this very tick.
+			if _foes_cached < 0:
+				_foes_cached = foes_remaining()
+			key = "foes:%d" % _foes_cached
 	if key == _prompt_key:
 		return
 	_prompt_key = key

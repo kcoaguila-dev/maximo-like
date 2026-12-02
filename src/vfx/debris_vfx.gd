@@ -13,13 +13,13 @@ extends RefCounted
 ## the hot path beyond the piece nodes themselves. The bone
 ## scenes are taken apart ONCE into cached (mesh, material,
 ## local transform) parts; a kill then builds plain
-## MeshInstance3Ds and duplicates at most one fade material
-## per source material per kill (a kill's pieces share a
-## lifetime, so they fade in sync anyway). Armor shards share
-## one static BoxMesh and one material per tier for the whole
-## session, and shrink away instead of fading — zero runtime
-## material allocations, zero TRANSPARENCY shader-variant
-## flips on WebGL2.
+## MeshInstance3Ds wearing the cached materials AS IS — an
+## earlier pass duplicated a TRANSPARENCY_ALPHA material
+## per kill so the bones could fade, and that variant flip
+## is a WebGL2 shader compile on the kill frame. Bones now
+## retire exactly like the armor shards: shared materials,
+## shrink-out over the last 0.35 s. Zero runtime material
+## allocations, zero alpha shader-variant switches.
 
 const BONE_SCENES: Array = [
 	preload("res://assets/packs/halloween/gltf/skull.gltf"),
@@ -76,32 +76,24 @@ func spawn_bone_debris(pos: Vector3) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = randi()
 	var picks: Array = [0, 1, 2, 1, 2, 1]  # skull + bones mix
-	# One fade-material duplicate per source material per
-	# kill, shared by every piece of this kill.
-	var kill_mats: Dictionary = {}
 	for pick in picks:
 		var piece := Node3D.new()
 		host.add_child(piece)
-		var mats: Array = []
 		for part in _bone_cache[pick]:
 			var mi := MeshInstance3D.new()
 			mi.mesh = part[0]
-			var src: Material = part[1]
-			if src is StandardMaterial3D:
-				if not kill_mats.has(src):
-					var dup: StandardMaterial3D = src.duplicate()
-					dup.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-					kill_mats[src] = dup
-				mi.material_override = kill_mats[src]
-				if not mats.has(kill_mats[src]):
-					mats.append(kill_mats[src])
+			# The cached source material, worn as is: opaque,
+			# shared with every other kill — no duplicates,
+			# no alpha variant (see the header note).
+			if part[1] != null:
+				mi.material_override = part[1]
 			mi.transform = part[2]
 			piece.add_child(mi)
 		piece.global_position = pos + Vector3(rng.randf_range(-0.25, 0.25), 0.9, rng.randf_range(-0.25, 0.25))
 		piece.scale = Vector3.ONE * rng.randf_range(0.55, 0.85)
 		piece.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
 		host._debris.append({
-			"node": piece, "mats": mats,
+			"node": piece, "shrink": true, "s0": piece.scale,
 			"vel": Vector3(rng.randf_range(-2.8, 2.8), rng.randf_range(3.2, 5.6), rng.randf_range(-2.8, 2.8)),
 			"axis": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(),
 			"spin": rng.randf_range(4.0, 9.0),
@@ -130,16 +122,12 @@ func tick(delta: float) -> void:
 		if vel.length() > 0.05:
 			node.rotate(d["axis"], float(d["spin"]) * delta)
 		if d.has("shrink"):
-			# Shards wear a SHARED material (no per-piece
-			# alpha), so they leave by shrinking over the
-			# last 0.35 s instead of fading.
+			# Every debris kind wears a SHARED material
+			# (no per-piece alpha), so pieces leave by
+			# shrinking over the last 0.35 s, never fading.
 			if float(d["life"]) < 0.35:
 				var s: float = clampf(float(d["life"]) / 0.35, 0.0, 1.0)
 				node.scale = (d["s0"] as Vector3) * s
-		elif float(d["life"]) < 0.4:
-			var a: float = clampf(float(d["life"]) / 0.4, 0.0, 1.0)
-			for m in d["mats"]:
-				m.albedo_color.a = a
 
 func spawn_armor_shards(pos: Vector3, lost_tier: int) -> void:
 	var rng := RandomNumberGenerator.new()
@@ -154,7 +142,7 @@ func spawn_armor_shards(pos: Vector3, lost_tier: int) -> void:
 		mi.global_position = pos + Vector3(rng.randf_range(-0.3, 0.3), 1.1, rng.randf_range(-0.3, 0.3))
 		mi.rotation = Vector3(rng.randf() * TAU, rng.randf() * TAU, rng.randf() * TAU)
 		host._debris.append({
-			"node": mi, "mats": [], "shrink": true, "s0": Vector3.ONE,
+			"node": mi, "shrink": true, "s0": Vector3.ONE,
 			"vel": Vector3(rng.randf_range(-2.6, 2.6), rng.randf_range(2.6, 4.6), rng.randf_range(-2.6, 2.6)),
 			"axis": Vector3(rng.randf_range(-1, 1), rng.randf_range(-1, 1), rng.randf_range(-1, 1)).normalized(),
 			"spin": rng.randf_range(5.0, 10.0),

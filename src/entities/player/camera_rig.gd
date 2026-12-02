@@ -10,7 +10,7 @@ var lock_target: Node3D = null
 var trauma: float = 0.0
 var _last_armor_tier: int = -1
 var _manual_look_left: float = 0.0
-var _smooth_y: float = 0.0
+var _smooth_pos: Vector3 = Vector3.ZERO
 var _smooth_init: bool = false
 var _hero_faded: bool = false
 var _hero_hidden: bool = false
@@ -111,21 +111,44 @@ func _unhandled_input(event: InputEvent) -> void:
 		pitch = CameraMath.clamp_pitch(pitch + event.relative.y * s, cfg)
 
 func _process(delta: float) -> void:
-	# Elevation damping: the rig rides the player's body, whose y
-	# snaps in steps on stairs/ledges. Counter-offset the local y
-	# by a smoothed copy of the parent's height so the camera
-	# glides over terrain hops instead of jittering — rotation
-	# (yaw/pitch) is never damped, the stick stays 100% immediate.
+	# Follow smoothing: the rig rides the player's body, which
+	# moves on the 60 Hz physics tick, while _process renders
+	# at 120/144 Hz or a variable browser rate — riding the
+	# body 1:1 makes the world step at 60 Hz under a faster
+	# display (micro-stutter). Counter-offset the rig by a
+	# smoothed copy of the parent's position so the camera
+	# glides continuously between physics steps, on XZ as
+	# well as Y (stairs/ledges used to jitter the same way).
+	# Rotation (yaw/pitch) is never damped — the stick stays
+	# 100% immediate. A warp or respawn (> 4 m away) snaps
+	# the anchor outright: teleports never pan across the map.
 	var parent_node := get_parent() as Node3D
 	if parent_node != null and cfg != null:
+		var target: Vector3 = parent_node.global_position
 		if not _smooth_init:
-			_smooth_y = parent_node.global_position.y
+			_smooth_pos = target
 			_smooth_init = true
-		# Grounded hops converge briskly; airborne follows stay soft.
-		var rate: float = 20.0 if (parent_node is CharacterBody3D
-				and parent_node.is_on_floor()) else 9.0
-		_smooth_y = lerpf(_smooth_y, parent_node.global_position.y, clampf(delta * rate, 0.0, 1.0))
-		position.y = cfg.camera_pivot_height + (_smooth_y - parent_node.global_position.y)
+		var flat := Vector2(target.x - _smooth_pos.x,
+				target.z - _smooth_pos.z)
+		if flat.length() > 4.0:
+			_smooth_pos = target
+		else:
+			# Grounded hops converge briskly; airborne
+			# follows stay soft.
+			var grounded: bool = parent_node is CharacterBody3D \
+					and parent_node.is_on_floor()
+			var w_y: float = clampf(delta
+					* (20.0 if grounded else 9.0), 0.0, 1.0)
+			var w_xz: float = clampf(delta
+					* (24.0 if grounded else 12.0), 0.0, 1.0)
+			_smooth_pos = Vector3(
+					lerpf(_smooth_pos.x, target.x, w_xz),
+					lerpf(_smooth_pos.y, target.y, w_y),
+					lerpf(_smooth_pos.z, target.z, w_xz))
+		position = Vector3(_smooth_pos.x - target.x,
+				cfg.camera_pivot_height
+						+ (_smooth_pos.y - target.y),
+				_smooth_pos.z - target.z)
 	if _manual_look_left > 0.0:
 		_manual_look_left -= delta
 	if lock_target and is_instance_valid(lock_target):

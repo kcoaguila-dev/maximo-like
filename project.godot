@@ -24,6 +24,14 @@ DebugOverlay="*res://src/debug/debug_overlay.gd"
 window/size/viewport_width=1280
 window/size/viewport_height=720
 
+[rendering]
+
+; WebGL2-safe default (2026-12-02): MSAA off, explicitly, so
+; the compatibility renderer never allocates hidden MSAA
+; resolve buffers on web. Desktop keeps its full look via
+; the editor/project defaults this does not touch.
+anti_aliasing/quality/msaa_3d=0
+
 [input]
 
 move_left={

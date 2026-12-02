@@ -31,6 +31,13 @@ static func apply(stage_root: Node) -> void:
 	if sun != null:
 		sun.shadow_enabled = false
 	_trim_dressing(stage_root)
+	# Deferred: apply() runs inside the terrain's _ready
+	# cascade, where reading the player's global transform
+	# can still race tree entry on web (a !is_inside_tree
+	# console error, bisected 2026-12-02). One frame later
+	# the stage is settled and the title still covers.
+	Callable(WebRenderProfile, "_prewarm_shaders") \
+			.call_deferred(stage_root)
 
 ## Draw-call trim (2026-12-02): small set-dressing props get
 ## a generous 52 m visibility range. Past that the fog
@@ -61,3 +68,65 @@ static func _trim_dressing(stage_root: Node) -> void:
 		mi.visibility_range_end = 52.0
 		mi.visibility_range_fade_mode = \
 			GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+
+## Shader pre-warm (2026-12-02): WebGL2 compiles a program
+## the first time its material is DRAWN, and three programs
+## first appear mid-gameplay — the slash arc (first swing),
+## the bog mist (first bog approach) and the loot orb's
+## unshaded emission material (first kill). One sub-visible
+## (scale 0.001) instance of each is held in front of the
+## spawn view for the first two frames, while the title
+## screen covers the view, so the compiles happen behind
+## the menu instead of hitching the first fight.
+static func _prewarm_shaders(stage_root: Node) -> void:
+	var player := stage_root.get_node_or_null("Player") \
+			as Node3D
+	if player == null:
+		return
+	var anchor: Vector3 = player.global_position \
+			+ Vector3(0.0, 1.25, -1.6)
+	var holder := Node3D.new()
+	holder.name = "ShaderPrewarm"
+	stage_root.add_child(holder)
+	_warm_quad(holder, anchor + Vector3(-0.3, 0.0, 0.0),
+			"res://assets/slash_arc.gdshader",
+			{"arc_color": Color(0.65, 0.9, 1.0), "fade": 1.0})
+	_warm_quad(holder, anchor + Vector3(0.3, 0.0, 0.0),
+			"res://assets/bog_mist.gdshader",
+			{"soft_tex": load(
+				"res://assets/textures/flame_soft.png"),
+			 "seed": 0.5, "alpha": 0.1})
+	# The orb's own cached mesh + material, on a plain
+	# instance: the program compiled is exactly LootOrb's,
+	# and no placed-orb pickup logic ever runs.
+	var orb := LootOrb.new()
+	orb._build_visual()
+	var orb_mi := MeshInstance3D.new()
+	orb_mi.mesh = orb.mesh
+	orb_mi.material_override = orb.material_override
+	orb_mi.cast_shadow = \
+		GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(orb_mi)
+	orb_mi.global_position = anchor + Vector3(0.0, -0.35, 0.0)
+	orb_mi.scale = Vector3.ONE * 0.001
+	orb.free()
+	await stage_root.get_tree().process_frame
+	await stage_root.get_tree().process_frame
+	if is_instance_valid(holder):
+		holder.queue_free()
+
+static func _warm_quad(holder: Node3D, pos: Vector3,
+		shader_path: String, params: Dictionary) -> void:
+	var q := MeshInstance3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2.ONE
+	q.mesh = quad
+	var m := ShaderMaterial.new()
+	m.shader = load(shader_path)
+	for k in params:
+		m.set_shader_parameter(k, params[k])
+	q.material_override = m
+	q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	holder.add_child(q)
+	q.global_position = pos
+	q.scale = Vector3.ONE * 0.001
