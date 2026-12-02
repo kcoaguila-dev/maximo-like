@@ -145,10 +145,19 @@ func _process(delta: float) -> void:
 					lerpf(_smooth_pos.x, target.x, w_xz),
 					lerpf(_smooth_pos.y, target.y, w_y),
 					lerpf(_smooth_pos.z, target.z, w_xz))
-		position = Vector3(_smooth_pos.x - target.x,
-				cfg.camera_pivot_height
-						+ (_smooth_pos.y - target.y),
-				_smooth_pos.z - target.z)
+		# _smooth_pos - target is a WORLD-space delta, but
+		# position is assigned in the Player's LOCAL frame,
+		# and the Player node carries a ~50 deg yaw in the
+		# stage scene — assigning the world delta raw would
+		# rotate the follow offset diagonally off the motion.
+		# Convert into the parent's frame first. (The old
+		# Y-only smoothing never hit this: a yaw rotation
+		# leaves the Y component unchanged.)
+		var local_off: Vector3 = parent_node.global_transform \
+				.basis.inverse() * (_smooth_pos - target)
+		position = Vector3(local_off.x,
+				cfg.camera_pivot_height + local_off.y,
+				local_off.z)
 	if _manual_look_left > 0.0:
 		_manual_look_left -= delta
 	if lock_target and is_instance_valid(lock_target):
