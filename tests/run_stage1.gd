@@ -635,14 +635,25 @@ func _run() -> void:
 	check(warden.show_boss_bar == false, "Stage 1 warden is an elite gatekeeper (show_boss_bar = false)")
 	check(not hud.boss_panel.visible, "boss bar stays hidden in Stage 1 — diegetic tells instead")
 	check(warden._wounded, "warden shows diegetic wound darkening below 50% hp")
+	var portal = stage.get_node("ExitPortal")
+	var foes_before: int = portal.foes_remaining()
+	check(foes_before >= 1, "portal seal counts the foes in its radius")
 	warden.take_hit(999, warden.global_position + Vector3(1, 0, 0))
 	await physics_frame
 	await physics_frame
 	check(not hud.boss_panel.visible, "boss bar still hidden after the gatekeeper falls")
 	await physics_frame
 	check(stage.cleared, "warden death clears the stage")
-	var portal = stage.get_node("ExitPortal")
-	check(portal.active, "warden death activates the exit portal (gatekeeper)")
+	# Maximo seal rule (2026-12-02): the Warden's fall alone
+	# does NOT open the portal while another arena foe lives.
+	if foes_before > 1:
+		check(not portal.active,
+			"portal stays sealed while an arena foe remains")
+	for e in portal.foes_in_radius():
+		e.take_hit(9999, e.global_position + Vector3(1, 0, 0))
+	for i in 30:
+		await physics_frame
+	check(portal.active, "portal flares open when the arena is clear")
 	# Portal dressing (audit 2026-12-02): the disc used to face
 	# north/south, so from the arena the goal showed its thin
 	# edge — a pale slab. It must face the arena (thin in X),

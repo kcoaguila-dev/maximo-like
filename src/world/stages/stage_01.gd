@@ -138,9 +138,9 @@ func _on_player_died() -> void:
 
 func _on_boss_died() -> void:
 	cleared = true
-	var portal = get_node_or_null("ExitPortal")
-	if portal:
-		portal.activate()
+	# The portal is NOT woken here any more: it self-gates on
+	# its seal radius (Maximo rule, 2026-12-02) and flares open
+	# when the arena is truly clear, Warden and guard alike.
 
 func _on_portal_entered() -> void:
 	cleared = true
